@@ -113,7 +113,7 @@ jobs:
         # Пространственные GiST-индексы создаются вручную в миграции integrity — Prisma их не описывает.
         run: |
           code=0
-          out=$(pnpm --filter @gvidon/db exec prisma migrate diff \
+          out=$(cd packages/db && ./node_modules/.bin/prisma migrate diff \
             --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code 2>&1) || code=$?
           echo "$out"
           if [ "$code" = "2" ]; then
