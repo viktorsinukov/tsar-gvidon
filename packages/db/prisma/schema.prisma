@@ -1,0 +1,455 @@
+// Схема базы «Царь Гвидон» — этапы 1–3 ТЗ (основа, владелец, клиент).
+// Деньги — целые копейки (Int/BigInt), никаких float.
+// Чувствительные поля (документы, реквизиты, VIN, анкеты здоровья) хранятся
+// зашифрованными на уровне приложения: колонки *_enc содержат шифротекст (KMS).
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis, citext, pgcrypto, btree_gist]
+}
+
+// ───────────── Пользователи, роли, вход ─────────────
+
+enum Role {
+  client
+  owner
+  driver
+  bather
+}
+
+enum StaffRole {
+  admin
+  moderator
+  support
+  finance
+  procurement
+}
+
+enum UserStatus {
+  active
+  blocked
+  deleted
+}
+
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  phone         String     @unique // +79XXXXXXXXX
+  name          String?
+  email         String?    @db.Citext
+  status        UserStatus @default(active)
+  referralCode  String     @unique @map("referral_code")
+  referredById  String?    @map("referred_by_id") @db.Uuid
+  referredBy    User?      @relation("Referrals", fields: [referredById], references: [id])
+  referrals     User[]     @relation("Referrals")
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  roles         UserRole[]
+  staffRoles    StaffMember[]
+  sessions      Session[]
+  consents      Consent[]
+  partner       PartnerProfile?
+  baths         Bath[]
+  ordersAsClient Order[]   @relation("OrderClient")
+
+  @@map("users")
+}
+
+model UserRole {
+  userId    String   @map("user_id") @db.Uuid
+  role      Role
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
+  @@map("user_roles")
+}
+
+model StaffMember {
+  userId     String    @map("user_id") @db.Uuid
+  role       StaffRole
+  totpSecretEnc Bytes? @map("totp_secret_enc") // второй фактор для админки
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
+  @@map("staff_members")
+}
+
+/// Сессия: в cookie лежит случайный токен, в базе — только его SHA-256.
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash")
+  activeRole  Role      @default(client) @map("active_role")
+  userAgent   String?   @map("user_agent")
+  ipHash      String?   @map("ip_hash")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Запрос кода входа. Код хранится только как HMAC.
+model OtpChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String    @map("code_hash")
+  ipHash     String    @map("ip_hash")
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+
+  @@index([phone, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("otp_challenges")
+}
+
+enum ConsentKind {
+  terms
+  privacy
+  personal_data
+  health_data
+  marketing
+}
+
+model Consent {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  kind      ConsentKind
+  version   String
+  givenAt   DateTime    @default(now()) @map("given_at") @db.Timestamptz(3)
+  revokedAt DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  ipHash    String?     @map("ip_hash")
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+  @@map("consents")
+}
+
+// ───────────── Партнёры ─────────────
+
+enum LegalForm {
+  individual
+  self_employed
+  sole_proprietor
+  llc
+}
+
+enum VerificationStatus {
+  pending
+  verified
+  rejected
+  blocked
+}
+
+enum OwnerTariff {
+  brand
+  priority
+  start
+}
+
+model PartnerProfile {
+  userId         String             @id @map("user_id") @db.Uuid
+  legalForm      LegalForm          @map("legal_form")
+  inn            String?
+  payoutDetailsEnc Bytes?           @map("payout_details_enc")
+  status         VerificationStatus @default(pending)
+  tariff         OwnerTariff        @default(start)
+  ratingSum      Int                @default(0) @map("rating_sum")
+  ratingCount    Int                @default(0) @map("rating_count")
+  breachCount    Int                @default(0) @map("breach_count")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("partner_profiles")
+}
+
+// ───────────── Бани ─────────────
+
+enum BathType {
+  barrel
+  quadro
+  on_wheels
+  hot_tub
+  plunge_pool
+}
+
+enum BathStatus {
+  draft
+  moderation
+  published
+  rejected
+  hidden
+}
+
+model Bath {
+  id              String     @id @default(uuid()) @db.Uuid
+  ownerId         String     @map("owner_id") @db.Uuid
+  title           String
+  type            BathType
+  status          BathStatus @default(draft)
+  year            Int
+  capacity        Int
+  description     String?
+  checklist       Json       @default("{}")  // «Что внутри» по группам
+  kit             Json       @default("[]")  // «Входит в комплект»
+  // Цены, копейки
+  priceDay1       Int        @map("price_day1")
+  priceDay2       Int        @map("price_day2")
+  priceDay3plus   Int        @map("price_day3plus")
+  hourly          Json?      // HourlyPricing из @gvidon/shared или null
+  deposit         Int
+  cleaningFee     Int        @map("cleaning_fee")
+  // Доставка
+  basePoint       Unsupported("geography(Point, 4326)")?        @map("base_point")
+  deliveryZone    Unsupported("geography(MultiPolygon, 4326)")? @map("delivery_zone")
+  deliveryTariff  Json       @default("{}") @map("delivery_tariff")
+  deliveryWindows Json       @default("[]") @map("delivery_windows")
+  selfPickup      Boolean    @default(false) @map("self_pickup")
+  timezone        String     @default("Europe/Moscow")
+  steamCount      Int        @default(0) @map("steam_count")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner           User       @relation(fields: [ownerId], references: [id])
+  media           MediaFile[]
+  orders          Order[]
+  blocks          CalendarBlock[]
+
+  @@index([ownerId])
+  @@index([status, type])
+  @@map("baths")
+}
+
+enum MediaKind {
+  bath_photo
+  bath_video
+  act_photo
+  document
+  avatar
+}
+
+/// Файл в закрытом S3-хранилище. Доступ — только по временной подписанной ссылке.
+model MediaFile {
+  id          String    @id @default(uuid()) @db.Uuid
+  ownerUserId String    @map("owner_user_id") @db.Uuid
+  bathId      String?   @map("bath_id") @db.Uuid
+  kind        MediaKind
+  storageKey  String    @unique @map("storage_key")
+  mime        String
+  bytes       Int
+  sha256      String
+  phash       String?   // перцептивный хэш для поиска дублей фото
+  scannedAt   DateTime? @map("scanned_at") @db.Timestamptz(3)
+  position    Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  bath        Bath?     @relation(fields: [bathId], references: [id], onDelete: SetNull)
+
+  @@index([bathId, position])
+  @@map("media_files")
+}
+
+enum BlockKind {
+  service_order
+  own_order
+  closed
+}
+
+/// Занятость в календаре владельца. Пересечения запрещены ограничением в миграции.
+model CalendarBlock {
+  id        String    @id @default(uuid()) @db.Uuid
+  bathId    String    @map("bath_id") @db.Uuid
+  kind      BlockKind
+  startsAt  DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime  @map("ends_at") @db.Timestamptz(3)
+  orderId   String?   @unique @map("order_id") @db.Uuid
+  note      String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  bath      Bath      @relation(fields: [bathId], references: [id], onDelete: Cascade)
+
+  @@index([bathId, startsAt])
+  @@map("calendar_blocks")
+}
+
+// ───────────── Заказы ─────────────
+
+enum OrderStatus {
+  awaiting_confirmation
+  confirmed
+  in_transit
+  at_client
+  pickup
+  returned
+  completed
+  cancelled
+  breached
+}
+
+model Order {
+  id            String      @id @default(uuid()) @db.Uuid
+  number        Int         @unique @default(autoincrement())
+  clientId      String      @map("client_id") @db.Uuid
+  bathId        String      @map("bath_id") @db.Uuid
+  status        OrderStatus @default(awaiting_confirmation)
+  addressText   String      @map("address_text")
+  addressPoint  Unsupported("geography(Point, 4326)")? @map("address_point")
+  deliveryAt    DateTime    @map("delivery_at") @db.Timestamptz(3)
+  pickupAt      DateTime    @map("pickup_at") @db.Timestamptz(3)
+  selfPickup    Boolean     @default(false) @map("self_pickup")
+  // Суммы, копейки. Считаются только на сервере.
+  rentTotal     Int         @map("rent_total")
+  deliveryTotal Int         @map("delivery_total")
+  extrasTotal   Int         @map("extras_total")
+  orderTotal    Int         @map("order_total")
+  deposit       Int
+  confirmBy     DateTime    @map("confirm_by") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version       Int         @default(0) // оптимистичная блокировка
+
+  client        User        @relation("OrderClient", fields: [clientId], references: [id])
+  bath          Bath        @relation(fields: [bathId], references: [id])
+  lines         OrderLine[]
+  events        OrderEvent[]
+
+  @@index([clientId, createdAt])
+  @@index([bathId, deliveryAt])
+  @@index([status, confirmBy])
+  @@map("orders")
+}
+
+enum OrderLineKind {
+  rent
+  delivery
+  pickup
+  extra
+  branded_extra
+  bather
+}
+
+model OrderLine {
+  id        String        @id @default(uuid()) @db.Uuid
+  orderId   String        @map("order_id") @db.Uuid
+  kind      OrderLineKind
+  title     String
+  quantity  Int           @default(1)
+  unitPrice Int           @map("unit_price")
+  total     Int
+  meta      Json          @default("{}")
+  order     Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_lines")
+}
+
+/// История статусов и действий по заказу — только добавление.
+model OrderEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  type      String
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus? @map("to_status")
+  data      Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+// ───────────── Деньги ─────────────
+
+/// Журнал денежных проводок. Только добавление: исправление — новой проводкой.
+model LedgerEntry {
+  id            String   @id @default(uuid()) @db.Uuid
+  recipientId   String   @map("recipient_id") @db.Uuid
+  orderId       String?  @map("order_id") @db.Uuid
+  kind          String
+  amount        BigInt   // копейки, всегда >= 0; знак задаёт вид
+  idempotencyKey String  @unique @map("idempotency_key")
+  payoutId      String?  @map("payout_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([recipientId, createdAt])
+  @@index([orderId])
+  @@map("ledger_entries")
+}
+
+// ───────────── Чат ─────────────
+
+model ChatThread {
+  id        String        @id @default(uuid()) @db.Uuid
+  orderId   String?       @map("order_id") @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  members   ChatMember[]
+  messages  ChatMessage[]
+
+  @@index([orderId])
+  @@map("chat_threads")
+}
+
+model ChatMember {
+  threadId String     @map("thread_id") @db.Uuid
+  userId   String     @map("user_id") @db.Uuid
+  role     String
+  thread   ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@id([threadId, userId])
+  @@index([userId])
+  @@map("chat_members")
+}
+
+model ChatMessage {
+  id        String     @id @default(uuid()) @db.Uuid
+  threadId  String     @map("thread_id") @db.Uuid
+  authorId  String?    @map("author_id") @db.Uuid // null — системное сообщение
+  text      String
+  filtered  Boolean    @default(false)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+  @@map("chat_messages")
+}
+
+// ───────────── Настройки и журнал ─────────────
+
+/// Настройки админки (проценты, суммы, сроки). Значение — JSON, история — в audit_log.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("settings")
+}
+
+/// Журнал действий с деньгами, правами и персональными данными. Без самих ПДн.
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  data       Json     @default("{}")
+  ipHash     String?  @map("ip_hash")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_log")
+}

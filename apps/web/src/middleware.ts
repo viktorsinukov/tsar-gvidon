@@ -1,0 +1,59 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * 1. Content-Security-Policy с одноразовым nonce на каждый запрос:
+ *    браузер выполнит только наши скрипты, внедрённый чужой скрипт не запустится (защита от XSS).
+ * 2. Защита от CSRF для API: изменяющие запросы принимаются только с нашего Origin.
+ */
+const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function expectedOrigin(req: NextRequest): string {
+  return process.env.APP_ORIGIN ?? req.nextUrl.origin;
+}
+
+export function middleware(req: NextRequest) {
+  if (req.nextUrl.pathname.startsWith("/api/") && MUTATING.has(req.method)) {
+    const origin = req.headers.get("origin");
+    if (!origin || origin !== expectedOrigin(req)) {
+      return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
+    }
+  }
+
+  const nonce = btoa(crypto.randomUUID());
+  const isDev = process.env.NODE_ENV === "development";
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    // Инлайн-стили разрешены: Next.js и React их используют, а риск от них несравнимо ниже, чем от скриптов.
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("content-security-policy", csp);
+
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
+  res.headers.set("Content-Security-Policy", csp);
+  return res;
+}
+
+export const config = {
+  matcher: [
+    {
+      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
+};

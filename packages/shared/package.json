@@ -1,0 +1,21 @@
+{
+  "name": "@gvidon/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Доменные правила «Царь Гвидон»: деньги, цены, отмены, комиссии, контакты, коды. Без внешних зависимостей.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test test/*.test.ts",
+    "lint": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

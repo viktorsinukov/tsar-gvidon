@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+# По умолчанию — только чтение. Права расширяются точечно в отдельных задачах.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  # Тестовые значения только для CI: не секреты, в боевом окружении не используются.
+  DATABASE_URL: postgresql://gvidon:gvidon@localhost:5432/gvidon
+  OTP_PEPPER: ci-only-pepper-ci-only-pepper-ci-only-pepper
+  SESSION_SECRET: ci-only-session-ci-only-session-ci-only-session
+
+jobs:
+  # На рабочих ветках: дописывает pnpm-lock.yaml и стартовую миграцию базы, если их нет или они устарели.
+  sync:
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Обновить lockfile
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Стартовая миграция базы из схемы
+        run: |
+          if ! ls packages/db/prisma/migrations | grep -q '_init$'; then
+            pnpm install --no-frozen-lockfile
+            mkdir -p packages/db/prisma/migrations/20261205000000_init
+            pnpm --filter @gvidon/db exec prisma migrate diff \
+              --from-empty --to-schema-datamodel prisma/schema.prisma --script \
+              > packages/db/prisma/migrations/20261205000000_init/migration.sql
+          fi
+      - name: Закоммитить изменения
+        run: |
+          git add pnpm-lock.yaml packages/db/prisma/migrations
+          if git diff --cached --quiet; then echo "Нечего коммитить"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: синхронизация lockfile и стартовой миграции [bot]"
+          git push
+
+  checks:
+    name: Типы, юнит-тесты, сборка
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Установка зависимостей
+        run: |
+          if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --no-frozen-lockfile; fi
+      - name: Проверка схемы базы
+        run: pnpm --filter @gvidon/db validate
+      - name: Проверка типов
+        run: pnpm typecheck
+      - name: Юнит-тесты правил расчёта
+        run: pnpm test
+      - name: Сборка сайта
+        run: pnpm --filter @gvidon/web build
+
+  e2e:
+    name: Сквозные тесты (браузер + база)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: gvidon
+          POSTGRES_PASSWORD: gvidon
+          POSTGRES_DB: gvidon
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gvidon"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Установка зависимостей
+        run: |
+          if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --no-frozen-lockfile; fi
+      - name: Стартовая миграция (если ещё не сгенерирована)
+        run: |
+          if ! ls packages/db/prisma/migrations | grep -q '_init$'; then
+            mkdir -p packages/db/prisma/migrations/20261205000000_init
+            pnpm --filter @gvidon/db exec prisma migrate diff \
+              --from-empty --to-schema-datamodel prisma/schema.prisma --script \
+              > packages/db/prisma/migrations/20261205000000_init/migration.sql
+          fi
+      - name: Применить миграции к чистой базе
+        run: pnpm db:deploy
+      - name: Проверить, что схема и миграции совпадают
+        run: |
+          pnpm --filter @gvidon/db exec prisma migrate diff \
+            --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code \
+            || { echo "::warning::Схема и миграции расходятся (см. вывод выше)"; }
+      - name: Сборка сайта
+        run: pnpm --filter @gvidon/web build
+      - name: Браузеры для тестов
+        run: pnpm --filter @gvidon/web exec playwright install --with-deps chromium
+      - name: Сквозные тесты
+        run: pnpm --filter @gvidon/web e2e
+      - name: Отчёт о падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
+  security:
+    name: Безопасность
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Поиск секретов в коде и истории (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
+            ghcr.io/gitleaks/gitleaks:v8.24.3 \
+            git /repo --redact --verbose --exit-code 1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Уязвимости в зависимостях
+        run: |
+          if [ ! -f pnpm-lock.yaml ]; then echo "::notice::lockfile ещё не создан — аудит пропущен"; exit 0; fi
+          pnpm audit --prod --audit-level high

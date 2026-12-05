@@ -1,0 +1,122 @@
+import "server-only";
+import { prisma, Prisma } from "@gvidon/db";
+import { DEFAULT_SETTINGS, normalizeRuPhone } from "@gvidon/shared";
+import { checkChallenge, decideSend, generateOtp, generateReferralCode, hashOtp, verifyOtpHash } from "@gvidon/shared/server";
+import { env } from "./env";
+import { smsSender } from "./sms";
+
+export const CONSENT_VERSION = "2026-12-05";
+
+export type RequestCodeResult =
+  | { ok: true; retryAfterSeconds: number }
+  | { ok: false; error: "invalid_phone" | "rate_limited"; retryAfterSeconds?: number };
+
+/**
+ * Запрос кода. Ответ не раскрывает, зарегистрирован ли номер.
+ */
+export async function requestCode(rawPhone: string, ipHash: string): Promise<RequestCodeResult> {
+  const phone = normalizeRuPhone(rawPhone);
+  if (!phone) return { ok: false, error: "invalid_phone" };
+
+  const now = new Date();
+  const hourAgo = new Date(now.getTime() - 3_600_000);
+  const [phoneSends, ipSends] = await Promise.all([
+    prisma.otpChallenge.findMany({ where: { phone, createdAt: { gt: hourAgo } }, select: { createdAt: true } }),
+    prisma.otpChallenge.findMany({ where: { ipHash, createdAt: { gt: hourAgo } }, select: { createdAt: true } }),
+  ]);
+  const decision = decideSend(
+    now,
+    phoneSends.map((c) => c.createdAt),
+    ipSends.map((c) => c.createdAt),
+  );
+  if (!decision.ok) return { ok: false, error: "rate_limited", retryAfterSeconds: decision.retryAfterSeconds };
+
+  const code = generateOtp();
+  await prisma.otpChallenge.create({ data: { phone, ipHash, codeHash: hashOtp(env().OTP_PEPPER, phone, code) } });
+  await smsSender().send(phone, `Код для входа в «Царь Гвидон»: ${code}. Никому его не сообщайте.`);
+  return { ok: true, retryAfterSeconds: DEFAULT_SETTINGS.auth.otpResendCooldownSeconds };
+}
+
+export type VerifyResult =
+  | { ok: true; userId: string; isNew: boolean }
+  | { ok: false; error: "invalid_phone" | "invalid_code" | "expired" | "too_many_attempts" | "consent_required" };
+
+export async function verifyCode(rawPhone: string, code: string, consent: boolean, ipHash: string): Promise<VerifyResult> {
+  const phone = normalizeRuPhone(rawPhone);
+  if (!phone) return { ok: false, error: "invalid_phone" };
+
+  const challenge = await prisma.otpChallenge.findFirst({
+    where: { phone, consumedAt: null },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!challenge) return { ok: false, error: "expired" };
+
+  const state = checkChallenge(
+    { createdAt: challenge.createdAt, attempts: challenge.attempts, consumed: challenge.consumedAt !== null },
+    new Date(),
+  );
+  if (!state.ok) return { ok: false, error: state.reason === "too_many_attempts" ? "too_many_attempts" : "expired" };
+
+  // Попытку засчитываем до сравнения и атомарно — параллельные запросы не обойдут лимит.
+  const bumped = await prisma.otpChallenge.updateMany({
+    where: { id: challenge.id, consumedAt: null, attempts: { lt: DEFAULT_SETTINGS.auth.otpMaxAttempts } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (bumped.count === 0) return { ok: false, error: "too_many_attempts" };
+
+  if (!verifyOtpHash(env().OTP_PEPPER, phone, code, challenge.codeHash)) return { ok: false, error: "invalid_code" };
+
+  const existing = await prisma.user.findUnique({ where: { phone }, select: { id: true, status: true } });
+  // Новому пользователю нужно согласие; код не сгорает, чтобы можно было поставить галочку и повторить.
+  if (!existing && !consent) return { ok: false, error: "consent_required" };
+
+  const consumed = await prisma.otpChallenge.updateMany({
+    where: { id: challenge.id, consumedAt: null },
+    data: { consumedAt: new Date() },
+  });
+  if (consumed.count === 0) return { ok: false, error: "expired" };
+
+  if (existing) {
+    if (existing.status !== "active") return { ok: false, error: "invalid_code" };
+    await audit(existing.id, "auth.login", ipHash);
+    return { ok: true, userId: existing.id, isNew: false };
+  }
+
+  const user = await createUser(phone, ipHash);
+  await audit(user.id, "auth.register", ipHash);
+  return { ok: true, userId: user.id, isNew: true };
+}
+
+async function createUser(phone: string, ipHash: string) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await prisma.user.create({
+        data: {
+          phone,
+          referralCode: generateReferralCode(),
+          roles: { create: [{ role: "client" }] },
+          consents: {
+            create: [
+              { kind: "terms", version: CONSENT_VERSION, ipHash },
+              { kind: "privacy", version: CONSENT_VERSION, ipHash },
+              { kind: "personal_data", version: CONSENT_VERSION, ipHash },
+            ],
+          },
+        },
+      });
+    } catch (e) {
+      // Совпал реферальный код — пробуем другой; совпал телефон — пользователь уже создан параллельно.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        const byPhone = await prisma.user.findUnique({ where: { phone } });
+        if (byPhone) return byPhone;
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw new Error("could not allocate referral code");
+}
+
+async function audit(actorId: string, action: string, ipHash: string) {
+  await prisma.auditLog.create({ data: { actorId, action, entityType: "user", entityId: actorId, ipHash } });
+}

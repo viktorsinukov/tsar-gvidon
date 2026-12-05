@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #15263b;
+  --color-navy-soft: #24384f;
+  --color-gold: #c9962f;
+  --color-gold-soft: #e7c97f;
+  --color-paper: #f7f2e8;
+  --color-ink: #1d2733;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-display: "Monomakh", Georgia, serif;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Кнопки и поля не меньше 44 px (ТЗ 13, доступность) */
+.btn {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

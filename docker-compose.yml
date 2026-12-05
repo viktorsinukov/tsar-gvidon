@@ -1,0 +1,30 @@
+# Локальное окружение разработчика: база с PostGIS и Redis.
+# Запуск: docker compose up -d
+# Порты слушают только localhost.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: gvidon
+      POSTGRES_PASSWORD: gvidon
+      POSTGRES_DB: gvidon
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gvidon"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  db-data:
+  redis-data:
