@@ -13,17 +13,20 @@ test.describe("Вход по телефону (этап 1)", () => {
   test("без согласия новый пользователь не регистрируется, код не сгорает", async ({ page }) => {
     const phone = randomPhone();
     await login(page, phone, { consent: false });
-    await expect(page.getByRole("alert")).toContainText("примите условия");
+    await expect(page.getByTestId("form-error")).toContainText("примите условия");
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Войти" }).click();
     await expect(page).toHaveURL(/\/account$/);
   });
 
   test("повторный вход: согласие уже не нужно", async ({ page, context }) => {
+    test.setTimeout(120_000);
     const phone = randomPhone();
     await login(page, phone);
     await expect(page).toHaveURL(/\/account$/);
     await context.clearCookies();
+    // Новый код на тот же номер можно запросить не раньше чем через 60 секунд.
+    await page.waitForTimeout(61_000);
     await login(page, phone, { consent: false });
     await expect(page).toHaveURL(/\/account$/);
   });
@@ -38,27 +41,38 @@ test.describe("Вход по телефону (этап 1)", () => {
     for (let i = 0; i < 5; i++) {
       await page.getByLabel("Код из SMS").fill(wrong);
       await page.getByRole("button", { name: "Войти" }).click();
-      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(page.getByTestId("form-error")).toBeVisible();
     }
     await page.getByLabel("Код из SMS").fill(real);
     await page.getByRole("button", { name: "Войти" }).click();
-    await expect(page.getByRole("alert")).toContainText("Слишком много попыток");
+    await expect(page.getByTestId("form-error")).toContainText("Слишком много попыток");
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test("повторная отправка кода не раньше чем через 60 секунд", async ({ page }) => {
+  test("повторная отправка кода не раньше чем через 60 секунд", async ({ page, baseURL }) => {
     const phone = randomPhone();
     await page.goto("/login");
     await page.getByLabel("Телефон").fill(phone);
     await page.getByRole("button", { name: "Получить код" }).click();
     await expect(page.getByRole("button", { name: /Повторно через \d+ с/ })).toBeDisabled();
+    // Сервер тоже не даёт обойти паузу запросом напрямую.
+    const status = await page.evaluate(async (p) => {
+      const r = await fetch("/api/auth/request-code", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phone: p }),
+      });
+      return r.status;
+    }, phone);
+    expect(status).toBe(429);
+    expect(baseURL).toBeTruthy();
   });
 
   test("неверный номер — понятная ошибка", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Телефон").fill("+7 495 123-45-67");
     await page.getByRole("button", { name: "Получить код" }).click();
-    await expect(page.getByRole("alert")).toContainText("российский мобильный");
+    await expect(page.getByTestId("form-error")).toContainText("российский мобильный");
   });
 
   test("выход завершает сессию на сервере", async ({ page }) => {

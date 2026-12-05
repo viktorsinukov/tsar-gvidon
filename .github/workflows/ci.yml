@@ -110,10 +110,16 @@ jobs:
       - name: Применить миграции к чистой базе
         run: pnpm db:deploy
       - name: Проверить, что схема и миграции совпадают
+        # Пространственные GiST-индексы создаются вручную в миграции integrity — Prisma их не описывает.
         run: |
-          pnpm --filter @gvidon/db exec prisma migrate diff \
-            --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code \
-            || { echo "::warning::Схема и миграции расходятся (см. вывод выше)"; }
+          code=0
+          out=$(pnpm --filter @gvidon/db exec prisma migrate diff \
+            --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code 2>&1) || code=$?
+          echo "$out"
+          if [ "$code" = "2" ]; then
+            unexpected=$(echo "$out" | grep -E '^\s+\[[-+*]\]' | grep -vE 'index on columns \((base_point|delivery_zone)\)' || true)
+            if [ -n "$unexpected" ]; then echo "::error::Схема и миграции расходятся"; exit 1; fi
+          elif [ "$code" != "0" ]; then exit "$code"; fi
       - name: Сборка сайта
         run: pnpm --filter @gvidon/web build
       - name: Браузеры для тестов
