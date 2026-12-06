@@ -4,6 +4,7 @@ import { BATH_TYPES } from "@gvidon/shared";
 import { SearchForm } from "@/components/search/SearchForm";
 import { searchBaths } from "@/server/catalog";
 import { mskToDate, parseQuery, toParams } from "@/lib/search";
+import { ratingOf } from "@/server/reviews";
 import { km, rub } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Поиск бани" };
@@ -24,6 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const results = ready
     ? await searchBaths({ point, deliveryAt, pickupAt, selfPickup: q.self, type: q.type, minCapacity: q.cap, maxTotal: q.max ? q.max * 100 : undefined, hourlyOnly: q.hourly, sort: q.sort })
     : null;
+  const ratings = Array.isArray(results) ? await ratingOf(results.map((r) => r.id)) : new Map<string, { avg: number; count: number }>();
 
   return (
     <main>
@@ -107,6 +109,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                         </Link>
                         <span className="text-sm text-ink/60">
                           {BATH_TYPES[r.type as keyof typeof BATH_TYPES]} · до {r.capacity} чел. · {r.year} г.
+                          {ratings.get(r.id) && ` · ★ ${ratings.get(r.id)?.avg.toFixed(1)} (${ratings.get(r.id)?.count})`}
                         </span>
                       </div>
                       <p className="text-sm text-ink/70">

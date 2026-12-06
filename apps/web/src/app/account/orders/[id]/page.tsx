@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { prisma } from "@gvidon/db";
+import { KIT_ITEMS, sanitizeKit } from "@gvidon/shared";
+import { actsFor, autoAcceptPickups } from "@/server/acts";
 import { orderFor, orderView } from "@/server/orders";
+import { ActsPanel } from "@/components/orders/ActsPanel";
 import { currentSession } from "@/server/session";
 import { Chat } from "@/components/orders/Chat";
 import { Countdown } from "@/components/orders/Countdown";
 import { OrderDetails, OrderStatus } from "@/components/orders/OrderDetails";
+import { ReviewForm } from "@/components/orders/ReviewForm";
 import { ClientActions } from "./ClientActions";
+
+const ACTIVE = ["confirmed", "in_transit", "at_client", "pickup", "returned", "completed"];
 
 export const metadata: Metadata = { title: "Заказ" };
 export const dynamic = "force-dynamic";
@@ -15,9 +22,16 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const s = await currentSession();
   if (!s) redirect(`/login?next=/account/orders/${encodeURIComponent(id)}`);
+  await autoAcceptPickups();
   const loaded = await orderFor(id, s.userId);
   if (!loaded || loaded.as !== "client") notFound();
   const v = orderView(loaded);
+  const [acts, bath, review] = await Promise.all([
+    actsFor(v.id, s.userId),
+    prisma.bath.findUnique({ where: { id: v.bath.id }, select: { kit: true } }),
+    prisma.review.findUnique({ where: { orderId: v.id }, select: { rating: true, text: true, reply: true } }),
+  ]);
+  const kit = sanitizeKit(bath?.kit).map((k) => ({ item: k.item, label: KIT_ITEMS[k.item] }));
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-5 px-6 py-10">
       <Link href="/account/orders" className="text-sm text-navy underline">
@@ -40,6 +54,15 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
         </p>
       )}
       <OrderDetails v={v} />
+      {ACTIVE.includes(v.status) && <ActsPanel orderId={v.id} as="client" status={v.status} selfPickup={v.selfPickup} kit={kit} acts={acts} />}
+      {v.status === "completed" && !review && <ReviewForm orderId={v.id} />}
+      {review && (
+        <section className="rounded-2xl bg-paper p-4 text-sm" data-testid="my-review">
+          <p className="text-gold">{"★".repeat(review.rating)}</p>
+          {review.text && <p>{review.text}</p>}
+          {review.reply && <p className="mt-2 text-ink/70">Ответ владельца: {review.reply}</p>}
+        </section>
+      )}
       {v.canCancel && <ClientActions orderId={v.id} confirmed={v.status === "confirmed"} />}
       {!["cancelled", "breached"].includes(v.status) && <Chat orderId={v.id} />}
     </main>

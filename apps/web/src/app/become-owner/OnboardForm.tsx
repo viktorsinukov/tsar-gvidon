@@ -53,7 +53,13 @@ export function OnboardForm() {
       {!innOk && inn.length >= 10 && <Notice kind="warning">ИНН не проходит проверку контрольных цифр.</Notice>}
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" checked={offer} onChange={(e) => setOffer(e.target.checked)} className="mt-1 size-5" />
-        <span>Принимаю оферту для владельцев бань и даю согласие на проверку данных.</span>
+        <span>
+          Принимаю{" "}
+          <a href="/legal/offer-owner" target="_blank" className="underline">
+            оферту для владельцев бань
+          </a>{" "}
+          и даю согласие на проверку данных.
+        </span>
       </label>
       {error && (
         <Notice kind="error" testId="form-error">

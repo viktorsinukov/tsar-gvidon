@@ -24,6 +24,10 @@ const LABELS: Record<string, string> = {
   "order.confirm": "Заявка подтверждена",
   "order.reject": "Заявка отклонена владельцем",
   "order.cancel": "Заказ отменён клиентом",
+  "act.sign": "Акт подписан клиентом",
+  "act.dispute": "Акт оспорен",
+  "moderation.review.hide": "Отзыв скрыт",
+  "moderation.review.show": "Отзыв возвращён",
 };
 
 export default async function AuditPage() {

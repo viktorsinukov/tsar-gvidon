@@ -1,24 +1,35 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { headers } from "next/headers";
+import { CookieConsent } from "@/components/CookieConsent";
+import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
 
 const manrope = Manrope({ subsets: ["latin", "cyrillic"], variable: "--font-manrope", display: "swap" });
 
-export const metadata: Metadata = {
-  title: { default: "Царь Гвидон — аренда мобильных бань с доставкой", template: "%s · Царь Гвидон" },
-  description: "Баня приедет к вам: бочки, квадро, бани на колёсах, чаны и купели с доставкой по всей России.",
-  robots: { index: false, follow: false }, // до запуска сайт закрыт от поисковиков
-};
+export function generateMetadata(): Metadata {
+  // До запуска сайт закрыт от поисковиков; открывается переменной SITE_INDEXABLE=1.
+  const indexable = process.env.SITE_INDEXABLE === "1";
+  return {
+    title: { default: "Царь Гвидон — аренда мобильных бань с доставкой", template: "%s · Царь Гвидон" },
+    description: "Баня приедет к вам: бочки, квадро, бани на колёсах, чаны и купели с доставкой по всей России.",
+    robots: { index: indexable, follow: indexable },
+    ...(process.env.APP_ORIGIN ? { metadataBase: new URL(process.env.APP_ORIGIN) } : {}),
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#15263b" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Чтение заголовков делает страницы динамическими: каждая получает свой nonce для CSP.
-  await headers();
+  const nonce = (await headers()).get("x-nonce") ?? "";
   return (
     <html lang="ru" className={manrope.variable}>
-      <body className="min-h-dvh font-sans antialiased">{children}</body>
+      <body className="flex min-h-dvh flex-col font-sans antialiased">
+        <CookieConsent metrikaId={process.env.YM_COUNTER_ID ?? ""} nonce={nonce} />
+        <div className="flex-1">{children}</div>
+        <SiteFooter />
+      </body>
     </html>
   );
 }

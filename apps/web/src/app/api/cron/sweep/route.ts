@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { autoAcceptPickups } from "@/server/acts";
 import { sweepExpired } from "@/server/orders";
 
 export const runtime = "nodejs";
@@ -18,5 +19,6 @@ export async function GET(req: Request) {
     return new NextResponse("Not found", { status: 404 });
   }
   const processed = await sweepExpired();
-  return NextResponse.json({ ok: true, processed }, { headers: { "Cache-Control": "no-store" } });
+  const accepted = await autoAcceptPickups();
+  return NextResponse.json({ ok: true, processed, accepted }, { headers: { "Cache-Control": "no-store" } });
 }

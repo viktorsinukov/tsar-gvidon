@@ -111,7 +111,15 @@ export function LoginForm({ next = "/account" }: { next?: string }) {
               className="mt-1 size-5"
             />
             <span>
-              Принимаю условия сервиса и даю согласие на обработку персональных данных (нужно при первом входе).
+              Принимаю{" "}
+              <a href="/legal/terms" target="_blank" className="underline">
+                условия сервиса
+              </a>{" "}
+              и даю согласие на{" "}
+              <a href="/legal/privacy" target="_blank" className="underline">
+                обработку персональных данных
+              </a>{" "}
+              (нужно при первом входе).
             </span>
           </label>
         </>

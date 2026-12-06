@@ -41,7 +41,13 @@ export function CheckoutSubmit({ payload }: { payload: Record<string, unknown> }
       <Button onClick={() => void submit()} disabled={busy}>
         Отправить заявку
       </Button>
-      <p className="text-xs text-ink/60">Владелец подтвердит заявку в течение 10 минут. До подтверждения отмена бесплатна.</p>
+      <p className="text-xs text-ink/60">
+        Владелец подтвердит заявку в течение 10 минут. До подтверждения отмена бесплатна. Отправляя заявку, вы принимаете{" "}
+        <a href="/legal/offer-client" target="_blank" className="underline">
+          оферту для клиентов
+        </a>
+        .
+      </p>
     </div>
   );
 }

@@ -256,6 +256,7 @@ model Bath {
   media           MediaFile[]
   orders          Order[]
   blocks          CalendarBlock[]
+  reviews         Review[]
 
   @@index([ownerId])
   @@index([status, type])
@@ -317,10 +318,13 @@ model MediaFile {
   status      MediaStatus @default(ready)
   scannedAt   DateTime? @map("scanned_at") @db.Timestamptz(3)
   position    Int       @default(0)
+  actId       String?   @map("act_id") @db.Uuid
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   bath        Bath?     @relation(fields: [bathId], references: [id], onDelete: SetNull)
+  act         Act?      @relation(fields: [actId], references: [id], onDelete: SetNull)
 
   @@index([bathId, position])
+  @@index([actId])
   @@index([ownerUserId, createdAt])
   @@map("media_files")
 }
@@ -389,6 +393,8 @@ model Order {
   bath          Bath        @relation(fields: [bathId], references: [id])
   lines         OrderLine[]
   events        OrderEvent[]
+  acts          Act[]
+  review        Review?
 
   @@index([clientId, createdAt])
   @@index([bathId, deliveryAt])
@@ -517,4 +523,67 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId, createdAt])
   @@map("audit_log")
+}
+
+// ───────────── Фото-акты и отзывы ─────────────
+
+enum ActStage {
+  handover // выдача клиенту
+  return   // сдача клиентом
+  pickup   // забор владельцем
+}
+
+enum ActStatus {
+  draft    // составляется / ждёт подписи
+  signed
+  disputed
+}
+
+/// Акт приёма-передачи (ТЗ 3, 5.5): фото, отметки, замечания, подпись кодом из SMS.
+model Act {
+  id           String    @id @default(uuid()) @db.Uuid
+  orderId      String    @map("order_id") @db.Uuid
+  stage        ActStage
+  status       ActStatus @default(draft)
+  authorId     String    @map("author_id") @db.Uuid
+  checks       Json      @default("{}")
+  notes        String?
+  decision     String?   // забор: agree | cleaning | damage
+  codeHash     String?   @map("code_hash")
+  codeAttempts Int       @default(0) @map("code_attempts")
+  codeSentAt   DateTime? @map("code_sent_at") @db.Timestamptz(3)
+  signedAt     DateTime? @map("signed_at") @db.Timestamptz(3)
+  signedById   String?   @map("signed_by_id") @db.Uuid
+  autoAccepted Boolean   @default(false) @map("auto_accepted")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  media        MediaFile[]
+
+  @@unique([orderId, stage])
+  @@index([status, codeSentAt])
+  @@map("acts")
+}
+
+enum ReviewStatus {
+  published
+  hidden
+}
+
+/// Отзыв — только по завершённому заказу, один на заказ.
+model Review {
+  id        String       @id @default(uuid()) @db.Uuid
+  orderId   String       @unique @map("order_id") @db.Uuid
+  bathId    String       @map("bath_id") @db.Uuid
+  clientId  String       @map("client_id") @db.Uuid
+  rating    Int
+  text      String?
+  reply     String?
+  repliedAt DateTime?    @map("replied_at") @db.Timestamptz(3)
+  status    ReviewStatus @default(published)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bath      Bath         @relation(fields: [bathId], references: [id], onDelete: Cascade)
+
+  @@index([bathId, status])
+  @@map("reviews")
 }

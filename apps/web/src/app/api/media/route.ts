@@ -10,8 +10,9 @@ import { audit } from "@/server/staff";
 export const runtime = "nodejs";
 
 const Fields = z.object({
-  kind: z.enum(["avatar", "bath_photo", "document"]),
+  kind: z.enum(["avatar", "bath_photo", "document", "act_photo"]),
   bathId: z.string().uuid().nullable(),
+  actId: z.string().uuid().nullable(),
 });
 
 const STATUS: Record<UploadError, number> = {
@@ -42,14 +43,14 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "invalid_form" }, { status: 400, headers: noStore });
   }
-  const fields = Fields.safeParse({ kind: form.get("kind"), bathId: form.get("bathId") || null });
+  const fields = Fields.safeParse({ kind: form.get("kind"), bathId: form.get("bathId") || null, actId: form.get("actId") || null });
   const file = form.get("file");
   if (!fields.success || !(file instanceof File)) {
     return NextResponse.json({ error: "validation_failed" }, { status: 422, headers: noStore });
   }
   if (file.size > MEDIA_LIMITS.imageMaxBytes) return NextResponse.json({ error: "too_large" }, { status: 413, headers: noStore });
 
-  const result = await uploadImage(session.userId, fields.data.kind, fields.data.bathId, Buffer.from(await file.arrayBuffer()));
+  const result = await uploadImage(session.userId, fields.data.kind, fields.data.bathId, Buffer.from(await file.arrayBuffer()), fields.data.actId);
   if (typeof result === "string") {
     return NextResponse.json({ error: result }, { status: STATUS[result], headers: noStore });
   }
