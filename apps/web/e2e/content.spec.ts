@@ -29,11 +29,11 @@ test.describe("Публичные тексты: как это работает, 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("подготовить участок");
     const article = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!) as { "@type": string };
     expect(article["@type"]).toBe("Article");
-    expect((await page.goto("/gidy/net-takogo"))?.status()).toBe(404);
 
     const sitemap = await (await page.request.get("/sitemap.xml")).text();
     for (const p of ["/kak-eto-rabotaet", "/voprosy", "/vladeltsam", "/gidy/banya-s-detmi"]) expect(sitemap).toContain(p);
     expect(errors).toEqual([]);
+    expect((await page.goto("/gidy/net-takogo"))?.status()).toBe(404);
   });
 
   test("гость со страницы для владельцев попадает на подключение после входа", async ({ browser }) => {
