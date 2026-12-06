@@ -19,6 +19,12 @@ env:
   DATABASE_URL: postgresql://gvidon:gvidon@localhost:5432/gvidon
   OTP_PEPPER: ci-only-pepper-ci-only-pepper-ci-only-pepper
   SESSION_SECRET: ci-only-session-ci-only-session-ci-only-session
+  DATA_ENCRYPTION_KEYS: "1:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE="
+  S3_ENDPOINT: http://localhost:9000
+  S3_BUCKET: gvidon-ci
+  S3_ACCESS_KEY_ID: ci-minio-user
+  S3_SECRET_ACCESS_KEY: ci-minio-password
+  S3_FORCE_PATH_STYLE: "1"
 
 jobs:
   # На рабочих ветках: дописывает pnpm-lock.yaml и стартовую миграцию базы, если их нет или они устарели.
@@ -69,6 +75,8 @@ jobs:
         run: pnpm --filter @gvidon/db validate
       - name: Проверка типов
         run: pnpm typecheck
+      - name: Линтер (включая правила безопасности)
+        run: pnpm lint
       - name: Юнит-тесты правил расчёта
         run: pnpm test
       - name: Сборка сайта
@@ -107,6 +115,12 @@ jobs:
               --from-empty --to-schema-datamodel prisma/schema.prisma --script \
               > packages/db/prisma/migrations/20261205000000_init/migration.sql
           fi
+      - name: Объектное хранилище (MinIO)
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" \
+            minio/minio:latest server /data
+          pnpm --filter @gvidon/web s3:init
       - name: Применить миграции к чистой базе
         run: pnpm db:deploy
       - name: Проверить, что схема и миграции совпадают
@@ -133,6 +147,47 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+  docker:
+    name: Образ для сервера
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: gvidon
+          POSTGRES_PASSWORD: gvidon
+          POSTGRES_DB: gvidon
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gvidon"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка образов (сайт и миграции)
+        run: |
+          docker build --target runtime -t gvidon-web:ci .
+          docker build --target migrate -t gvidon-migrate:ci .
+      - name: Миграции из образа применяются
+        run: docker run --rm --network host -e DATABASE_URL gvidon-migrate:ci
+      - name: Образ запускается без root, видит базу и отвечает
+        run: |
+          test "$(docker run --rm --entrypoint id gvidon-web:ci -u)" != "0"
+          docker run -d --name web --network host \
+            -e DATABASE_URL -e OTP_PEPPER -e SESSION_SECRET -e DATA_ENCRYPTION_KEYS \
+            -e S3_ENDPOINT -e S3_BUCKET -e S3_ACCESS_KEY_ID -e S3_SECRET_ACCESS_KEY \
+            -e E2E=1 gvidon-web:ci
+          for i in $(seq 1 30); do
+            if curl -fsS "http://localhost:3000/api/health?db=1"; then echo; curl -fsS -o /dev/null http://localhost:3000/login && exit 0; fi
+            sleep 1
+          done
+          docker logs web; exit 1
+      - name: Поиск уязвимостей в образе (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
+            image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 gvidon-web:ci
 
   security:
     name: Безопасность

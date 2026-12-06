@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 // Статичные заголовки безопасности для всех ответов.
@@ -17,6 +18,17 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  // Автономная сборка для контейнера: только нужные файлы, без node_modules целиком.
+  output: "standalone",
+  outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
+  // Движок Prisma в pnpm-монорепозитории трассировщик сам не находит.
+  outputFileTracingIncludes: {
+    "/**": ["../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**"],
+  },
+  experimental: {
+    // Фото до 10 МБ проходят через middleware целиком.
+    middlewareClientMaxBodySize: "12mb",
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@gvidon/shared", "@gvidon/db"],

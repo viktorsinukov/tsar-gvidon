@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
 import { SMS_FILE } from "../playwright.config";
@@ -29,4 +31,30 @@ export async function login(page: Page, phone10: string, opts: { consent?: boole
   await page.getByLabel("Код из SMS").fill(await lastCode(phone10));
   if (opts.consent !== false) await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Войти" }).click();
+}
+
+/** Выдать роль сотрудника тем же скриптом, что и на сервере. */
+export function grantStaff(phone10: string, role = "admin") {
+  execFileSync("pnpm", ["--dir", "../..", "--filter", "@gvidon/db", "grant-staff", "+7" + phone10, role], { stdio: "pipe" });
+}
+
+/** TOTP (RFC 6238) — как приложение-аутентификатор на телефоне. */
+export function totp(secretB32: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (const ch of secretB32.replace(/\s/g, "").toUpperCase()) {
+    value = (value << 5) | alphabet.indexOf(ch);
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const mac = createHmac("sha1", Buffer.from(bytes)).update(counter).digest();
+  const offset = (mac[mac.length - 1] as number) & 15;
+  return ((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).toString().padStart(6, "0");
 }

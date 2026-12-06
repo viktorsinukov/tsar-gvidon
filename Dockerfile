@@ -1,0 +1,47 @@
+# Образ сайта для Yandex Serverless Containers / Compute.
+# Многоступенчатая сборка: в итоговом образе только скомпилированный сайт,
+# без исходников, dev-зависимостей и инструментов сборки. Запуск не от root.
+
+FROM node:22-bookworm-slim AS base
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm install -g pnpm@10.28.0 && npm cache clean --force
+WORKDIR /app
+
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+COPY packages/db/package.json packages/db/
+COPY packages/db/prisma packages/db/prisma
+RUN pnpm install --frozen-lockfile
+
+FROM deps AS build
+COPY tsconfig.base.json ./
+COPY packages packages
+COPY apps/web apps/web
+RUN pnpm --filter @gvidon/web build
+
+# Отдельный образ для миграций базы (запускается перед выкладкой новой версии)
+FROM deps AS migrate
+COPY packages/db packages/db
+USER node
+CMD ["pnpm", "--filter", "@gvidon/db", "migrate:deploy"]
+
+FROM node:22-bookworm-slim AS runtime
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && apt-get upgrade -y \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --gid 10001 app \
+  && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+WORKDIR /app
+COPY --from=build --chown=app:app /app/apps/web/.next/standalone ./
+COPY --from=build --chown=app:app /app/apps/web/.next/static ./apps/web/.next/static
+USER 10001:10001
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "apps/web/server.js"]

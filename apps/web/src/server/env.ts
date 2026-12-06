@@ -16,6 +16,17 @@ const schema = z
     SMS_FILE_PATH: z.string().default("/tmp/gvidon-sms.log"),
     TRUST_PROXY: z.enum(["0", "1"]).default("0"),
     E2E: z.enum(["0", "1"]).default("0"),
+    // Ключи шифрования полей: "1:<base64 32 байта>[,2:<...>]". Сгенерировать: openssl rand -base64 32
+    DATA_ENCRYPTION_KEYS: z.string().min(46, "DATA_ENCRYPTION_KEYS: нужен хотя бы один ключ"),
+    // Сети, из которых открыта админка (CIDR через запятую). Пусто — открыта отовсюду (только разработка).
+    ADMIN_ALLOWED_IPS: z.string().default(""),
+    // Объектное хранилище (Yandex Object Storage / MinIO)
+    S3_ENDPOINT: z.string().url(),
+    S3_REGION: z.string().default("ru-central1"),
+    S3_BUCKET: z.string().min(3),
+    S3_ACCESS_KEY_ID: z.string().min(1),
+    S3_SECRET_ACCESS_KEY: z.string().min(1),
+    S3_FORCE_PATH_STYLE: z.enum(["0", "1"]).default("0"),
   })
   .superRefine((env, ctx) => {
     // Тестовая сборка в CI запускается в production-режиме с E2E=1 и тестовым SMS.
@@ -25,6 +36,12 @@ const schema = z
       }
       if (!env.APP_ORIGIN?.startsWith("https://")) {
         ctx.addIssue({ code: "custom", message: "APP_ORIGIN должен быть https:// в боевом режиме" });
+      }
+      if (!env.ADMIN_ALLOWED_IPS.trim()) {
+        ctx.addIssue({ code: "custom", message: "ADMIN_ALLOWED_IPS обязателен в боевом режиме" });
+      }
+      if (!env.S3_ENDPOINT.startsWith("https://")) {
+        ctx.addIssue({ code: "custom", message: "S3_ENDPOINT должен быть https:// в боевом режиме" });
       }
     }
   });
