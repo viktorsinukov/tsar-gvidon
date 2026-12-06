@@ -40,6 +40,7 @@
 - Запуск миграций образом `gvidon-migrate` перед выкладкой новой ревизии.
 - Smart Web Security перед сайтом; `ADMIN_ALLOWED_IPS` — адреса офиса/VPN.
 - Домен и сертификат (Certificate Manager).
+- Триггер-таймер раз в минуту: `GET /api/cron/sweep` с заголовком `Authorization: Bearer <CRON_SECRET>` — снимает заявки, которые владелец не подтвердил за 10 минут.
 
 ## Переменные окружения контейнера
 
@@ -55,5 +56,6 @@
 | `S3_BUCKET` | конфиг | `gvidon-staging-media` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Lockbox | статический ключ сервисного аккаунта бакета |
 | `SMS_PROVIDER`, `SMS_API_KEY` | Lockbox | после договора с SMS-шлюзом |
+| `CRON_SECRET` | Lockbox | `openssl rand -base64 48` |
 
 Сервер не запустится в боевом режиме, если что-то из обязательного не задано или задано небезопасно.
