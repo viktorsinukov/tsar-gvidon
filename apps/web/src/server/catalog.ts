@@ -99,7 +99,11 @@ export async function searchBaths(p: SearchParams): Promise<SearchResult[] | Sea
     },
   });
 
-  const results: (SearchResult & { tariff: "brand" | "priority" | "start"; total: number })[] = [];
+  const now = new Date();
+  const boosts = new Set(
+    (await prisma.bathBoost.findMany({ where: { bathId: { in: baths.map((b) => b.id) }, startsAt: { lte: now }, endsAt: { gt: now } }, select: { bathId: true } })).map((b) => b.bathId),
+  );
+  const results: (SearchResult & { tariff: "brand" | "priority" | "start"; total: number; boosted: boolean })[] = [];
   for (const b of baths) {
     const pricing = pricingOf(b);
     if (!pricing) continue;
@@ -120,6 +124,7 @@ export async function searchBaths(p: SearchParams): Promise<SearchResult[] | Sea
       quote,
       tariff: b.owner.partner?.tariff ?? "start",
       total: quote.orderTotal,
+      boosted: boosts.has(b.id),
     });
   }
   return rank(results, p.sort);

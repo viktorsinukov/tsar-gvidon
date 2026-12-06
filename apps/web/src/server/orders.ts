@@ -14,6 +14,7 @@ import {
   type Quote,
 } from "@gvidon/shared";
 import { checkLeadTime, inDeliveryZone, publicBath, straightKmFor } from "./catalog";
+import { settleBreach, settleCancellation } from "./ledger";
 import { smsSender } from "./sms";
 
 const CONFIRM_MS = DEFAULT_SETTINGS.timers.ownerConfirmMinutes * 60_000;
@@ -152,7 +153,7 @@ export async function createOrder(clientId: string, input: OrderInput): Promise<
 export async function sweepExpired(): Promise<number> {
   const expired = await prisma.order.findMany({
     where: { status: "awaiting_confirmation", confirmBy: { lt: new Date() } },
-    select: { id: true, number: true, clientId: true },
+    select: { id: true, number: true, clientId: true, orderTotal: true, bath: { select: { ownerId: true } } },
     take: 200,
   });
   let n = 0;
@@ -164,6 +165,7 @@ export async function sweepExpired(): Promise<number> {
       prisma.calendarBlock.deleteMany({ where: { orderId: o.id } }),
       prisma.orderEvent.create({ data: { orderId: o.id, type: "confirm_timeout", fromStatus: "awaiting_confirmation", toStatus: "breached" } }),
     ]);
+    await settleBreach(o.id, o.bath.ownerId, o.orderTotal); // штраф 15 % (ТЗ 4.6)
     await systemMessage(o.id, "Владелец не подтвердил заявку за 10 минут. Даты освобождены — подберите другую баню.");
     const client = await prisma.user.findUnique({ where: { id: o.clientId }, select: { phone: true } });
     if (client) await smsSender().send(client.phone, `Заявка №${o.number}: владелец не ответил вовремя. Подберите другую баню на сайте.`).catch(() => undefined);
@@ -280,6 +282,7 @@ export async function cancelOrder(orderId: string, clientId: string, reason: str
   const retained = Math.floor((l.order.orderTotal * rate + 5_000) / 10_000);
   if (!(await move(orderId, ["awaiting_confirmation", "confirmed"], "cancelled", clientId, { cancelReason: reason || null }, { by: "client", band, retained }))) return "wrong_status";
   await prisma.calendarBlock.deleteMany({ where: { orderId } });
+  if (retained > 0) await settleCancellation(orderId, l.order.bath.ownerId, retained);
   await systemMessage(orderId, `Клиент отменил заказ${band === "free" ? " без удержания" : `, удержание ${formatRub(retained)}`}.`);
   return { band, retained };
 }

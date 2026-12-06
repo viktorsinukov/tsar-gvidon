@@ -28,6 +28,13 @@ const LABELS: Record<string, string> = {
   "act.dispute": "Акт оспорен",
   "moderation.review.hide": "Отзыв скрыт",
   "moderation.review.show": "Отзыв возвращён",
+  "tariff.switch": "Смена тарифа",
+  "tariff.brand_request": "Заявка на тариф «Бренд»",
+  "service.on": "Подключена услуга",
+  "service.off": "Отключена услуга",
+  "payouts.build": "Сформирован реестр выплат",
+  "payouts.paid": "Выплата отмечена выплаченной",
+  "payouts.export": "Выгрузка реестра выплат",
 };
 
 export default async function AuditPage() {
