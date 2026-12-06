@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { track } from "@/server/metrics";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { cancellationSchedule, QUOTE_FAILURE_TEXT } from "@gvidon/shared";
@@ -41,6 +42,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const priced = await priceOrder({ bathId, deliveryAt, pickupAt, selfPickup: q.self, address, extras, comment: "" });
   if ("error" in priced) notFound();
   const { bath, chosen, quote } = priced;
+  await track("checkout_view");
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-10">

@@ -6,6 +6,7 @@ import { searchBaths } from "@/server/catalog";
 import { mskToDate, parseQuery, toParams } from "@/lib/search";
 import { ratingOf } from "@/server/reviews";
 import { km, rub } from "@/lib/format";
+import { track } from "@/server/metrics";
 
 export const metadata: Metadata = { title: "Поиск бани" };
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const results = ready
     ? await searchBaths({ point, deliveryAt, pickupAt, selfPickup: q.self, type: q.type, minCapacity: q.cap, maxTotal: q.max ? q.max * 100 : undefined, hourlyOnly: q.hourly, sort: q.sort })
     : null;
+  if (Array.isArray(results)) await track("search");
   const ratings = Array.isArray(results) ? await ratingOf(results.map((r) => r.id)) : new Map<string, { avg: number; count: number }>();
 
   return (

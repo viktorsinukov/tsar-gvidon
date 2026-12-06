@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { track } from "@/server/metrics";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BATH_TYPES, CHECKLIST, KIT_ITEMS, QUOTE_FAILURE_TEXT, formatHHMM, quoteBath, type ChecklistGroup } from "@gvidon/shared";
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function BathPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const bath = await publicBath((await params).id);
   if (!bath) notFound();
+  await track("bath_view");
   const q = parseQuery(await searchParams);
   const deliveryAt = mskToDate(q.from);
   const pickupAt = mskToDate(q.to);
