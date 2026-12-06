@@ -14,6 +14,8 @@ export function generateMetadata(): Metadata {
     title: { default: "Царь Гвидон — аренда мобильных бань с доставкой", template: "%s · Царь Гвидон" },
     description: "Баня приедет к вам: бочки, квадро, бани на колёсах, чаны и купели с доставкой по всей России.",
     robots: { index: indexable, follow: indexable },
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+    appleWebApp: { capable: true, title: "Царь Гвидон", statusBarStyle: "black-translucent" },
     ...(process.env.APP_ORIGIN ? { metadataBase: new URL(process.env.APP_ORIGIN) } : {}),
   };
 }

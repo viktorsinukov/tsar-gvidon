@@ -1,8 +1,13 @@
+import { createECDH } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
 export const SMS_FILE = "/tmp/gvidon-e2e-sms.log";
 export const TG_FILE = "/tmp/gvidon-e2e-telegram.log";
+export const PUSH_FILE = "/tmp/gvidon-e2e-push.log";
+// Ключи VAPID только для автотестов — создаются при каждом запуске, в репозитории не хранятся.
+const vapid = createECDH("prime256v1");
+vapid.generateKeys();
 export const TG_SECRET = "e2e-telegram-webhook-secret-0123456789abcdef";
 
 export default defineConfig({
@@ -34,6 +39,11 @@ export default defineConfig({
       TELEGRAM_FILE_PATH: TG_FILE,
       TELEGRAM_BOT_USERNAME: "GvidonTestBot",
       TELEGRAM_WEBHOOK_SECRET: TG_SECRET,
+      WEBPUSH_PROVIDER: "file",
+      WEBPUSH_FILE_PATH: PUSH_FILE,
+      WEBPUSH_PUBLIC_KEY: vapid.getPublicKey().toString("base64url"),
+      WEBPUSH_PRIVATE_KEY: vapid.getPrivateKey().toString("base64url"),
+      WEBPUSH_SUBJECT: "mailto:e2e@example.ru",
     },
   },
 });

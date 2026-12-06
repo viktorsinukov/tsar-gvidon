@@ -15,6 +15,7 @@ import {
 } from "@gvidon/shared";
 import { checkLeadTime, inDeliveryZone, publicBath, straightKmFor } from "./catalog";
 import { settleBreach, settleCancellation } from "./ledger";
+import { notifyUser } from "./push";
 import { smsSender } from "./sms";
 
 const CONFIRM_MS = DEFAULT_SETTINGS.timers.ownerConfirmMinutes * 60_000;
@@ -139,6 +140,7 @@ export async function createOrder(clientId: string, input: OrderInput): Promise<
         .send(owner.phone, `Новая заявка №${order.number} на «${bath.title}». Подтвердите в течение 10 минут в кабинете владельца.`)
         .catch(() => undefined); // сбой SMS не должен ломать бронь; таймер и кабинет остаются
     }
+    await notifyUser(bath.ownerId, { title: `Новая заявка №${order.number}`, body: `«${bath.title}» — подтвердите в течение 10 минут`, url: `/owner/orders/${order.id}` });
     // Telegram — дополнительно к SMS; модуль подгружается лениво (он сам зависит от заказов).
     await import("./telegram").then((m) => m.notifyNewOrder(order.id)).catch(() => undefined);
     return { id: order.id };
@@ -275,6 +277,7 @@ export async function confirmOrder(orderId: string, ownerId: string): Promise<tr
   if (!(await move(orderId, ["awaiting_confirmation"], "confirmed", ownerId))) return "wrong_status";
   await systemMessage(orderId, "Владелец подтвердил заявку. Телефоны откроются за 3 часа до доставки.");
   await smsSender().send(l.order.client.phone, `Заявка №${l.order.number} на «${l.order.bath.title}» подтверждена.`).catch(() => undefined);
+  await notifyUser(l.order.clientId, { title: `Заявка №${l.order.number} подтверждена`, body: `«${l.order.bath.title}» — ждите баню в назначенное время`, url: `/account/orders/${orderId}` });
   return true;
 }
 
@@ -285,6 +288,7 @@ export async function rejectOrder(orderId: string, ownerId: string, reason: stri
   await prisma.calendarBlock.deleteMany({ where: { orderId } });
   await systemMessage(orderId, `Владелец отклонил заявку: ${reason}`);
   await smsSender().send(l.order.client.phone, `Заявка №${l.order.number} отклонена владельцем. Подберите другую баню на сайте.`).catch(() => undefined);
+  await notifyUser(l.order.clientId, { title: `Заявка №${l.order.number} отклонена`, body: "Подберите другую баню на те же даты", url: "/" });
   return true;
 }
 
@@ -316,6 +320,9 @@ export async function postMessage(orderId: string, userId: string, text: string)
   const open = active && canRevealPhone(new Date(), l.order.deliveryAt);
   const filtered = open ? { text, filtered: false } : filterContacts(text);
   const msg = await prisma.chatMessage.create({ data: { threadId: thread.id, authorId: userId, text: filtered.text || CHAT_PLACEHOLDER, filtered: filtered.filtered } });
+  // Текст сообщения в уведомление не кладём — только факт и ссылку.
+  const to = l.as === "client" ? l.order.bath.ownerId : l.order.clientId;
+  await notifyUser(to, { title: `Новое сообщение по заказу №${l.order.number}`, body: `«${l.order.bath.title}»`, url: l.as === "client" ? `/owner/orders/${orderId}` : `/account/orders/${orderId}` });
   return { id: msg.id, filtered: filtered.filtered };
 }
 
