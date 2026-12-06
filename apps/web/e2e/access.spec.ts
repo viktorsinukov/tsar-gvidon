@@ -117,12 +117,13 @@ test.describe("Права доступа: чужие объекты недост
         if (!DENIED.includes(r.status)) failures.push(`${who}: ${method} ${url} → ${r.status}`);
       }
       // Загрузка фото в чужую баню и в чужой акт
-      for (const multipart of [
-        { kind: "bath_photo", bathId, file: await photo() },
-        { kind: "act_photo", actId, file: await photo() },
-      ]) {
+      const uploads: [string, Record<string, string | Awaited<ReturnType<typeof photo>>>][] = [
+        ["bath_photo", { kind: "bath_photo", bathId, file: await photo() }],
+        ["act_photo", { kind: "act_photo", actId, file: await photo() }],
+      ];
+      for (const [kind, multipart] of uploads) {
         const r = await page.request.post("/api/media", { headers: { origin: ORIGIN }, multipart });
-        if (!DENIED.includes(r.status())) failures.push(`${who}: POST /api/media (${multipart.kind}) → ${r.status()}`);
+        if (!DENIED.includes(r.status())) failures.push(`${who}: POST /api/media (${kind}) → ${r.status()}`);
       }
     }
     expect(failures).toEqual([]);
