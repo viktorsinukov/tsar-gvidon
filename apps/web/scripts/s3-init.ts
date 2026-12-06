@@ -1,5 +1,5 @@
 /**
- * Создаёт приватный бакет в локальном MinIO (разработка и CI).
+ * Создаёт приватный бакет в локальном S3 (SeaweedFS) (разработка и CI).
  * В Яндекс Облаке бакет создаётся инфраструктурой, а не этим скриптом.
  */
 import { CreateBucketCommand, HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
@@ -10,7 +10,7 @@ if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) {
   process.exit(2);
 }
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(S3_ENDPOINT)) {
-  console.error("Скрипт только для локального MinIO");
+  console.error("Скрипт только для локального хранилища");
   process.exit(2);
 }
 
@@ -36,5 +36,5 @@ for (let attempt = 1; attempt <= 30; attempt++) {
     await new Promise((r) => setTimeout(r, 1000));
   }
 }
-console.error("MinIO не отвечает");
+console.error("Хранилище не отвечает");
 process.exit(1);

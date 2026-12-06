@@ -25,19 +25,19 @@ services:
     volumes:
       - redis-data:/data
 
-  minio:
-    image: quay.io/minio/minio:latest
-    command: ["server", "/data", "--console-address", ":9001"]
+  # S3-совместимое хранилище для разработки (в облаке — Yandex Object Storage)
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-s3", "-dir=/data"]
     environment:
-      MINIO_ROOT_USER: gvidon-dev
-      MINIO_ROOT_PASSWORD: gvidon-dev-password
+      AWS_ACCESS_KEY_ID: gvidon-dev
+      AWS_SECRET_ACCESS_KEY: gvidon-dev-password
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:8333:8333"
     volumes:
-      - minio-data:/data
+      - s3-data:/data
 
 volumes:
-  minio-data:
+  s3-data:
   db-data:
   redis-data:

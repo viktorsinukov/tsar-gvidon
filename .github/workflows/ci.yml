@@ -20,7 +20,7 @@ env:
   OTP_PEPPER: ci-only-pepper-ci-only-pepper-ci-only-pepper
   SESSION_SECRET: ci-only-session-ci-only-session-ci-only-session
   DATA_ENCRYPTION_KEYS: "1:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE="
-  S3_ENDPOINT: http://localhost:9000
+  S3_ENDPOINT: http://localhost:8333
   S3_BUCKET: gvidon-ci
   S3_ACCESS_KEY_ID: ci-minio-user
   S3_SECRET_ACCESS_KEY: ci-minio-password
@@ -115,11 +115,11 @@ jobs:
               --from-empty --to-schema-datamodel prisma/schema.prisma --script \
               > packages/db/prisma/migrations/20261205000000_init/migration.sql
           fi
-      - name: Объектное хранилище (MinIO)
+      - name: Объектное хранилище (SeaweedFS, S3-совместимое)
         run: |
-          docker run -d --name minio -p 9000:9000 \
-            -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" \
-            quay.io/minio/minio:latest server /data
+          docker run -d --name s3 -p 8333:8333 \
+            -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" \
+            chrislusf/seaweedfs:latest server -s3 -dir=/data
           pnpm --filter @gvidon/web s3:init
       - name: Применить миграции к чистой базе
         run: pnpm db:deploy
