@@ -99,3 +99,13 @@ export async function referralStats(userId: string) {
     invited: invited.map((u) => ({ phone: u.phone, at: u.createdAt.toISOString(), ordered: u.ordersAsClient.length > 0 })),
   };
 }
+
+/** Реферальная ссылка и QR (SVG для печати, PNG для картинок в соцсети). */
+export async function referralAssets(userId: string) {
+  const QRCode = (await import("qrcode")).default;
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { referralCode: true } });
+  const url = `${process.env.APP_ORIGIN ?? "http://localhost:3000"}/r/${user.referralCode}`;
+  const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#15263b", light: "#ffffff" } });
+  const png = await QRCode.toDataURL(url, { margin: 1, width: 720, errorCorrectionLevel: "M", color: { dark: "#15263b", light: "#ffffff" } });
+  return { url, qrSvg: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`, qrPng: png };
+}
