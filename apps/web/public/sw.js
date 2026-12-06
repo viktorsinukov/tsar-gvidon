@@ -1,4 +1,4 @@
-/* global self */
+/* global self, URL */
 /* Service worker «Царь Гвидон»: показ пуш-уведомлений и переход по нажатию. Без кэширования страниц — данные всегда свежие. */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
