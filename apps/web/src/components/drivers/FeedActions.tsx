@@ -66,18 +66,22 @@ export function FeedActions({ tripId, fits, myOffer }: { tripId: string; fits: b
 export function OnLineToggle({ onLine, verified }: { onLine: boolean; verified: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [on, setOn] = useState(onLine);
   return (
     <label className="flex items-center gap-2 text-sm">
       <input
         type="checkbox"
         className="size-5"
-        checked={onLine}
+        checked={on}
         disabled={busy || !verified}
         aria-label="На линии"
         onChange={async (e) => {
+          const next = e.target.checked;
+          setOn(next);
           setBusy(true);
-          await api("/api/driver/profile", "PATCH", { onLine: e.target.checked });
+          const r = await api("/api/driver/profile", "PATCH", { onLine: next });
           setBusy(false);
+          if (!r.ok) setOn(!next);
           router.refresh();
         }}
       />
