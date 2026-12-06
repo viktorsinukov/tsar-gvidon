@@ -35,6 +35,17 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
+        <p className="mt-6 flex flex-wrap gap-4 text-navy">
+          <Link href="/kak-eto-rabotaet" className="underline">
+            Подробнее о том, как всё устроено
+          </Link>
+          <Link href="/voprosy" className="underline">
+            Вопросы и ответы
+          </Link>
+          <Link href="/gidy" className="underline">
+            Гиды: как выбрать баню и подготовить участок
+          </Link>
+        </p>
       </section>
 
       <section className="bg-paper">
@@ -43,7 +54,7 @@ export default function HomePage() {
             <h2 className="font-display text-2xl text-navy">У вас есть баня?</h2>
             <p className="text-ink/70">Заказы, доставка и выплаты — в одном кабинете. Комиссия от 7 %.</p>
           </div>
-          <Link href="/become-owner" className="btn inline-flex items-center rounded-full bg-navy px-6 font-semibold text-paper">
+          <Link href="/vladeltsam" className="btn inline-flex items-center rounded-full bg-navy px-6 font-semibold text-paper">
             Сдавать баню
           </Link>
         </div>

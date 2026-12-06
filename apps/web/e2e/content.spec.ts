@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+import { lastCode, randomPhone } from "./helpers";
+
+test.describe("Публичные тексты: как это работает, вопросы, владельцам, гиды", () => {
+  test("страницы открываются без ошибок, FAQ размечен для поисковиков, ссылки ведут куда надо", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+
+    await page.goto("/");
+    await page.getByRole("link", { name: "Подробнее о том, как всё устроено" }).click();
+    await expect(page).toHaveURL(/\/kak-eto-rabotaet$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Как это работает");
+    await expect(page.getByTestId("how-steps").locator("li")).toHaveCount(5);
+    await expect(page.getByText("в течение 10 минут")).toBeVisible();
+
+    await page.goto("/voprosy");
+    await expect(page.getByTestId("faq-clients").locator("details")).toHaveCount(9);
+    await page.getByText("Можно ли отменить заказ?").click();
+    await expect(page.getByText(/Больше чем за 12 часов до доставки — бесплатно/)).toBeVisible();
+    const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent())!) as { "@type": string; mainEntity: unknown[] };
+    expect(ld["@type"]).toBe("FAQPage");
+    expect(ld.mainEntity.length).toBe(16);
+
+    await page.goto("/gidy");
+    await expect(page.getByTestId("guides").locator("li")).toHaveCount(4);
+    await page.getByRole("link", { name: /Как подготовить участок/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("подготовить участок");
+    const article = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!) as { "@type": string };
+    expect(article["@type"]).toBe("Article");
+
+    const sitemap = await (await page.request.get("/sitemap.xml")).text();
+    for (const p of ["/kak-eto-rabotaet", "/voprosy", "/vladeltsam", "/gidy/banya-s-detmi"]) expect(sitemap).toContain(p);
+    expect(errors).toEqual([]);
+    expect((await page.goto("/gidy/net-takogo"))?.status()).toBe(404);
+  });
+
+  test("гость со страницы для владельцев попадает на подключение после входа", async ({ browser }) => {
+    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.140" } });
+    const page = await ctx.newPage();
+    await page.goto("/vladeltsam");
+    await expect(page.getByTestId("tariffs")).toContainText("15 %");
+    await expect(page.getByTestId("tariffs")).toContainText("5 000 ₽ в месяц");
+    await page.getByTestId("owner-cta").click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fbecome-owner|\/login\?next=\/become-owner/);
+    const phone = randomPhone();
+    await page.getByLabel("Телефон").fill(phone);
+    await page.getByRole("button", { name: "Получить код" }).click();
+    await page.getByLabel("Код из SMS").fill(await lastCode(phone));
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Войти" }).click();
+    await expect(page).toHaveURL(/\/become-owner$/);
+  });
+});
