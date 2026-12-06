@@ -67,7 +67,14 @@ export function CalendarClient({ baths }: { baths: { id: string; title: string }
     }
     setMsg({ kind: "success", text: form.kind === "closed" ? "Даты закрыты" : "Свой заказ добавлен" });
     setForm((f) => ({ ...f, note: "" }));
-    await load();
+    // Показываем месяц, в который попала отметка, — иначе она «пропадёт» из вида.
+    const [y, m] = form.from.split("-").map(Number) as [number, number];
+    if (y !== year || m - 1 !== month) {
+      setYear(y);
+      setMonth(m - 1);
+    } else {
+      await load();
+    }
   }
 
   async function remove(id: string) {
