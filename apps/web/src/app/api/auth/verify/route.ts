@@ -4,6 +4,7 @@ import { verifyCode } from "@/server/auth";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore, parseJson } from "@/server/http";
 import { createSession } from "@/server/session";
+import { securityEvent } from "@/lib/securityLog";
 
 const Body = z
   .object({
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
   const ipHash = hashIp(clientIp(req.headers));
   const result = await verifyCode(parsed.data.phone, parsed.data.code, parsed.data.consent, ipHash);
   if (!result.ok) {
+    if (result.error === "invalid_code" || result.error === "too_many_attempts") securityEvent("auth_failed", { ip: clientIp(req.headers), path: "/api/auth/verify", reason: result.error });
     return NextResponse.json({ ok: false, error: result.error }, { status: STATUS[result.error] ?? 400, headers: noStore });
   }
   await createSession(result.userId, { userAgent: req.headers.get("user-agent"), ipHash });

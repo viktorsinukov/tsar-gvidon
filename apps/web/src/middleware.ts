@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ipAllowed, parseAllowlist, type Cidr } from "@gvidon/shared";
+import { ipAllowed, parseAllowlist, RATE_LIMITS, RateLimiter, requestClass, type Cidr } from "@gvidon/shared";
+import { securityEvent } from "@/lib/securityLog";
 
 /**
  * 1. Content-Security-Policy с одноразовым nonce на каждый запрос:
  *    браузер выполнит только наши скрипты, внедрённый чужой скрипт не запустится (защита от XSS).
  * 2. Защита от CSRF для API: изменяющие запросы принимаются только с нашего Origin.
  * 3. Админка открыта только из разрешённых сетей (ADMIN_ALLOWED_IPS).
+ * 4. Ограничение частоты запросов к API по IP (вход строже, изменения средне, чтение мягче).
  */
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -19,6 +21,12 @@ function adminAllowlist(): Cidr[] {
   return adminNets;
 }
 
+const limiters = {
+  auth: new RateLimiter(RATE_LIMITS.auth.limit, RATE_LIMITS.auth.windowMs),
+  write: new RateLimiter(RATE_LIMITS.write.limit, RATE_LIMITS.write.windowMs),
+  read: new RateLimiter(RATE_LIMITS.read.limit, RATE_LIMITS.read.windowMs),
+};
+
 function requestIp(headers: Headers): string {
   if (process.env.TRUST_PROXY === "1") {
     const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -29,17 +37,32 @@ function requestIp(headers: Headers): string {
 
 export function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  const ip = requestIp(req.headers);
+
+  const cls = requestClass(req.method, path);
+  // Без настоящего адреса клиента (нет доверенного прокси) все запросы делили бы один счётчик — тогда не ограничиваем.
+  // Локальные адреса — внутренние проверки и служебные задачи на том же сервере.
+  if (cls && ip !== "unknown" && ip !== "127.0.0.1" && ip !== "::1") {
+    const r = limiters[cls].hit(`${cls}:${ip}`);
+    if (!r.ok) {
+      securityEvent("rate_limited", { ip, path, method: req.method, class: cls });
+      return NextResponse.json({ error: "rate_limited", retryAfterSeconds: r.retryAfterSeconds }, { status: 429, headers: { "Retry-After": String(r.retryAfterSeconds), "Cache-Control": "no-store" } });
+    }
+  }
+
   if (path === "/admin" || path.startsWith("/admin/") || path.startsWith("/api/admin/")) {
     const nets = adminAllowlist();
-    if (nets.length > 0 && !ipAllowed(requestIp(req.headers), nets)) {
+    if (nets.length > 0 && !ipAllowed(ip, nets)) {
+      securityEvent("admin_ip_denied", { ip, path, method: req.method });
       // 404, а не 403: снаружи не видно, что админка вообще существует.
       return new NextResponse("Not found", { status: 404 });
     }
   }
 
-  if (req.nextUrl.pathname.startsWith("/api/") && MUTATING.has(req.method)) {
+  if (path.startsWith("/api/") && MUTATING.has(req.method)) {
     const origin = req.headers.get("origin");
     if (!origin || origin !== expectedOrigin(req)) {
+      securityEvent("csrf_rejected", { ip, path, method: req.method });
       return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
     }
   }
