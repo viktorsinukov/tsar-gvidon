@@ -12,6 +12,9 @@ export function SiteFooter() {
         <Link href="/become-owner" className="hover:text-gold-soft">
           Владельцам бань
         </Link>
+        <Link href="/become-driver" className="hover:text-gold-soft">
+          Водителям
+        </Link>
         {LEGAL_DOCS.map((d) => (
           <Link key={d.slug} href={`/legal/${d.slug}`} className="hover:text-gold-soft">
             {d.title}

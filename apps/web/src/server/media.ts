@@ -30,7 +30,33 @@ export async function processImage(input: Buffer): Promise<{ data: Buffer; width
 /** Может ли пользователь загрузить файл этого вида (и к этой бане). */
 const MAX_ACT_PHOTOS = 12;
 
-async function canUpload(userId: string, kind: MediaKind, bathId: string | null, actId: string | null): Promise<boolean> {
+/** Типы документов водителя и машины (ТЗ 7). */
+export const DRIVER_DOC_TYPES = ["license_front", "license_back", "selfie_license", "self_employed"] as const;
+export const VEHICLE_DOC_TYPES = ["photo_front", "photo_back", "photo_left", "photo_right", "photo_towbar", "photo_socket", "sts_front", "sts_back", "osago"] as const;
+const MAX_DOCS_PER_TYPE = 3;
+
+export interface DocTarget {
+  vehicleId: string | null;
+  docType: string | null;
+}
+
+async function canUpload(userId: string, kind: MediaKind, bathId: string | null, actId: string | null, doc: DocTarget = { vehicleId: null, docType: null }): Promise<boolean> {
+  if (kind !== "document" && (doc.vehicleId || doc.docType)) return false;
+  if (kind === "document" && doc.docType) {
+    if (bathId || actId) return false;
+    if (doc.vehicleId) {
+      if (!(VEHICLE_DOC_TYPES as readonly string[]).includes(doc.docType)) return false;
+      const v = await prisma.vehicle.findFirst({ where: { id: doc.vehicleId, driverId: userId }, select: { id: true } });
+      if (!v) return false;
+    } else {
+      if (!(DRIVER_DOC_TYPES as readonly string[]).includes(doc.docType)) return false;
+      const p = await prisma.driverProfile.findUnique({ where: { userId }, select: { status: true } });
+      if (!p || p.status === "blocked") return false;
+    }
+    const n = await prisma.mediaFile.count({ where: { ownerUserId: userId, kind: "document", vehicleId: doc.vehicleId, docType: doc.docType, status: "ready" } });
+    return n < MAX_DOCS_PER_TYPE;
+  }
+  if (kind === "document" && doc.vehicleId) return false;
   if (kind === "act_photo") {
     // Фото к акту — только автор, только пока акт не подписан.
     if (!actId || bathId) return false;
@@ -56,8 +82,9 @@ export async function uploadImage(
   bathId: string | null,
   file: Buffer,
   actId: string | null = null,
+  doc: DocTarget = { vehicleId: null, docType: null },
 ): Promise<{ id: string; width: number; height: number } | UploadError> {
-  if (!(await canUpload(userId, kind, bathId, actId))) return "forbidden";
+  if (!(await canUpload(userId, kind, bathId, actId, doc))) return "forbidden";
   const hourAgo = new Date(Date.now() - 3_600_000);
   const recent = await prisma.mediaFile.count({ where: { ownerUserId: userId, createdAt: { gt: hourAgo } } });
   if (recent >= MEDIA_LIMITS.uploadsPerHour) return "rate_limited";
@@ -76,6 +103,8 @@ export async function uploadImage(
       ownerUserId: userId,
       bathId,
       actId,
+      vehicleId: doc.vehicleId,
+      docType: doc.docType,
       kind,
       storageKey,
       mime: "image/webp",
@@ -96,9 +125,9 @@ export async function canView(media: { ownerUserId: string; kind: MediaKind; bat
   if (viewer.userId && viewer.userId === media.ownerUserId) return true;
   if (viewer.staff) return true;
   if (media.kind === "act_photo" && media.actId && viewer.userId) {
-    // Фото акта видят обе стороны заказа.
-    const act = await prisma.act.findUnique({ where: { id: media.actId }, select: { order: { select: { clientId: true, bath: { select: { ownerId: true } } } } } });
-    return act !== null && (act.order.clientId === viewer.userId || act.order.bath.ownerId === viewer.userId);
+    // Фото акта видят обе стороны заказа и назначенный водитель.
+    const act = await prisma.act.findUnique({ where: { id: media.actId }, select: { order: { select: { clientId: true, bath: { select: { ownerId: true } }, trips: { where: { status: { in: ["assigned", "done"] } }, select: { driverId: true } } } } } });
+    return act !== null && (act.order.clientId === viewer.userId || act.order.bath.ownerId === viewer.userId || act.order.trips.some((t) => t.driverId === viewer.userId));
   }
   if (media.kind === "bath_photo" && media.bathId) {
     const bath = await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } });

@@ -20,14 +20,15 @@ const ERR: Record<string, string> = {
 
 interface Props {
   orderId: string;
-  as: "client" | "owner";
+  as: "client" | "owner" | "driver";
   status: string;
-  selfPickup: boolean;
+  /** Что этот пользователь может делать с актами: везёт ли он доставку или забор. */
+  rights: { transit: boolean; handover: boolean; pickup: boolean };
   kit: { item: string; label: string }[];
   acts: ActView[];
 }
 
-export function ActsPanel({ orderId, as, status, selfPickup, kit, acts }: Props) {
+export function ActsPanel({ orderId, as, status, rights, kit, acts }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,13 +46,13 @@ export function ActsPanel({ orderId, as, status, selfPickup, kit, acts }: Props)
     router.refresh();
   }
 
-  const showHandoverForm = as === "owner" && ["confirmed", "in_transit"].includes(status) && (!handover || (handover.status === "draft" && !handover.codeSent));
+  const showHandoverForm = rights.handover && (!handover || (handover.mine && handover.status === "draft" && !handover.codeSent));
   const showReturnForm = as === "client" && status === "at_client" && (!ret || ret.status === "draft");
-  const showPickupForm = as === "owner" && status === "pickup" && (!pickup || (pickup.status === "draft" && !pickup.codeSent));
+  const showPickupForm = rights.pickup && (!pickup || (pickup.mine && pickup.status === "draft" && !pickup.codeSent));
 
   return (
     <section className="flex flex-col gap-4" data-testid="acts">
-      {as === "owner" && status === "confirmed" && !selfPickup && !handover && (
+      {rights.transit && !handover && (
         <Button className="self-start" disabled={busy} onClick={() => void run(() => api(`/api/orders/${orderId}/transit`, "POST"))}>
           Выехал к клиенту
         </Button>
@@ -98,7 +99,7 @@ function ActCard({ a, as, busy, onSign, onDispute, onResend }: { a: ActView; as:
       </div>
       {a.kit.length > 0 && <p className="text-sm">Комплект: {a.kit.map((k) => `${k.label} ${k.ok ? "✓" : "✗"}`).join(", ")}</p>}
       {a.condition && <p className="text-sm">Состояние: {CONDITION[a.condition]}</p>}
-      {a.decision && <p className="text-sm">Решение владельца: {DECISION[a.decision]}</p>}
+      {a.decision && <p className="text-sm">Решение по залогу: {DECISION[a.decision]}</p>}
       {a.notes && <p className="whitespace-pre-line text-sm text-ink/80">{a.notes}</p>}
 
       {waitingMe && (
@@ -133,7 +134,7 @@ function ActCard({ a, as, busy, onSign, onDispute, onResend }: { a: ActView; as:
           )}
         </div>
       )}
-      {as === "owner" && a.mine && a.status === "draft" && a.codeSent && (
+      {as !== "client" && a.mine && a.status === "draft" && a.codeSent && (
         <Button variant="secondary" className="self-start" disabled={busy} onClick={onResend}>
           Отправить код ещё раз
         </Button>

@@ -58,6 +58,8 @@ model User {
   sessions      Session[]
   consents      Consent[]
   partner       PartnerProfile?
+  driver        DriverProfile?
+  vehicles      Vehicle[]
   baths         Bath[]
   extras        OwnerExtra[]
   ordersAsClient Order[]   @relation("OrderClient")
@@ -320,12 +322,16 @@ model MediaFile {
   scannedAt   DateTime? @map("scanned_at") @db.Timestamptz(3)
   position    Int       @default(0)
   actId       String?   @map("act_id") @db.Uuid
+  vehicleId   String?   @map("vehicle_id") @db.Uuid
+  docType     String?   @map("doc_type") // права, селфи, справка, фото машины, СТС, ОСАГО
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   bath        Bath?     @relation(fields: [bathId], references: [id], onDelete: SetNull)
   act         Act?      @relation(fields: [actId], references: [id], onDelete: SetNull)
+  vehicle     Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
 
   @@index([bathId, position])
   @@index([actId])
+  @@index([vehicleId])
   @@index([ownerUserId, createdAt])
   @@map("media_files")
 }
@@ -396,6 +402,7 @@ model Order {
   events        OrderEvent[]
   acts          Act[]
   review        Review?
+  trips         Trip[]
 
   @@index([clientId, createdAt])
   @@index([bathId, deliveryAt])
@@ -673,4 +680,123 @@ model Review {
 
   @@index([bathId, status])
   @@map("reviews")
+}
+
+// ───────────── Водители ─────────────
+
+/// Профиль водителя (ТЗ 7): город и радиус работы, документы, проверка до 24 ч, «на линии».
+model DriverProfile {
+  userId          String             @id @map("user_id") @db.Uuid
+  legalForm       LegalForm          @map("legal_form")
+  inn             String
+  cityName        String             @map("city_name")
+  baseLat         Float              @map("base_lat")
+  baseLng         Float              @map("base_lng")
+  radiusKm        Int                @map("radius_km")
+  hasBE           Boolean            @default(false) @map("has_be")
+  experienceYears Int                @map("experience_years")
+  rulesAcceptedAt DateTime           @map("rules_accepted_at") @db.Timestamptz(3)
+  status          VerificationStatus @default(pending)
+  moderationNote  String?            @map("moderation_note")
+  onLine          Boolean            @default(false) @map("on_line")
+  noShowCount     Int                @default(0) @map("no_show_count")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, onLine])
+  @@map("driver_profiles")
+}
+
+enum VehicleKind {
+  car
+  trailer
+}
+
+enum DriveType {
+  fwd
+  rwd
+  awd
+}
+
+/// Машина или прицеп водителя. VIN хранится зашифрованным (контекст vin:<id>), для показа — последние 4 символа.
+model Vehicle {
+  id              String             @id @default(uuid()) @db.Uuid
+  driverId        String             @map("driver_id") @db.Uuid
+  kind            VehicleKind
+  brand           String
+  model           String
+  year            Int
+  plate           String
+  color           String?
+  vinEnc          Bytes?             @map("vin_enc")
+  vinLast4        String?            @map("vin_last4")
+  towbar          Boolean            @default(false)
+  socket          Boolean            @default(false)
+  maxTrailerKg    Int?               @map("max_trailer_kg")
+  drive           DriveType?
+  osagoUntil      DateTime?          @map("osago_until") @db.Timestamptz(3)
+  osagoRemindedAt DateTime?          @map("osago_reminded_at") @db.Timestamptz(3)
+  status          VerificationStatus @default(pending)
+  moderationNote  String?            @map("moderation_note")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  driver          User               @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  media           MediaFile[]
+
+  @@index([driverId])
+  @@map("vehicles")
+}
+
+enum TripLeg {
+  delivery
+  pickup
+}
+
+enum TripStatus {
+  searching
+  assigned
+  done
+  cancelled
+}
+
+enum OfferStatus {
+  pending
+  accepted
+  rejected
+}
+
+/// Рейс — плечо логистики заказа (ТЗ 3): доставка или забор водителем портала.
+model Trip {
+  id         String      @id @default(uuid()) @db.Uuid
+  orderId    String      @map("order_id") @db.Uuid
+  leg        TripLeg
+  status     TripStatus  @default(searching)
+  amount     Int         // сумма плеча, оплаченная клиентом (копейки)
+  driverId   String?     @map("driver_id") @db.Uuid
+  price      Int?        // согласованная цена для водителя до комиссии (= amount или встречная)
+  assignedAt DateTime?   @map("assigned_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order      Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  offers     TripOffer[]
+
+  @@unique([orderId, leg])
+  @@index([status])
+  @@index([driverId, status])
+  @@map("trips")
+}
+
+/// Встречная цена водителя — владелец принимает или отклоняет.
+model TripOffer {
+  id        String      @id @default(uuid()) @db.Uuid
+  tripId    String      @map("trip_id") @db.Uuid
+  driverId  String      @map("driver_id") @db.Uuid
+  price     Int
+  status    OfferStatus @default(pending)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  trip      Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, driverId])
+  @@map("trip_offers")
 }

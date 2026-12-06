@@ -5,6 +5,8 @@ import {
   BOOST,
   breachPenalty,
   cancelShare,
+  counterPriceDiff,
+  driverSettlement,
   ownerSettlement,
   periodByIndex,
   SERVICES,
@@ -27,15 +29,38 @@ export async function writeEntries(recipientId: string, orderId: string | null, 
   return r.count;
 }
 
-/** Начисления владельцу по завершённому заказу. Везёт сам владелец — доставка тоже ему (водители — этап 7). */
+/**
+ * Начисления по завершённому заказу. Плечо, которое вёз водитель портала, уходит водителю
+ * (минус 10 %), встречная цена выше оплаченной удерживается у владельца; остальная доставка — владельцу.
+ */
 export async function settleCompletedOrder(orderId: string) {
   const o = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { id: true, status: true, rentTotal: true, extrasTotal: true, deliveryTotal: true, bath: { select: { ownerId: true, owner: { select: { partner: { select: { tariff: true } } } } } } },
+    select: {
+      id: true,
+      status: true,
+      rentTotal: true,
+      extrasTotal: true,
+      deliveryTotal: true,
+      trips: { where: { status: { in: ["assigned", "done"] } }, select: { id: true, leg: true, amount: true, price: true, driverId: true } },
+      bath: { select: { ownerId: true, owner: { select: { partner: { select: { tariff: true } } } } } },
+    },
   });
   if (!o || o.status !== "completed") return;
   const tariff = o.bath.owner.partner?.tariff ?? "start";
-  await writeEntries(o.bath.ownerId, o.id, ownerSettlement({ id: o.id, rent: o.rentTotal, extras: o.extrasTotal, delivery: o.deliveryTotal, ownerDelivers: true }, tariff));
+  let ownerDelivery = o.deliveryTotal;
+  const counter: LedgerDraft[] = [];
+  for (const t of o.trips) {
+    if (!t.driverId) continue;
+    const price = t.price ?? t.amount;
+    const key = `trip:${t.id}`;
+    await writeEntries(t.driverId, o.id, driverSettlement(key, price));
+    ownerDelivery -= Math.min(price, t.amount);
+    const diff = counterPriceDiff(key, t.amount, price);
+    if (diff) counter.push(diff);
+  }
+  await writeEntries(o.bath.ownerId, o.id, [...ownerSettlement({ id: o.id, rent: o.rentTotal, extras: o.extrasTotal, delivery: Math.max(0, ownerDelivery), ownerDelivers: true }, tariff), ...counter]);
+  await prisma.trip.updateMany({ where: { orderId, status: "assigned" }, data: { status: "done" } });
 }
 
 export async function settleCancellation(orderId: string, ownerId: string, retained: number) {

@@ -173,14 +173,26 @@ export async function sweepExpired(): Promise<number> {
   return n;
 }
 
+/** Заказ отменён или сорван — рейсы снимаются, предложения водителей отклоняются. */
+export async function cancelTrips(orderId: string) {
+  const trips = await prisma.trip.findMany({ where: { orderId, status: { in: ["searching", "assigned"] } }, select: { id: true, driverId: true, leg: true } });
+  if (trips.length === 0) return;
+  await prisma.$transaction([
+    prisma.trip.updateMany({ where: { id: { in: trips.map((t) => t.id) } }, data: { status: "cancelled" } }),
+    prisma.tripOffer.updateMany({ where: { tripId: { in: trips.map((t) => t.id) }, status: "pending" }, data: { status: "rejected" } }),
+  ]);
+  const drivers = await prisma.user.findMany({ where: { id: { in: trips.map((t) => t.driverId).filter((x): x is string => !!x) } }, select: { phone: true } });
+  for (const d of drivers) await smsSender().send(d.phone, "Рейс отменён: клиент отменил заказ. Он пропал из «Моих рейсов».").catch(() => undefined);
+}
+
 export async function systemMessage(orderId: string, text: string) {
   const thread = await prisma.chatThread.findFirst({ where: { orderId }, select: { id: true } });
   if (thread) await prisma.chatMessage.create({ data: { threadId: thread.id, text } });
 }
 
-export type Viewer = { userId: string; as: "client" | "owner" };
+export type Viewer = { userId: string; as: "client" | "owner" | "driver" };
 
-/** Заказ с проверкой, что пользователь — его клиент или владелец бани. */
+/** Заказ с проверкой, что пользователь — его клиент, владелец бани или назначенный водитель плеча. */
 export async function orderFor(orderId: string, userId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return null;
   await sweepExpired();
@@ -191,12 +203,14 @@ export async function orderFor(orderId: string, userId: string) {
       client: { select: { phone: true, name: true } },
       lines: { orderBy: { kind: "asc" } },
       events: { orderBy: { createdAt: "asc" } },
+      trips: { select: { id: true, leg: true, status: true, driverId: true, amount: true, price: true } },
     },
   });
   if (!order) return null;
-  const as = order.clientId === userId ? "client" : order.bath.ownerId === userId ? "owner" : null;
+  const driverLegs = order.trips.filter((t) => t.driverId === userId && (t.status === "assigned" || t.status === "done")).map((t) => t.leg);
+  const as: Viewer["as"] | null = order.clientId === userId ? "client" : order.bath.ownerId === userId ? "owner" : driverLegs.length ? "driver" : null;
   if (!as) return null;
-  return { order, as };
+  return { order, as, driverLegs };
 }
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof orderFor>>>;
@@ -207,6 +221,7 @@ export function orderView({ order, as }: Loaded) {
   const active = ["confirmed", "in_transit", "at_client", "pickup"].includes(order.status);
   const reveal = active && canRevealPhone(now, order.deliveryAt);
   const otherPhone = as === "client" ? order.bath.owner.phone : order.client.phone;
+  const portalLegs = order.trips.filter((t) => t.status === "assigned" || t.status === "done").map((t) => t.leg);
   const schedule = cancellationSchedule(order.deliveryAt, order.orderTotal);
   return {
     id: order.id,
@@ -232,6 +247,7 @@ export function orderView({ order, as }: Loaded) {
       revealed: reveal,
     },
     events: order.events.map((e) => ({ type: e.type, toStatus: e.toStatus, at: e.createdAt.toISOString() })),
+    portalLegs,
     canConfirm: as === "owner" && order.status === "awaiting_confirmation",
     canCancel: as === "client" && ["awaiting_confirmation", "confirmed"].includes(order.status) && order.deliveryAt > now,
   };
@@ -282,6 +298,7 @@ export async function cancelOrder(orderId: string, clientId: string, reason: str
   const retained = Math.floor((l.order.orderTotal * rate + 5_000) / 10_000);
   if (!(await move(orderId, ["awaiting_confirmation", "confirmed"], "cancelled", clientId, { cancelReason: reason || null }, { by: "client", band, retained }))) return "wrong_status";
   await prisma.calendarBlock.deleteMany({ where: { orderId } });
+  await cancelTrips(orderId);
   if (retained > 0) await settleCancellation(orderId, l.order.bath.ownerId, retained);
   await systemMessage(orderId, `Клиент отменил заказ${band === "free" ? " без удержания" : `, удержание ${formatRub(retained)}`}.`);
   return { band, retained };

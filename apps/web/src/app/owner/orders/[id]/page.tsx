@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@gvidon/db";
 import { KIT_ITEMS, sanitizeKit } from "@gvidon/shared";
-import { actsFor, autoAcceptPickups } from "@/server/acts";
+import { actRights, actsFor, autoAcceptPickups } from "@/server/acts";
 import { orderFor, orderView } from "@/server/orders";
 import { ActsPanel } from "@/components/orders/ActsPanel";
 import { requireOwner } from "@/server/owner";
@@ -11,6 +11,8 @@ import { Chat } from "@/components/orders/Chat";
 import { Countdown } from "@/components/orders/Countdown";
 import { OrderDetails, OrderStatus } from "@/components/orders/OrderDetails";
 import { OwnerDecision } from "./OwnerDecision";
+import { LogisticsPanel } from "@/components/drivers/LogisticsPanel";
+import { logisticsFor } from "@/server/drivers";
 
 const ACTIVE = ["confirmed", "in_transit", "at_client", "pickup", "returned", "completed"];
 
@@ -25,6 +27,9 @@ export default async function OwnerOrder({ params }: { params: Promise<{ id: str
   const v = orderView(loaded);
   const [acts, bath] = await Promise.all([actsFor(v.id, owner.session.userId), prisma.bath.findUnique({ where: { id: v.bath.id }, select: { kit: true } })]);
   const kit = sanitizeKit(bath?.kit).map((k) => ({ item: k.item, label: KIT_ITEMS[k.item] }));
+  const trips = await logisticsFor(v.id);
+  const legLines = loaded.order.lines.filter((l): l is typeof l & { kind: "delivery" | "pickup" } => l.kind === "delivery" || l.kind === "pickup");
+  const showLogistics = !v.selfPickup && ["confirmed", "in_transit", "at_client", "pickup"].includes(v.status) && legLines.length > 0;
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <Link href="/owner/orders" className="text-sm text-navy underline">
@@ -38,7 +43,8 @@ export default async function OwnerOrder({ params }: { params: Promise<{ id: str
         {v.status === "awaiting_confirmation" && <Countdown until={v.confirmBy} label="на ответ" />}
       </div>
       {v.canConfirm && <OwnerDecision orderId={v.id} />}
-      {ACTIVE.includes(v.status) && <ActsPanel orderId={v.id} as="owner" status={v.status} selfPickup={v.selfPickup} kit={kit} acts={acts} />}
+      {showLogistics && <LogisticsPanel orderId={v.id} legs={legLines.map((l) => ({ leg: l.kind, amount: l.total, trip: trips.find((t) => t.leg === l.kind) ?? null }))} />}
+      {ACTIVE.includes(v.status) && <ActsPanel orderId={v.id} as="owner" status={v.status} rights={actRights(loaded.order, owner.session.userId)} kit={kit} acts={acts} />}
       <OrderDetails v={v} />
       {!["cancelled", "breached"].includes(v.status) && <Chat orderId={v.id} />}
     </div>
