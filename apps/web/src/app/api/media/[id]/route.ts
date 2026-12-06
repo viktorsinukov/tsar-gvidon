@@ -48,6 +48,11 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   if (!UUID.test(id)) return new NextResponse("Not found", { status: 404 });
   const media = await prisma.mediaFile.findFirst({ where: { id, ownerUserId: session.userId, status: "ready" } });
   if (!media) return new NextResponse("Not found", { status: 404 });
+  // Фото акта — доказательство: после отправки на подпись его не удалить никому.
+  if (media.kind === "act_photo" && media.actId) {
+    const act = await prisma.act.findUnique({ where: { id: media.actId }, select: { status: true, codeHash: true } });
+    if (!act || act.status !== "draft" || act.codeHash) return NextResponse.json({ error: "act_locked" }, { status: 409, headers: { "Cache-Control": "no-store" } });
+  }
   if (media.kind === "bath_photo" && media.bathId) {
     const bath = await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } });
     const left = await prisma.mediaFile.count({ where: { bathId: media.bathId, kind: "bath_photo", status: "ready" } });

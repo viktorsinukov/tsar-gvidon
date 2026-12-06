@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { autoAcceptPickups } from "@/server/acts";
 import { remindOsago } from "@/server/drivers";
+import { purgeExpired } from "@/server/account";
 import { chargeSubscriptions } from "@/server/ledger";
 import { sweepExpired } from "@/server/orders";
 
@@ -24,5 +25,7 @@ export async function GET(req: Request) {
   const accepted = await autoAcceptPickups();
   const charged = await chargeSubscriptions();
   const osago = await remindOsago();
-  return NextResponse.json({ ok: true, processed, accepted, charged, osago }, { headers: { "Cache-Control": "no-store" } });
+  // Сроки хранения — раз в 15 минут достаточно.
+  const purged = new Date().getUTCMinutes() % 15 === 0 || new URL(req.url).searchParams.get("purge") === "1" ? await purgeExpired() : null;
+  return NextResponse.json({ ok: true, processed, accepted, charged, osago, purged }, { headers: { "Cache-Control": "no-store" } });
 }
