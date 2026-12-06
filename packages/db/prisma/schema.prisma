@@ -251,6 +251,10 @@ model Bath {
   steamCount      Int        @default(0) @map("steam_count")
   // Модерация
   moderationNote  String?    @map("moderation_note")
+  // Синхронизация с внешним календарём (iCal)
+  icalImportUrl   String?    @map("ical_import_url")
+  icalSyncedAt    DateTime?  @map("ical_synced_at") @db.Timestamptz(3)
+  icalSyncNote    String?    @map("ical_sync_note")
   submittedAt     DateTime?  @map("submitted_at") @db.Timestamptz(3)
   publishedAt     DateTime?  @map("published_at") @db.Timestamptz(3)
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -341,6 +345,7 @@ enum BlockKind {
   service_order
   own_order
   closed
+  external // из внешнего календаря (iCal: Авито, Google, Яндекс)
 }
 
 /// Занятость в календаре владельца. Пересечения запрещены ограничением в миграции.

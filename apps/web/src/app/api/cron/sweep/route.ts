@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { autoAcceptPickups } from "@/server/acts";
 import { remindOsago } from "@/server/drivers";
 import { purgeExpired } from "@/server/account";
+import { syncDue } from "@/server/ical";
 import { chargeSubscriptions } from "@/server/ledger";
 import { sweepExpired } from "@/server/orders";
 
@@ -27,5 +28,6 @@ export async function GET(req: Request) {
   const osago = await remindOsago();
   // Сроки хранения — раз в 15 минут достаточно.
   const purged = new Date().getUTCMinutes() % 15 === 0 || new URL(req.url).searchParams.get("purge") === "1" ? await purgeExpired() : null;
-  return NextResponse.json({ ok: true, processed, accepted, charged, osago, purged }, { headers: { "Cache-Control": "no-store" } });
+  const calendars = await syncDue();
+  return NextResponse.json({ ok: true, processed, accepted, charged, osago, purged, calendars }, { headers: { "Cache-Control": "no-store" } });
 }
