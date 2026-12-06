@@ -64,6 +64,7 @@ model User {
   extras        OwnerExtra[]
   ordersAsClient Order[]   @relation("OrderClient")
   telegram      TelegramChat?
+  pushSubscriptions PushSubscription[]
 
   @@map("users")
 }
@@ -866,4 +867,19 @@ model OwnerLead {
   @@index([status])
   @@index([userId])
   @@map("owner_leads")
+}
+
+/// Подписка браузера на пуш-уведомления (Web Push). Ключи подписки — открытые данные браузера, не секрет сервера.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  failures  Int      @default(0)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

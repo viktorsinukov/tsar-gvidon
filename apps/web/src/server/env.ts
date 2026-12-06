@@ -33,12 +33,22 @@ const schema = z
     TELEGRAM_BOT_USERNAME: z.string().default(""),
     TELEGRAM_WEBHOOK_SECRET: z.string().default(""),
     TELEGRAM_FILE_PATH: z.string().default("/tmp/gvidon-telegram.log"),
+    // Пуш-уведомления в браузере (Web Push, VAPID): off | file (автотесты) | api. Ключи: pnpm --filter @gvidon/web vapid-keys
+    WEBPUSH_PROVIDER: z.enum(["off", "file", "api"]).default("off"),
+    WEBPUSH_PUBLIC_KEY: z.string().default(""),
+    WEBPUSH_PRIVATE_KEY: z.string().default(""),
+    WEBPUSH_SUBJECT: z.string().default(""),
+    WEBPUSH_FILE_PATH: z.string().default("/tmp/gvidon-push.log"),
   })
   .superRefine((env, ctx) => {
     if (env.TELEGRAM_PROVIDER !== "off") {
       if (!/^\w{5,32}$/.test(env.TELEGRAM_BOT_USERNAME)) ctx.addIssue({ code: "custom", message: "TELEGRAM_BOT_USERNAME обязателен, если бот включён" });
       if (env.TELEGRAM_WEBHOOK_SECRET.length < 32) ctx.addIssue({ code: "custom", message: "TELEGRAM_WEBHOOK_SECRET: минимум 32 символа" });
       if (env.TELEGRAM_PROVIDER === "api" && !/^\d+:[\w-]{30,}$/.test(env.TELEGRAM_BOT_TOKEN)) ctx.addIssue({ code: "custom", message: "TELEGRAM_BOT_TOKEN не похож на токен бота" });
+    }
+    if (env.WEBPUSH_PROVIDER !== "off") {
+      if (!/^[A-Za-z0-9_-]{86,88}$/.test(env.WEBPUSH_PUBLIC_KEY) || !/^[A-Za-z0-9_-]{42,44}$/.test(env.WEBPUSH_PRIVATE_KEY)) ctx.addIssue({ code: "custom", message: "WEBPUSH_PUBLIC_KEY / WEBPUSH_PRIVATE_KEY: нужны ключи VAPID (base64url)" });
+      if (!/^(mailto:|https:\/\/)/.test(env.WEBPUSH_SUBJECT)) ctx.addIssue({ code: "custom", message: "WEBPUSH_SUBJECT: mailto: или https://" });
     }
     // Тестовая сборка в CI запускается в production-режиме с E2E=1 и тестовым SMS.
     if (env.NODE_ENV === "production" && env.E2E !== "1") {

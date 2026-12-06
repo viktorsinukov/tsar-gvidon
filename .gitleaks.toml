@@ -1,0 +1,7 @@
+# Правила gitleaks по умолчанию + исключение: общедоступные тестовые векторы из RFC 8291 (не секреты).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Публичные примеры ключей из стандартов в юнит-тестах"
+paths = ['''packages/shared/test/webpush\.test\.ts''']
