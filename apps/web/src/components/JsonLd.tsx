@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 export async function JsonLd({ data }: { data: Record<string, unknown> }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
-  // eslint-disable-next-line react/no-danger -- JSON без пользовательского HTML, «<» экранирован
+  // eslint-disable-next-line no-restricted-syntax -- только JSON.stringify наших данных, «<» экранирован, тип не исполняется браузером
   return <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: json }} />;
 }
 
