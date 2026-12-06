@@ -827,3 +827,13 @@ model TelegramLinkCode {
   @@index([userId])
   @@map("telegram_link_codes")
 }
+
+/// Счётчики воронки по дням (ТЗ 11): без cookies и персональных данных — только количество событий за московские сутки.
+model DailyMetric {
+  day    DateTime @db.Date
+  metric String
+  value  Int      @default(0)
+
+  @@id([day, metric])
+  @@map("daily_metrics")
+}

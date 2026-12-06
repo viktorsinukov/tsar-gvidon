@@ -1,0 +1,81 @@
+import type { Metadata } from "next";
+import { funnelReport } from "@/server/metrics";
+
+export const metadata: Metadata = { title: "Воронка" };
+
+const LOSSES: Record<string, string> = {
+  awaiting: "Ждут ответа владельца",
+  timeout: "Владелец не ответил за 10 минут",
+  rejected: "Отклонены владельцем",
+  clientCancelled: "Отменены клиентом",
+  breachedAfterConfirm: "Сорваны после подтверждения",
+};
+
+/** Воронка: где уходят клиенты (ТЗ 11). Без персональных данных. */
+export default async function FunnelPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  const days = (await searchParams).days === "30" ? 30 : (await searchParams).days === "1" ? 1 : 7;
+  const r = await funnelReport(days);
+  const max = Math.max(1, ...r.steps.map((s) => s.value));
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-3xl text-navy">Воронка</h1>
+        <nav className="flex gap-2 text-sm">
+          {[1, 7, 30].map((d) => (
+            <a key={d} href={`/admin/funnel?days=${d}`} className={`rounded-full border px-3 py-1 ${d === days ? "border-navy bg-navy text-paper" : "border-navy/20"}`}>
+              {d === 1 ? "Сегодня" : `${d} дней`}
+            </a>
+          ))}
+        </nav>
+        <span className="text-sm text-ink/60">
+          {r.fromDay} — {r.today}, московское время
+        </span>
+      </div>
+      <ol className="mb-10 flex flex-col gap-2" data-testid="funnel">
+        {r.steps.map((s) => (
+          <li key={s.key} className="grid grid-cols-[14rem_1fr_6rem_6rem] items-center gap-3 text-sm" data-testid={`funnel-${s.key}`}>
+            <span>{s.label}</span>
+            <span className="h-6 rounded bg-paper">
+              <span className="block h-6 rounded bg-navy" style={{ width: `${(s.value / max) * 100}%` }} />
+            </span>
+            <span className="text-right font-semibold" data-testid="value">
+              {s.value.toLocaleString("ru-RU")}
+            </span>
+            <span className="text-right text-ink/60">{s.fromPrev === null ? "" : `${s.fromPrev.toLocaleString("ru-RU")} %`}</span>
+          </li>
+        ))}
+      </ol>
+      <h2 className="mb-3 text-xl font-semibold text-navy">Где теряем заявки</h2>
+      <ul className="mb-10 grid gap-2 sm:grid-cols-2" data-testid="losses">
+        {Object.entries(r.losses).map(([k, n]) => (
+          <li key={k} className="flex justify-between rounded-xl bg-paper px-4 py-3 text-sm">
+            <span>{LOSSES[k]}</span>
+            <b>{n}</b>
+          </li>
+        ))}
+      </ul>
+      <h2 className="mb-3 text-xl font-semibold text-navy">По дням</h2>
+      <table className="w-full max-w-xl text-left text-sm">
+        <thead className="text-ink/60">
+          <tr>
+            <th className="py-1 font-medium">День</th>
+            <th className="py-1 font-medium">Поиски</th>
+            <th className="py-1 font-medium">Карточки</th>
+            <th className="py-1 font-medium">Оформление</th>
+          </tr>
+        </thead>
+        <tbody>
+          {r.perDay.map(([day, m]) => (
+            <tr key={day} className="border-t border-navy/10">
+              <td className="py-1">{day}</td>
+              <td>{m.search ?? 0}</td>
+              <td>{m.bath_view ?? 0}</td>
+              <td>{m.checkout_view ?? 0}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-6 text-xs text-ink/60">Просмотры считаются без cookies и идентификаторов: только количество за сутки, без ботов и предзагрузок.</p>
+    </>
+  );
+}

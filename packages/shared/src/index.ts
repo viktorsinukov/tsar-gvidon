@@ -12,6 +12,7 @@ export * from "./contacts/chatFilter";
 export * from "./contacts/vin";
 export * from "./net/ipAllowlist";
 export * from "./net/rateLimit";
+export * from "./analytics/funnel";
 export * from "./net/ssrf";
 export * from "./calendar/ical";
 export * from "./telegram/bot";

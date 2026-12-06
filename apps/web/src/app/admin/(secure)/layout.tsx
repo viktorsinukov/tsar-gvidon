@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin/moderation", label: "Модерация" },
   { href: "/admin/drivers", label: "Водители" },
   { href: "/admin/orders", label: "Заказы" },
+  { href: "/admin/funnel", label: "Воронка" },
   { href: "/admin/disputes", label: "Споры" },
   { href: "/admin/reviews", label: "Отзывы" },
   { href: "/admin/payouts", label: "Выплаты" },
