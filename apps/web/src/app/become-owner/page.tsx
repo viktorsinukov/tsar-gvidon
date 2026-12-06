@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function BecomeOwnerPage() {
   const s = await currentSession();
-  if (!s) redirect("/login");
+  if (!s) redirect("/login?next=/become-owner");
   if (s.roles.includes("owner")) redirect("/owner");
   return (
     <main className="mx-auto max-w-lg px-6 py-12">

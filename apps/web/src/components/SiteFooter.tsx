@@ -9,7 +9,16 @@ export function SiteFooter() {
         <Link href="/arenda-bani" className="hover:text-gold-soft">
           Аренда бани по городам
         </Link>
-        <Link href="/become-owner" className="hover:text-gold-soft">
+        <Link href="/kak-eto-rabotaet" className="hover:text-gold-soft">
+          Как это работает
+        </Link>
+        <Link href="/voprosy" className="hover:text-gold-soft">
+          Вопросы
+        </Link>
+        <Link href="/gidy" className="hover:text-gold-soft">
+          Гиды
+        </Link>
+        <Link href="/vladeltsam" className="hover:text-gold-soft">
           Владельцам бань
         </Link>
         <Link href="/become-driver" className="hover:text-gold-soft">
