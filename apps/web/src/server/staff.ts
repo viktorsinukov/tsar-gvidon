@@ -59,7 +59,7 @@ export async function ensurePendingSecret(userId: string): Promise<string | null
   if (existing) return decryptFieldText(keyring(), existing.secretEnc, totpContext(userId));
   const secret = generateTotpSecret();
   await prisma.staffSecondFactor.create({
-    data: { userId, secretEnc: encryptField(keyring(), secret, totpContext(userId)) },
+    data: { userId, secretEnc: new Uint8Array(encryptField(keyring(), secret, totpContext(userId))) },
   });
   await audit(userId, "admin.2fa.secret_created", null);
   return secret;

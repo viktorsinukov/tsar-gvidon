@@ -119,7 +119,7 @@ jobs:
         run: |
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" \
-            minio/minio:latest server /data
+            quay.io/minio/minio:latest server /data
           pnpm --filter @gvidon/web s3:init
       - name: Применить миграции к чистой базе
         run: pnpm db:deploy
