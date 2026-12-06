@@ -114,6 +114,10 @@ export function sql(statement: string) {
 
 const ORIGIN = "http://localhost:3100";
 
+/** Одно значение из базы (для тестов прав: id чужих объектов). */
+export function sqlValue(query: string): string {
+  return execFileSync("psql", [process.env.DATABASE_URL as string, "-v", "ON_ERROR_STOP=1", "-tA", "-c", query], { stdio: "pipe" }).toString().trim();
+}
 export async function call(page: Page, method: string, url: string, body?: unknown) {
   return page.evaluate(
     async ({ method, url, body }) => {
