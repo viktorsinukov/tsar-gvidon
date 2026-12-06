@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
 export const SMS_FILE = "/tmp/gvidon-e2e-sms.log";
+export const TG_FILE = "/tmp/gvidon-e2e-telegram.log";
+export const TG_SECRET = "e2e-telegram-webhook-secret-0123456789abcdef";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -28,6 +30,10 @@ export default defineConfig({
       // Тесты админки подставляют X-Forwarded-For, чтобы проверить фильтр сетей.
       TRUST_PROXY: "1",
       ADMIN_ALLOWED_IPS: "127.0.0.1/32, ::1/128",
+      TELEGRAM_PROVIDER: "file",
+      TELEGRAM_FILE_PATH: TG_FILE,
+      TELEGRAM_BOT_USERNAME: "GvidonTestBot",
+      TELEGRAM_WEBHOOK_SECRET: TG_SECRET,
     },
   },
 });

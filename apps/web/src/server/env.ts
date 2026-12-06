@@ -27,8 +27,19 @@ const schema = z
     S3_ACCESS_KEY_ID: z.string().min(1),
     S3_SECRET_ACCESS_KEY: z.string().min(1),
     S3_FORCE_PATH_STYLE: z.enum(["0", "1"]).default("0"),
+    // Telegram-бот для владельцев: off — выключен; file — автотесты; api — боевой (нужны токен, имя и секрет вебхука).
+    TELEGRAM_PROVIDER: z.enum(["off", "file", "api"]).default("off"),
+    TELEGRAM_BOT_TOKEN: z.string().default(""),
+    TELEGRAM_BOT_USERNAME: z.string().default(""),
+    TELEGRAM_WEBHOOK_SECRET: z.string().default(""),
+    TELEGRAM_FILE_PATH: z.string().default("/tmp/gvidon-telegram.log"),
   })
   .superRefine((env, ctx) => {
+    if (env.TELEGRAM_PROVIDER !== "off") {
+      if (!/^\w{5,32}$/.test(env.TELEGRAM_BOT_USERNAME)) ctx.addIssue({ code: "custom", message: "TELEGRAM_BOT_USERNAME обязателен, если бот включён" });
+      if (env.TELEGRAM_WEBHOOK_SECRET.length < 32) ctx.addIssue({ code: "custom", message: "TELEGRAM_WEBHOOK_SECRET: минимум 32 символа" });
+      if (env.TELEGRAM_PROVIDER === "api" && !/^\d+:[\w-]{30,}$/.test(env.TELEGRAM_BOT_TOKEN)) ctx.addIssue({ code: "custom", message: "TELEGRAM_BOT_TOKEN не похож на токен бота" });
+    }
     // Тестовая сборка в CI запускается в production-режиме с E2E=1 и тестовым SMS.
     if (env.NODE_ENV === "production" && env.E2E !== "1") {
       if (env.SMS_PROVIDER === "console" || env.SMS_PROVIDER === "file") {

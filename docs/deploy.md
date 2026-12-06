@@ -59,3 +59,12 @@
 | `CRON_SECRET` | Lockbox | `openssl rand -base64 48` |
 
 Сервер не запустится в боевом режиме, если что-то из обязательного не задано или задано небезопасно.
+
+## Telegram-бот для владельцев
+
+1. Создать бота у @BotFather, сохранить токен в Lockbox (`TELEGRAM_BOT_TOKEN`), имя бота — в `TELEGRAM_BOT_USERNAME`.
+2. Сгенерировать секрет вебхука: `openssl rand -hex 32` → `TELEGRAM_WEBHOOK_SECRET` в Lockbox.
+3. Включить: `TELEGRAM_PROVIDER=api`, перезапустить контейнер.
+4. Зарегистрировать вебхук (один раз, с машины администратора; токен и секрет не вставлять в общие чаты):
+   `curl -s "https://api.telegram.org/bot$TOKEN/setWebhook" -d url=https://<домен>/api/telegram/webhook -d secret_token=$SECRET -d allowed_updates='["message","callback_query"]'`
+5. Проверка: владелец в кабинете нажимает «Подключить Telegram» → «Start» в боте → приходит «Уведомления подключены».
