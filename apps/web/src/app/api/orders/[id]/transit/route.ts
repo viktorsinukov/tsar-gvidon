@@ -1,9 +1,10 @@
 import { actResponse, unauthorized } from "@/server/actRoute";
 import { startTransit } from "@/server/acts";
-import { requireOwner } from "@/server/owner";
+import { currentSession } from "@/server/session";
 
+/** «Выехал к клиенту» — тот, кто везёт доставку: владелец или назначенный водитель (проверка в startTransit). */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const owner = await requireOwner();
-  if (!owner) return unauthorized();
-  return actResponse(await startTransit((await params).id, owner.session.userId));
+  const s = await currentSession();
+  if (!s) return unauthorized();
+  return actResponse(await startTransit((await params).id, s.userId));
 }
