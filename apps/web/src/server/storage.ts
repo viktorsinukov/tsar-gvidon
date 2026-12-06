@@ -1,5 +1,5 @@
 import "server-only";
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { env } from "./env";
 
 /**
@@ -46,4 +46,9 @@ export async function getObjectStream(key: string): Promise<ReadableStream | nul
     if (e instanceof Error && (e.name === "NoSuchKey" || e.name === "NotFound")) return null;
     throw e;
   }
+}
+
+/** Удалить объект навсегда (удалённые файлы, сроки хранения, удаление аккаунта). Отсутствие объекта — не ошибка. */
+export async function deleteObject(key: string): Promise<void> {
+  await s3().send(new DeleteObjectCommand({ Bucket: env().S3_BUCKET, Key: key }));
 }

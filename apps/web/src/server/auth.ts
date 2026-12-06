@@ -15,7 +15,7 @@ export type RequestCodeResult =
 /**
  * Запрос кода. Ответ не раскрывает, зарегистрирован ли номер.
  */
-export async function requestCode(rawPhone: string, ipHash: string): Promise<RequestCodeResult> {
+export async function requestCode(rawPhone: string, ipHash: string, purpose: "login" | "delete" = "login"): Promise<RequestCodeResult> {
   const phone = normalizeRuPhone(rawPhone);
   if (!phone) return { ok: false, error: "invalid_phone" };
 
@@ -34,7 +34,8 @@ export async function requestCode(rawPhone: string, ipHash: string): Promise<Req
 
   const code = generateOtp();
   await prisma.otpChallenge.create({ data: { phone, ipHash, codeHash: hashOtp(env().OTP_PEPPER, phone, code) } });
-  await smsSender().send(phone, `Код для входа в «Царь Гвидон»: ${code}. Никому его не сообщайте.`);
+  const text = purpose === "delete" ? `Код для удаления аккаунта «Царь Гвидон»: ${code}. Если это не вы — не вводите его и смените доступ к телефону.` : `Код для входа в «Царь Гвидон»: ${code}. Никому его не сообщайте.`;
+  await smsSender().send(phone, text);
   return { ok: true, retryAfterSeconds: DEFAULT_SETTINGS.auth.otpResendCooldownSeconds };
 }
 
@@ -42,10 +43,10 @@ export type VerifyResult =
   | { ok: true; userId: string; isNew: boolean }
   | { ok: false; error: "invalid_phone" | "invalid_code" | "expired" | "too_many_attempts" | "consent_required" };
 
-export async function verifyCode(rawPhone: string, code: string, consent: boolean, ipHash: string): Promise<VerifyResult> {
-  const phone = normalizeRuPhone(rawPhone);
-  if (!phone) return { ok: false, error: "invalid_phone" };
+type CodeError = "invalid_code" | "expired" | "too_many_attempts";
 
+/** Проверка последнего кода для номера: срок, попытки (атомарно), хэш. Код не гасится. */
+async function checkCode(phone: string, code: string): Promise<{ ok: true; challengeId: string } | { ok: false; error: CodeError }> {
   const challenge = await prisma.otpChallenge.findFirst({
     where: { phone, consumedAt: null },
     orderBy: { createdAt: "desc" },
@@ -66,16 +67,32 @@ export async function verifyCode(rawPhone: string, code: string, consent: boolea
   if (bumped.count === 0) return { ok: false, error: "too_many_attempts" };
 
   if (!verifyOtpHash(env().OTP_PEPPER, phone, code, challenge.codeHash)) return { ok: false, error: "invalid_code" };
+  return { ok: true, challengeId: challenge.id };
+}
+
+async function consume(challengeId: string): Promise<boolean> {
+  const r = await prisma.otpChallenge.updateMany({ where: { id: challengeId, consumedAt: null }, data: { consumedAt: new Date() } });
+  return r.count === 1;
+}
+
+/** Подтверждение опасного действия (удаление аккаунта) кодом на свой номер. */
+export async function confirmOwnCode(phone: string, code: string): Promise<true | CodeError> {
+  const c = await checkCode(phone, code);
+  if (!c.ok) return c.error;
+  return (await consume(c.challengeId)) ? true : "expired";
+}
+
+export async function verifyCode(rawPhone: string, code: string, consent: boolean, ipHash: string): Promise<VerifyResult> {
+  const phone = normalizeRuPhone(rawPhone);
+  if (!phone) return { ok: false, error: "invalid_phone" };
+  const c = await checkCode(phone, code);
+  if (!c.ok) return { ok: false, error: c.error };
 
   const existing = await prisma.user.findUnique({ where: { phone }, select: { id: true, status: true } });
   // Новому пользователю нужно согласие; код не сгорает, чтобы можно было поставить галочку и повторить.
   if (!existing && !consent) return { ok: false, error: "consent_required" };
 
-  const consumed = await prisma.otpChallenge.updateMany({
-    where: { id: challenge.id, consumedAt: null },
-    data: { consumedAt: new Date() },
-  });
-  if (consumed.count === 0) return { ok: false, error: "expired" };
+  if (!(await consume(c.challengeId))) return { ok: false, error: "expired" };
 
   if (existing) {
     if (existing.status !== "active") return { ok: false, error: "invalid_code" };
