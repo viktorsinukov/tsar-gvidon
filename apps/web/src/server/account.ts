@@ -1,5 +1,5 @@
 import "server-only";
-import { prisma } from "@gvidon/db";
+import { prisma, type Prisma } from "@gvidon/db";
 import { DEFAULT_SETTINGS, LEDGER_SIGN, type LedgerKind } from "@gvidon/shared";
 import { deleteObject } from "./storage";
 
@@ -28,7 +28,7 @@ export async function deletionBlockers(userId: string): Promise<DeleteBlocker[]>
   return out;
 }
 
-async function purgeMedia(where: Parameters<typeof prisma.mediaFile.findMany>[0]["where"]) {
+async function purgeMedia(where: Prisma.MediaFileWhereInput) {
   const files = await prisma.mediaFile.findMany({ where, select: { id: true, storageKey: true }, take: 1000 });
   for (const f of files) {
     await deleteObject(f.storageKey).catch(() => undefined);
