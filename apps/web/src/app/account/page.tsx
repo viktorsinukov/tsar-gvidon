@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccount } from "@/components/account/DeleteAccount";
+import { PushToggle } from "@/components/account/PushToggle";
+import { pushPublicKey } from "@/server/push";
 import { redirect } from "next/navigation";
 import { maskPhone } from "@gvidon/shared";
 import { currentSession } from "@/server/session";
@@ -66,6 +68,7 @@ export default async function AccountPage() {
           </>
         )}
       </section>
+      <PushToggle publicKey={pushPublicKey()} />
       <DeleteAccount />
     </main>
   );

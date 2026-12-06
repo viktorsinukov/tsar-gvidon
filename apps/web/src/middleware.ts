@@ -81,6 +81,9 @@ export function middleware(req: NextRequest) {
     "font-src 'self'",
     `connect-src 'self'${ym}`,
     "frame-src 'none'",
+    // Service worker для пуш-уведомлений и манифест приложения — только с нашего домена.
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
