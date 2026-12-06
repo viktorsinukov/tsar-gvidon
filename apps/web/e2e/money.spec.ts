@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { completeOrder, login, newConfirmedOrder, publishedBath, randomPhone, sql, staffWith2FA } from "./helpers";
+import { completeOrder, login, newConfirmedOrder, publishedBath, randomPhone, sql, staffIp, staffWith2FA } from "./helpers";
 
 test.describe("Этап 5 (часть 1): начисления, тарифы, услуги, реестр выплат", () => {
   test("завершённый заказ → начисления владельцу с комиссией; Приоритет, услуга и подъём в поиске списываются из выплат", async ({ browser }) => {
@@ -82,7 +82,7 @@ test.describe("Этап 5 (часть 1): начисления, тарифы, у
     ins(ownerPhone, "commission", 351_800, `test:${ownerPhone}:commission`);
     ins(debtorPhone, "penalty", 300_000, `test:${debtorPhone}:penalty`);
 
-    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "127.0.0.1" } });
+    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
     const fin = await ctx.newPage();
     await staffWith2FA(fin, "finance");
     await fin.getByRole("link", { name: "Выплаты" }).click();

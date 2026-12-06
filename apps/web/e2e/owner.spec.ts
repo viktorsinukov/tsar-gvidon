@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { becomeOwner, login, randomPhone, staffWith2FA } from "./helpers";
+import { becomeOwner, login, randomPhone, staffIp, staffWith2FA } from "./helpers";
 
 // Отдельный «адрес» для лимитов SMS-кодов, чтобы тесты владельца не делили лимит с остальными.
 test.use({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.20" } });
@@ -97,7 +97,7 @@ test.describe("Этап 2: владелец заводит баню, модер�
     await expect(page.getByTestId("bath-status")).toHaveText("На модерации");
 
     // Модератор
-    const admin = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "127.0.0.1" } });
+    const admin = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
     const mod = await admin.newPage();
     await staffWith2FA(mod, "moderator");
     await mod.getByRole("link", { name: "Модерация" }).click();

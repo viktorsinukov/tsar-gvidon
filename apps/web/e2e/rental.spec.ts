@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { call, lastCode, login, newConfirmedOrder, photoFiles, publishedBath, randomPhone, sql, staffWith2FA, toPickupSent } from "./helpers";
+import { call, lastCode, login, newConfirmedOrder, photoFiles, publishedBath, randomPhone, sql, staffIp, staffWith2FA, toPickupSent } from "./helpers";
 
 test.describe("Этап 4: аренда с фото-актами и отзыв", () => {
   test("выезд → акт выдачи с подписью кодом → сдача → акт забора → завершение → отзыв и ответ → модерация отзыва", async ({ browser }) => {
@@ -93,7 +93,7 @@ test.describe("Этап 4: аренда с фото-актами и отзыв",
     await expect(client.getByTestId("reviews")).toContainText("Владелец: Спасибо, ждём снова!");
 
     // Модератор скрывает отзыв
-    const modCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "127.0.0.1" } });
+    const modCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
     const mod = await modCtx.newPage();
     await staffWith2FA(mod, "moderator");
     await mod.getByRole("link", { name: "Отзывы" }).click();
@@ -132,7 +132,7 @@ test.describe("Этап 4: аренда с фото-актами и отзыв",
     await expect(client.getByTestId("act-pickup").getByTestId("act-status")).toHaveText("оспорен");
     await expect(client.getByTestId("order-status")).toHaveText("На заборе");
 
-    const modCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "127.0.0.1" } });
+    const modCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
     const mod = await modCtx.newPage();
     await staffWith2FA(mod, "support");
     await mod.getByRole("link", { name: "Споры" }).click();

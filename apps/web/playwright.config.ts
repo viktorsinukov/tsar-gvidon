@@ -29,7 +29,7 @@ export default defineConfig({
       APP_ORIGIN: `http://localhost:${PORT}`,
       // Тесты админки подставляют X-Forwarded-For, чтобы проверить фильтр сетей.
       TRUST_PROXY: "1",
-      ADMIN_ALLOWED_IPS: "127.0.0.1/32, ::1/128",
+      ADMIN_ALLOWED_IPS: "127.0.0.0/8, ::1/128",
       TELEGRAM_PROVIDER: "file",
       TELEGRAM_FILE_PATH: TG_FILE,
       TELEGRAM_BOT_USERNAME: "GvidonTestBot",
