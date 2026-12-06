@@ -35,6 +35,9 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && apt-get upgrade -y \
   && rm -rf /var/lib/apt/lists/* \
+  # npm, npx и corepack на сервере не нужны — убираем лишнюю поверхность атаки
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
   && groupadd --gid 10001 app \
   && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 ENV NODE_ENV=production \
