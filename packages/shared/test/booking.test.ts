@@ -87,3 +87,16 @@ test("расстояние и справочник городов", () => {
   assert.ok(suggestCities("татарстан").length >= 5);
   assert.deepEqual(suggestCities("и"), []);
 });
+
+import { cityBySlug, citySlug, CITIES } from "../src/geo/cities";
+
+test("адреса страниц городов уникальны и читаемы", () => {
+  assert.equal(citySlug("Сергиев Посад"), "sergiev-posad");
+  assert.equal(citySlug("Королёв"), "korolev");
+  assert.equal(citySlug("Наро-Фоминск"), "naro-fominsk");
+  const slugs = CITIES.map((c) => citySlug(c.name));
+  assert.equal(new Set(slugs).size, slugs.length);
+  assert.ok(slugs.every((s) => /^[a-z0-9-]+$/.test(s)));
+  assert.equal(cityBySlug("istra")?.name, "Истра");
+  assert.equal(cityBySlug("../etc"), null);
+});

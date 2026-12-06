@@ -1,0 +1,73 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const COOKIE = "gv_consent";
+
+function readConsent(): "essential" | "analytics" | null {
+  const m = document.cookie.match(/(?:^|; )gv_consent=(essential|analytics)/);
+  return (m?.[1] as "essential" | "analytics" | undefined) ?? null;
+}
+
+declare global {
+  interface Window {
+    ym?: ((...args: unknown[]) => void) & { a?: unknown[][]; l?: number };
+  }
+}
+
+/** Яндекс Метрика загружается только после согласия на аналитику (152-ФЗ). Вебвизор выключен. */
+function loadMetrika(id: string, nonce: string) {
+  if (window.ym || !/^\d{5,12}$/.test(id)) return;
+  const stub = ((...args: unknown[]) => {
+    (stub.a ??= []).push(args);
+  }) as NonNullable<Window["ym"]>;
+  stub.l = Date.now();
+  window.ym = stub;
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = "https://mc.yandex.ru/metrika/tag.js";
+  if (nonce) s.nonce = nonce;
+  document.head.appendChild(s);
+  window.ym(Number(id), "init", { clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false });
+}
+
+export function CookieConsent({ metrikaId, nonce }: { metrikaId: string; nonce: string }) {
+  const [choice, setChoice] = useState<"essential" | "analytics" | null | undefined>(undefined);
+
+  useEffect(() => {
+    setChoice(readConsent());
+  }, []);
+
+  useEffect(() => {
+    if (choice === "analytics" && metrikaId) loadMetrika(metrikaId, nonce);
+  }, [choice, metrikaId, nonce]);
+
+  function save(v: "essential" | "analytics") {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${COOKIE}=${v}; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=Lax${secure}`;
+    setChoice(v);
+  }
+
+  if (choice !== null) return null;
+  return (
+    <div role="region" aria-label="Настройки cookies" className="border-b border-navy/10 bg-white px-4 py-3 text-sm" data-testid="cookie-banner">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
+      <p className="min-w-0 flex-1">
+        Мы используем необходимые cookies для работы сайта и — с вашего согласия — Яндекс Метрику, чтобы делать сайт удобнее.{" "}
+        <Link href="/legal/cookies" className="text-navy underline">
+          Подробнее
+        </Link>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => save("analytics")} className="btn rounded-full bg-navy px-5 text-paper">
+          Разрешить аналитику
+        </button>
+        <button type="button" onClick={() => save("essential")} className="btn rounded-full border border-navy/30 px-5 text-navy">
+          Только необходимые
+        </button>
+      </div>
+      </div>
+    </div>
+  );
+}

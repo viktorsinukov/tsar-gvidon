@@ -11,6 +11,7 @@ const NAV = [
   { href: "/owner/baths", label: "Мои бани" },
   { href: "/owner/calendar", label: "Календарь" },
   { href: "/owner/extras", label: "Допы" },
+  { href: "/owner/reviews", label: "Отзывы" },
 ];
 
 export default async function OwnerLayout({ children }: { children: React.ReactNode }) {

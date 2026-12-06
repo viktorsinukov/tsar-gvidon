@@ -28,7 +28,17 @@ export async function processImage(input: Buffer): Promise<{ data: Buffer; width
 }
 
 /** Может ли пользователь загрузить файл этого вида (и к этой бане). */
-async function canUpload(userId: string, kind: MediaKind, bathId: string | null): Promise<boolean> {
+const MAX_ACT_PHOTOS = 12;
+
+async function canUpload(userId: string, kind: MediaKind, bathId: string | null, actId: string | null): Promise<boolean> {
+  if (kind === "act_photo") {
+    // Фото к акту — только автор, только пока акт не подписан.
+    if (!actId || bathId) return false;
+    const act = await prisma.act.findFirst({ where: { id: actId, authorId: userId, status: "draft" }, select: { id: true } });
+    if (!act) return false;
+    return (await prisma.mediaFile.count({ where: { actId, status: "ready" } })) < MAX_ACT_PHOTOS;
+  }
+  if (actId) return false;
   if (kind === "avatar" || kind === "document") return bathId === null;
   if (kind === "bath_photo") {
     if (!bathId) return false;
@@ -45,8 +55,9 @@ export async function uploadImage(
   kind: MediaKind,
   bathId: string | null,
   file: Buffer,
+  actId: string | null = null,
 ): Promise<{ id: string; width: number; height: number } | UploadError> {
-  if (!(await canUpload(userId, kind, bathId))) return "forbidden";
+  if (!(await canUpload(userId, kind, bathId, actId))) return "forbidden";
   const hourAgo = new Date(Date.now() - 3_600_000);
   const recent = await prisma.mediaFile.count({ where: { ownerUserId: userId, createdAt: { gt: hourAgo } } });
   if (recent >= MEDIA_LIMITS.uploadsPerHour) return "rate_limited";
@@ -64,6 +75,7 @@ export async function uploadImage(
       id,
       ownerUserId: userId,
       bathId,
+      actId,
       kind,
       storageKey,
       mime: "image/webp",
@@ -80,9 +92,14 @@ export async function uploadImage(
  * Кто может видеть файл: владелец; сотрудник с действующим 2FA;
  * все — только фото опубликованной бани.
  */
-export async function canView(media: { ownerUserId: string; kind: MediaKind; bathId: string | null }, viewer: { userId: string | null; staff: boolean }): Promise<boolean> {
+export async function canView(media: { ownerUserId: string; kind: MediaKind; bathId: string | null; actId?: string | null }, viewer: { userId: string | null; staff: boolean }): Promise<boolean> {
   if (viewer.userId && viewer.userId === media.ownerUserId) return true;
   if (viewer.staff) return true;
+  if (media.kind === "act_photo" && media.actId && viewer.userId) {
+    // Фото акта видят обе стороны заказа.
+    const act = await prisma.act.findUnique({ where: { id: media.actId }, select: { order: { select: { clientId: true, bath: { select: { ownerId: true } } } } } });
+    return act !== null && (act.order.clientId === viewer.userId || act.order.bath.ownerId === viewer.userId);
+  }
   if (media.kind === "bath_photo" && media.bathId) {
     const bath = await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } });
     return bath?.status === "published";

@@ -6,6 +6,7 @@ import { SearchForm } from "@/components/search/SearchForm";
 import { inDeliveryZone, publicBath, straightKmFor } from "@/server/catalog";
 import { mskToDate, parseQuery, toParams } from "@/lib/search";
 import { dt, rub } from "@/lib/format";
+import { publicReviews, ratingOf } from "@/server/reviews";
 import { BookPanel } from "./BookPanel";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export default async function BathPage({ params, searchParams }: { params: Promi
       };
   }
 
+  const [reviews, ratings] = await Promise.all([publicReviews(bath.id), ratingOf([bath.id])]);
+  const rating = ratings.get(bath.id);
   const groups = (Object.entries(bath.checklist) as [ChecklistGroup, string[]][]).filter(([, items]) => items.length > 0);
 
   return (
@@ -69,6 +72,11 @@ export default async function BathPage({ params, searchParams }: { params: Promi
           <div className="flex flex-col gap-8">
             <div>
               <h1 className="font-display text-4xl text-navy">{bath.title}</h1>
+              {rating && (
+                <p className="mt-1 text-sm" data-testid="bath-rating">
+                  <span className="text-gold">★</span> {rating.avg.toFixed(1)} · {rating.count} {rating.count === 1 ? "отзыв" : rating.count < 5 ? "отзыва" : "отзывов"}
+                </p>
+              )}
               <p className="mt-2 text-ink/70">
                 {BATH_TYPES[bath.type as keyof typeof BATH_TYPES]} · до {bath.capacity} чел. · {bath.year} г. выпуска
                 {bath.material && ` · ${bath.material}`}
@@ -129,6 +137,21 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                   {bath.busy.slice(0, 12).map((b) => (
                     <li key={b.from} className="rounded-lg bg-paper px-3 py-1">
                       {dt(b.from)} — {dt(b.to)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {reviews.length > 0 && (
+              <section>
+                <h2 className="mb-3 text-xl font-semibold text-navy">Отзывы</h2>
+                <ul className="flex flex-col gap-3" data-testid="reviews">
+                  {reviews.map((r) => (
+                    <li key={r.id} className="rounded-xl bg-white p-4 text-sm">
+                      <p className="text-gold">{"★".repeat(r.rating)}<span className="text-ink/20">{"★".repeat(5 - r.rating)}</span></p>
+                      {r.text && <p className="mt-1">{r.text}</p>}
+                      {r.reply && <p className="mt-2 border-l-2 border-gold pl-3 text-ink/70">Владелец: {r.reply}</p>}
                     </li>
                   ))}
                 </ul>

@@ -1,0 +1,23 @@
+import Link from "next/link";
+import { LEGAL_DOCS } from "@/content/legal";
+
+export function SiteFooter() {
+  return (
+    <footer className="mt-16 bg-navy text-paper/80">
+      <div className="mx-auto flex max-w-6xl flex-wrap gap-x-8 gap-y-3 px-6 py-8 text-sm">
+        <span className="font-display text-paper">Царь Гвидон</span>
+        <Link href="/arenda-bani" className="hover:text-gold-soft">
+          Аренда бани по городам
+        </Link>
+        <Link href="/become-owner" className="hover:text-gold-soft">
+          Владельцам бань
+        </Link>
+        {LEGAL_DOCS.map((d) => (
+          <Link key={d.slug} href={`/legal/${d.slug}`} className="hover:text-gold-soft">
+            {d.title}
+          </Link>
+        ))}
+      </div>
+    </footer>
+  );
+}

@@ -46,14 +46,16 @@ export function middleware(req: NextRequest) {
 
   const nonce = btoa(crypto.randomUUID());
   const isDev = process.env.NODE_ENV === "development";
+  // Яндекс Метрика — только если задан номер счётчика (и только после согласия пользователя).
+  const ym = process.env.YM_COUNTER_ID ? " https://mc.yandex.ru https://mc.yandex.com" : "";
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     // Инлайн-стили разрешены: Next.js и React их используют, а риск от них несравнимо ниже, чем от скриптов.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob:${ym}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${ym}`,
     "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",
