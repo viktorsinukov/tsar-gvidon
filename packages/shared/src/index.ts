@@ -5,6 +5,7 @@ export * from "./pricing/rental";
 export * from "./pricing/delivery";
 export * from "./orders/cancellation";
 export * from "./orders/commission";
+export * from "./orders/breach";
 export * from "./orders/status";
 export * from "./contacts/phone";
 export * from "./contacts/chatFilter";

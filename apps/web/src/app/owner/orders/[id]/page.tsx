@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@gvidon/db";
-import { KIT_ITEMS, sanitizeKit } from "@gvidon/shared";
+import { breachPenalty, KIT_ITEMS, sanitizeKit } from "@gvidon/shared";
+import { OwnerWithdraw } from "@/components/orders/BreachActions";
 import { actRights, actsFor, autoAcceptPickups } from "@/server/acts";
 import { orderFor, orderView } from "@/server/orders";
 import { ActsPanel } from "@/components/orders/ActsPanel";
@@ -43,9 +44,11 @@ export default async function OwnerOrder({ params }: { params: Promise<{ id: str
         {v.status === "awaiting_confirmation" && <Countdown until={v.confirmBy} label="на ответ" />}
       </div>
       {v.canConfirm && <OwnerDecision orderId={v.id} />}
+      {v.status === "breached" && v.cancelReason && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">Заказ сорван: {v.cancelReason}</p>}
       {showLogistics && <LogisticsPanel orderId={v.id} legs={legLines.map((l) => ({ leg: l.kind, amount: l.total, trip: trips.find((t) => t.leg === l.kind) ?? null }))} />}
       {ACTIVE.includes(v.status) && <ActsPanel orderId={v.id} as="owner" status={v.status} rights={actRights(loaded.order, owner.session.userId)} kit={kit} acts={acts} />}
       <OrderDetails v={v} />
+      {v.status === "confirmed" && new Date(v.deliveryAt) > new Date() && <OwnerWithdraw orderId={v.id} penalty={breachPenalty(v.id, v.totals.order).amount} />}
       {!["cancelled", "breached"].includes(v.status) && <Chat orderId={v.id} />}
     </div>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { prisma } from "@gvidon/db";
 import { requireDriver } from "@/server/drivers";
 import { currentSession } from "@/server/session";
 
@@ -24,7 +25,16 @@ export default async function DriverLayout({ children }: { children: React.React
   const session = await currentSession();
   if (!session) redirect("/login?next=/driver");
   const driver = await requireDriver();
-  if (!driver) redirect("/become-driver");
+  if (!driver) {
+    const p = await prisma.driverProfile.findUnique({ where: { userId: session.userId }, select: { status: true, moderationNote: true } });
+    if (!p) redirect("/become-driver");
+    return (
+      <main className="mx-auto max-w-lg px-6 py-12" data-testid="driver-blocked">
+        <h1 className="font-display mb-3 text-3xl text-navy">Кабинет водителя заблокирован</h1>
+        <p className="text-ink/70">{p.moderationNote ?? "Обратитесь в поддержку."} Начисленные выплаты сохраняются.</p>
+      </main>
+    );
+  }
   return (
     <div className="min-h-dvh">
       <header className="bg-navy text-paper">
