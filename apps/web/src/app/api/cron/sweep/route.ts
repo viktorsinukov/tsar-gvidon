@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { autoAcceptPickups } from "@/server/acts";
+import { remindOsago } from "@/server/drivers";
 import { chargeSubscriptions } from "@/server/ledger";
 import { sweepExpired } from "@/server/orders";
 
@@ -22,5 +23,6 @@ export async function GET(req: Request) {
   const processed = await sweepExpired();
   const accepted = await autoAcceptPickups();
   const charged = await chargeSubscriptions();
-  return NextResponse.json({ ok: true, processed, accepted, charged }, { headers: { "Cache-Control": "no-store" } });
+  const osago = await remindOsago();
+  return NextResponse.json({ ok: true, processed, accepted, charged, osago }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@gvidon/db";
 import { KIT_ITEMS, sanitizeKit } from "@gvidon/shared";
-import { actsFor, autoAcceptPickups } from "@/server/acts";
+import { actRights, actsFor, autoAcceptPickups } from "@/server/acts";
 import { orderFor, orderView } from "@/server/orders";
 import { ActsPanel } from "@/components/orders/ActsPanel";
 import { currentSession } from "@/server/session";
@@ -54,7 +54,7 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
         </p>
       )}
       <OrderDetails v={v} />
-      {ACTIVE.includes(v.status) && <ActsPanel orderId={v.id} as="client" status={v.status} selfPickup={v.selfPickup} kit={kit} acts={acts} />}
+      {ACTIVE.includes(v.status) && <ActsPanel orderId={v.id} as="client" status={v.status} rights={actRights(loaded.order, s.userId)} kit={kit} acts={acts} />}
       {v.status === "completed" && !review && <ReviewForm orderId={v.id} />}
       {review && (
         <section className="rounded-2xl bg-paper p-4 text-sm" data-testid="my-review">

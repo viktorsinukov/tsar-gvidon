@@ -13,6 +13,8 @@ const Fields = z.object({
   kind: z.enum(["avatar", "bath_photo", "document", "act_photo"]),
   bathId: z.string().uuid().nullable(),
   actId: z.string().uuid().nullable(),
+  vehicleId: z.string().uuid().nullable(),
+  docType: z.string().regex(/^[a-z_]{3,20}$/).nullable(),
 });
 
 const STATUS: Record<UploadError, number> = {
@@ -43,17 +45,17 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "invalid_form" }, { status: 400, headers: noStore });
   }
-  const fields = Fields.safeParse({ kind: form.get("kind"), bathId: form.get("bathId") || null, actId: form.get("actId") || null });
+  const fields = Fields.safeParse({ kind: form.get("kind"), bathId: form.get("bathId") || null, actId: form.get("actId") || null, vehicleId: form.get("vehicleId") || null, docType: form.get("docType") || null });
   const file = form.get("file");
   if (!fields.success || !(file instanceof File)) {
     return NextResponse.json({ error: "validation_failed" }, { status: 422, headers: noStore });
   }
   if (file.size > MEDIA_LIMITS.imageMaxBytes) return NextResponse.json({ error: "too_large" }, { status: 413, headers: noStore });
 
-  const result = await uploadImage(session.userId, fields.data.kind, fields.data.bathId, Buffer.from(await file.arrayBuffer()), fields.data.actId);
+  const result = await uploadImage(session.userId, fields.data.kind, fields.data.bathId, Buffer.from(await file.arrayBuffer()), fields.data.actId, { vehicleId: fields.data.vehicleId, docType: fields.data.docType });
   if (typeof result === "string") {
     return NextResponse.json({ error: result }, { status: STATUS[result], headers: noStore });
   }
-  await audit(session.userId, "media.upload", hashIp(clientIp(req.headers)), { kind: fields.data.kind }, { type: "media", id: result.id });
+  await audit(session.userId, "media.upload", hashIp(clientIp(req.headers)), { kind: fields.data.kind, docType: fields.data.docType }, { type: "media", id: result.id });
   return NextResponse.json({ ok: true, ...result, url: `/api/media/${result.id}` }, { status: 201, headers: noStore });
 }

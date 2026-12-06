@@ -50,6 +50,21 @@ export default async function AccountPage() {
           </>
         )}
       </section>
+      <section className="mt-4 rounded-2xl bg-paper p-5">
+        {s.roles.includes("driver") ? (
+          <Link href="/driver" className="btn inline-flex items-center rounded-full bg-navy px-5 font-medium text-paper">
+            Кабинет водителя
+          </Link>
+        ) : (
+          <>
+            <h2 className="mb-2 text-lg font-semibold text-navy">Есть машина с фаркопом?</h2>
+            <p className="mb-4 text-sm text-ink/70">Возите бани рядом с домом: доставки и заборы в вашем радиусе, выплаты раз в 14 дней.</p>
+            <Link href="/become-driver" className="btn inline-flex items-center rounded-full border border-navy/30 px-5 text-navy">
+              Стать водителем
+            </Link>
+          </>
+        )}
+      </section>
     </main>
   );
 }

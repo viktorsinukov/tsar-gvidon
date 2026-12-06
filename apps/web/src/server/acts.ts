@@ -38,15 +38,35 @@ async function photos(actId: string) {
   return prisma.mediaFile.findMany({ where: { actId, status: "ready" }, orderBy: { createdAt: "asc" }, select: { id: true } });
 }
 
-/** Владелец выехал к клиенту. */
-export async function startTransit(orderId: string, ownerId: string): Promise<true | ActError> {
-  const l = await orderFor(orderId, ownerId);
-  if (!l || l.as !== "owner") return "not_found";
+type LegOrder = { bath: { ownerId: string }; trips: { leg: string; status: string; driverId: string | null }[] };
+
+/** Кто везёт плечо: назначенный водитель портала, иначе владелец. */
+export function legActor(order: LegOrder, leg: "delivery" | "pickup"): string {
+  const t = order.trips.find((x) => x.leg === leg && (x.status === "assigned" || x.status === "done") && x.driverId);
+  return t?.driverId ?? order.bath.ownerId;
+}
+
+/** Какие действия с актами доступны пользователю в этом заказе. */
+export function actRights(order: LegOrder & { status: string; selfPickup: boolean }, userId: string) {
+  const delivery = legActor(order, "delivery") === userId;
+  const pickup = legActor(order, "pickup") === userId;
+  return {
+    transit: delivery && !order.selfPickup && order.status === "confirmed",
+    handover: delivery && ["confirmed", "in_transit"].includes(order.status),
+    pickup: pickup && order.status === "pickup",
+  };
+}
+
+/** Владелец или водитель выехал к клиенту. */
+export async function startTransit(orderId: string, userId: string): Promise<true | ActError> {
+  const l = await orderFor(orderId, userId);
+  if (!l || l.as === "client") return "not_found";
   if (l.order.selfPickup) return "wrong_status";
+  if (legActor(l.order, "delivery") !== userId) return "forbidden";
   const r = await prisma.order.updateMany({ where: { id: orderId, status: "confirmed" }, data: { status: "in_transit" } });
   if (r.count === 0) return "wrong_status";
-  await prisma.orderEvent.create({ data: { orderId, actorId: ownerId, type: "in_transit", fromStatus: "confirmed", toStatus: "in_transit" } });
-  await systemMessage(orderId, "Владелец выехал к вам с баней.");
+  await prisma.orderEvent.create({ data: { orderId, actorId: userId, type: "in_transit", fromStatus: "confirmed", toStatus: "in_transit" } });
+  await systemMessage(orderId, l.as === "driver" ? "Водитель выехал к вам с баней." : "Владелец выехал к вам с баней.");
   return true;
 }
 
@@ -62,10 +82,11 @@ export async function saveDraft(orderId: string, userId: string, input: ActDraft
   const l = await orderFor(orderId, userId);
   if (!l) return "not_found";
   const { order, as } = l;
+  const rights = actRights(order, userId);
   const allowed =
-    (input.stage === "handover" && as === "owner" && ["confirmed", "in_transit"].includes(order.status)) ||
+    (input.stage === "handover" && rights.handover) ||
     (input.stage === "return" && as === "client" && order.status === "at_client") ||
-    (input.stage === "pickup" && as === "owner" && order.status === "pickup");
+    (input.stage === "pickup" && rights.pickup);
   if (!allowed) return "forbidden";
 
   let checks: Prisma.InputJsonValue = {};
