@@ -3,7 +3,9 @@ import { prisma, type ActStage, type Prisma } from "@gvidon/db";
 import { KIT_ITEMS, sanitizeKit } from "@gvidon/shared";
 import { generateOtp, hashOtp, verifyOtpHash } from "@gvidon/shared/server";
 import { env } from "./env";
+import { settleCompletedOrder } from "./ledger";
 import { orderFor, systemMessage } from "./orders";
+import { rewardInviter } from "./referral";
 import { smsSender } from "./sms";
 
 /**
@@ -131,6 +133,8 @@ async function finishSigned(act: { id: string; stage: ActStage; orderId: string;
         prisma.orderEvent.create({ data: { orderId: act.orderId, actorId, type: "completed", toStatus: "completed" } }),
         prisma.bath.update({ where: { id: o.bathId }, data: { steamCount: { increment: 1 } } }),
       ]);
+      await settleCompletedOrder(act.orderId);
+      await rewardInviter(act.orderId);
     }
     await systemMessage(act.orderId, auto ? "Акт забора принят автоматически (24 ч без ответа). Заказ завершён." : "Акт забора подписан. Заказ завершён — будем рады отзыву!");
   }

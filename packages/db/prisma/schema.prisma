@@ -184,6 +184,7 @@ model PartnerProfile {
   tariff         OwnerTariff        @default(start)
   offerVersion   String?            @map("offer_version")
   offerAcceptedAt DateTime?         @map("offer_accepted_at") @db.Timestamptz(3)
+  brandRequestedAt DateTime?        @map("brand_requested_at") @db.Timestamptz(3)
   ratingSum      Int                @default(0) @map("rating_sum")
   ratingCount    Int                @default(0) @map("rating_count")
   breachCount    Int                @default(0) @map("breach_count")
@@ -454,10 +455,96 @@ model LedgerEntry {
   idempotencyKey String  @unique @map("idempotency_key")
   payoutId      String?  @map("payout_id") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  payout        Payout?  @relation(fields: [payoutId], references: [id])
 
   @@index([recipientId, createdAt])
   @@index([orderId])
+  @@index([payoutId])
   @@map("ledger_entries")
+}
+
+enum PayoutStatus {
+  pending
+  paid
+}
+
+/// Выплата получателю за 14-дневный период (реестр раз в 14 дней, ТЗ 4.7).
+model Payout {
+  id          String       @id @default(uuid()) @db.Uuid
+  recipientId String       @map("recipient_id") @db.Uuid
+  periodIndex Int          @map("period_index")
+  periodStart DateTime     @map("period_start") @db.Timestamptz(3)
+  periodEnd   DateTime     @map("period_end") @db.Timestamptz(3)
+  accrued     BigInt
+  withheld    BigInt
+  total       BigInt
+  status      PayoutStatus @default(pending)
+  paidAt      DateTime?    @map("paid_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  entries     LedgerEntry[]
+
+  @@unique([recipientId, periodIndex])
+  @@index([periodIndex, status])
+  @@map("payouts")
+}
+
+enum ServiceCode {
+  show_extras
+  push
+  demand
+  breach_pickup
+  review_gift
+}
+
+/// Подключённые платные услуги владельца (абонплата помесячно из выплат).
+model OwnerService {
+  id        String      @id @default(uuid()) @db.Uuid
+  ownerId   String      @map("owner_id") @db.Uuid
+  code      ServiceCode
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([ownerId, code])
+  @@map("owner_services")
+}
+
+/// «Поднять в поиске на 7 дней».
+model BathBoost {
+  id        String   @id @default(uuid()) @db.Uuid
+  bathId    String   @map("bath_id") @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([bathId, endsAt])
+  @@map("bath_boosts")
+}
+
+/// Бонусный баланс клиента: только дополнение (ТЗ 4.9, 9). Сумма со знаком, копейки.
+model BonusTx {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  amount         Int
+  kind           String   // referral_welcome | referral_inviter | spend | refund | expire
+  orderId        String?  @map("order_id") @db.Uuid
+  idempotencyKey String   @unique @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("bonus_txs")
+}
+
+/// Переходы по реферальной ссылке — для воронки «перешли → зарегистрировались → заказали».
+model ReferralVisit {
+  id        String   @id @default(uuid()) @db.Uuid
+  inviterId String   @map("inviter_id") @db.Uuid
+  ipHash    String   @map("ip_hash")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([inviterId, createdAt])
+  @@map("referral_visits")
 }
 
 // ───────────── Чат ─────────────

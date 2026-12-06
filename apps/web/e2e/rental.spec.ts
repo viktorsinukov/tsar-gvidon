@@ -1,54 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import sharp from "sharp";
-import { call, lastCode, login, mskLocal, publishedBath, randomPhone, sql, staffWith2FA } from "./helpers";
-
-const ORIGIN = "http://localhost:3100";
-const iso = (local: string) => new Date(`${local}:00+03:00`).toISOString();
-const jpeg = (color: string) => sharp({ create: { width: 800, height: 600, channels: 3, background: color } }).jpeg().toBuffer();
-
-async function photoFiles() {
-  return [
-    { name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg("#334455") },
-    { name: "b.jpg", mimeType: "image/jpeg", buffer: await jpeg("#665544") },
-  ];
-}
-
-async function uploadActPhotos(page: Page, actId: string) {
-  for (const f of await photoFiles()) {
-    const r = await page.request.post("/api/media", { headers: { origin: ORIGIN }, multipart: { kind: "act_photo", actId, file: f } });
-    expect(r.status()).toBe(201);
-  }
-}
-
-async function newConfirmedOrder(client: Page, owner: Page, bathId: string, day: number) {
-  const o = await call(client, "POST", "/api/orders", {
-    bathId,
-    deliveryAt: iso(mskLocal(day, 12)),
-    pickupAt: iso(mskLocal(day + 1, 12)),
-    selfPickup: false,
-    address: { text: "Истра", lat: 55.9196, lng: 36.8642 },
-    extras: [],
-  });
-  expect(o.status).toBe(201);
-  expect((await call(owner, "POST", `/api/orders/${o.data.id as string}/confirm`)).status).toBe(200);
-  return o.data.id as string;
-}
-
-/** Довести заказ до акта забора, отправленного на подпись (через API). */
-async function toPickupSent(client: Page, owner: Page, clientPhone: string, orderId: string) {
-  expect((await call(owner, "POST", `/api/orders/${orderId}/transit`)).status).toBe(200);
-  const h = await call(owner, "POST", `/api/orders/${orderId}/acts`, { stage: "handover", checks: { kit: { brooms: true } }, notes: "", decision: null });
-  await uploadActPhotos(owner, h.data.id as string);
-  expect((await call(owner, "POST", `/api/acts/${h.data.id as string}/request-signature`)).status).toBe(200);
-  expect((await call(client, "POST", `/api/acts/${h.data.id as string}/sign`, { code: await lastCode(clientPhone) })).status).toBe(200);
-  const r = await call(client, "POST", `/api/orders/${orderId}/acts`, { stage: "return", checks: { condition: "clean" }, notes: "", decision: null });
-  await uploadActPhotos(client, r.data.id as string);
-  expect((await call(client, "POST", `/api/acts/${r.data.id as string}/submit`)).status).toBe(200);
-  const p = await call(owner, "POST", `/api/orders/${orderId}/acts`, { stage: "pickup", checks: {}, notes: "Сколы на двери", decision: "damage" });
-  await uploadActPhotos(owner, p.data.id as string);
-  expect((await call(owner, "POST", `/api/acts/${p.data.id as string}/request-signature`)).status).toBe(200);
-  return p.data.id as string;
-}
+import { expect, test } from "@playwright/test";
+import { call, lastCode, login, newConfirmedOrder, photoFiles, publishedBath, randomPhone, sql, staffWith2FA, toPickupSent } from "./helpers";
 
 test.describe("Этап 4: аренда с фото-актами и отзыв", () => {
   test("выезд → акт выдачи с подписью кодом → сдача → акт забора → завершение → отзыв и ответ → модерация отзыва", async ({ browser }) => {
