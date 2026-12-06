@@ -3,6 +3,7 @@ import { prisma, Prisma } from "@gvidon/db";
 import { DEFAULT_SETTINGS, normalizeRuPhone } from "@gvidon/shared";
 import { checkChallenge, decideSend, generateOtp, generateReferralCode, hashOtp, verifyOtpHash } from "@gvidon/shared/server";
 import { env } from "./env";
+import { linkLeadOnRegister } from "./leads";
 import { attachReferral } from "./referral";
 import { smsSender } from "./sms";
 
@@ -102,6 +103,7 @@ export async function verifyCode(rawPhone: string, code: string, consent: boolea
 
   const user = await createUser(phone, ipHash);
   await attachReferral(user.id);
+  await linkLeadOnRegister(user.id, phone).catch(() => undefined);
   await audit(user.id, "auth.register", ipHash);
   return { ok: true, userId: user.id, isNew: true };
 }

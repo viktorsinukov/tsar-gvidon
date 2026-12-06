@@ -837,3 +837,33 @@ model DailyMetric {
   @@id([day, metric])
   @@map("daily_metrics")
 }
+
+enum LeadStatus {
+  new
+  invited
+  registered
+  declined
+  do_not_contact
+}
+
+/// База потенциальных владельцев для персональных приглашений (ТЗ 13). Телефон зашифрован; поиск совпадений — по HMAC.
+model OwnerLead {
+  id        String     @id @default(uuid()) @db.Uuid
+  phoneHash String     @unique @map("phone_hash")
+  phoneEnc  Bytes      @map("phone_enc")
+  phoneLast4 String    @map("phone_last4")
+  name      String?
+  city      String?
+  source    String?
+  link      String?
+  status    LeadStatus @default(new)
+  note      String?
+  userId    String?    @map("user_id") @db.Uuid
+  invitedAt DateTime?  @map("invited_at") @db.Timestamptz(3)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([userId])
+  @@map("owner_leads")
+}
