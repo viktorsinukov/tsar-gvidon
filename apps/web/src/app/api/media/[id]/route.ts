@@ -3,7 +3,9 @@ import { prisma } from "@gvidon/db";
 import { canView } from "@/server/media";
 import { currentSession } from "@/server/session";
 import { getObjectStream } from "@/server/storage";
-import { requireStaff } from "@/server/staff";
+import { audit, requireStaff } from "@/server/staff";
+import { clientIp, hashIp } from "@/server/crypto";
+import { MIN_PHOTOS } from "@gvidon/shared";
 
 export const runtime = "nodejs";
 
@@ -36,4 +38,25 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       ETag: `"${media.sha256}"`,
     },
   });
+}
+
+/** Удалить свой файл (например, фото из карточки бани). Файл помечается удалённым. */
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const session = await currentSession();
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  if (!UUID.test(id)) return new NextResponse("Not found", { status: 404 });
+  const media = await prisma.mediaFile.findFirst({ where: { id, ownerUserId: session.userId, status: "ready" } });
+  if (!media) return new NextResponse("Not found", { status: 404 });
+  if (media.kind === "bath_photo" && media.bathId) {
+    const bath = await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } });
+    const left = await prisma.mediaFile.count({ where: { bathId: media.bathId, kind: "bath_photo", status: "ready" } });
+    // У опубликованной бани нельзя оставить меньше минимума фото.
+    if (bath?.status === "published" && left <= MIN_PHOTOS) {
+      return NextResponse.json({ error: "min_photos" }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+  await prisma.mediaFile.update({ where: { id }, data: { status: "deleted" } });
+  await audit(session.userId, "media.delete", hashIp(clientIp(req.headers)), {}, { type: "media", id });
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

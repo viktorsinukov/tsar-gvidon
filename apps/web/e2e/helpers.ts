@@ -58,3 +58,33 @@ export function totp(secretB32: string, at = Date.now()): string {
   const offset = (mac[mac.length - 1] as number) & 15;
   return ((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).toString().padStart(6, "0");
 }
+
+/** Сотрудник с подключённым 2FA, страница уже в админке. Нужен заголовок X-Forwarded-For из разрешённой сети. */
+export async function staffWith2FA(page: Page, role = "moderator") {
+  const phone = randomPhone();
+  await login(page, phone);
+  await expect(page).toHaveURL(/\/account$/);
+  grantStaff(phone, role);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/2fa\/setup$/);
+  const secret = ((await page.getByTestId("totp-secret").textContent()) ?? "").replace(/\s/g, "");
+  await page.getByLabel("Код из приложения").fill(totp(secret));
+  await page.getByRole("button", { name: "Подтвердить" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  return phone;
+}
+
+/** Владелец: вход и подключение через форму «Стать владельцем». */
+export async function becomeOwner(page: Page) {
+  const phone = randomPhone();
+  await login(page, phone);
+  await expect(page).toHaveURL(/\/account$/);
+  await page.getByRole("link", { name: "Стать владельцем" }).click();
+  await page.getByLabel("Имя или название").fill("Иван Банников");
+  await page.getByLabel("Правовой статус").selectOption("self_employed");
+  await page.getByLabel("ИНН").fill("500100732259");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Подключиться" }).click();
+  await expect(page).toHaveURL(/\/owner$/);
+  return phone;
+}

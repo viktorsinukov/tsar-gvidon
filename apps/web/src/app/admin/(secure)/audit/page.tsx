@@ -14,6 +14,12 @@ const LABELS: Record<string, string> = {
   "staff.grant": "Выдана роль сотрудника",
   "staff.revoke": "Отозвана роль сотрудника",
   "media.upload": "Загрузка файла",
+  "media.delete": "Удаление файла",
+  "partner.onboard": "Подключение партнёра",
+  "bath.submit": "Баня отправлена на модерацию",
+  "moderation.bath.view": "Просмотр бани модератором",
+  "moderation.bath.approve": "Баня опубликована",
+  "moderation.bath.reject": "Баня отклонена",
 };
 
 export default async function AuditPage() {
