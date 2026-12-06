@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { adminNetworkAllowed, staffState } from "@/server/staff";
+
+export const dynamic = "force-dynamic";
+
+const NAV = [
+  { href: "/admin", label: "Сводка" },
+  { href: "/admin/users", label: "Пользователи" },
+  { href: "/admin/audit", label: "Журнал действий" },
+];
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  if (!adminNetworkAllowed(await headers())) notFound();
+  const st = await staffState();
+  if (st.kind === "anonymous") redirect("/login");
+  if (st.kind === "not_staff") notFound();
+  if (st.kind === "needs_setup") redirect("/admin/2fa/setup");
+  if (st.kind === "needs_code") redirect("/admin/2fa");
+
+  return (
+    <div className="min-h-dvh bg-white">
+      <header className="bg-navy text-paper">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-6 py-3">
+          <span className="font-display text-lg">Гвидон · админка</span>
+          <nav className="flex gap-4 text-sm">
+            {NAV.map((n) => (
+              <Link key={n.href} href={n.href} className="btn inline-flex items-center hover:text-gold-soft">
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <span className="ml-auto text-xs text-paper/70" data-testid="staff-roles">
+            {st.staffRoles.join(", ")}
+          </span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+    </div>
+  );
+}

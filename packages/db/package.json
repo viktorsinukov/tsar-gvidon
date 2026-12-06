@@ -15,7 +15,8 @@
     "init-sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node -e \"process.exit(0)\"",
-    "lint": "prisma validate"
+    "lint": "prisma validate",
+    "grant-staff": "tsx scripts/grant-staff.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.0"
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "prisma": "^6.16.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "tsx": "^4.20.0"
   }
 }

@@ -25,6 +25,9 @@ export default defineConfig({
       SMS_PROVIDER: "file",
       SMS_FILE_PATH: SMS_FILE,
       APP_ORIGIN: `http://localhost:${PORT}`,
+      // Тесты админки подставляют X-Forwarded-For, чтобы проверить фильтр сетей.
+      TRUST_PROXY: "1",
+      ADMIN_ALLOWED_IPS: "127.0.0.1/32, ::1/128",
     },
   },
 });
