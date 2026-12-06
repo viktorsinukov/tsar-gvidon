@@ -1,4 +1,5 @@
 import "server-only";
+import { securityEvent } from "@/lib/securityLog";
 import { prisma, type StaffRole } from "@gvidon/db";
 import { ipAllowed, parseAllowlist } from "@gvidon/shared";
 import { decryptFieldText, encryptField, generateTotpSecret, verifyTotp } from "@gvidon/shared/server";
@@ -87,6 +88,7 @@ export async function checkSecondFactor(session: CurrentSession, code: string, h
   const step = verifyTotp(secret, code, new Date(), factor.lastUsedStep);
   if (step === null) {
     await audit(session.userId, "admin.2fa.fail", ipHash);
+    securityEvent("staff_2fa_failed", { reason: "bad_totp" });
     return { ok: false, error: "invalid_code" };
   }
   const claimed = await prisma.staffSecondFactor.updateMany({
@@ -95,6 +97,7 @@ export async function checkSecondFactor(session: CurrentSession, code: string, h
   });
   if (claimed.count === 0) {
     await audit(session.userId, "admin.2fa.fail", ipHash);
+    securityEvent("staff_2fa_failed", { reason: "bad_totp" });
     return { ok: false, error: "invalid_code" };
   }
   await prisma.session.update({ where: { id: session.id }, data: { secondFactorAt: new Date() } });

@@ -71,4 +71,27 @@ test.describe("Безопасность", () => {
     const res = await request.get("/api/me");
     expect(res.headers()["cache-control"]).toContain("no-store");
   });
+
+  test("частые запросы к входу с одного адреса ограничиваются (429 и Retry-After), другой адрес не страдает", async ({ browser }) => {
+    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "203.0.113.200" } });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    const results = await page.evaluate(async () => {
+      const out: { status: number; retry: string | null }[] = [];
+      for (let i = 0; i < 45; i++) {
+        const r = await fetch("/api/auth/logout", { method: "POST" });
+        out.push({ status: r.status, retry: r.headers.get("retry-after") });
+      }
+      return out;
+    });
+    expect(results.slice(0, 40).every((r) => r.status === 200)).toBe(true);
+    const limited = results.filter((r) => r.status === 429);
+    expect(limited.length).toBe(5);
+    expect(Number(limited[0]!.retry)).toBeGreaterThan(0);
+
+    const other = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "203.0.113.201" } });
+    const p2 = await other.newPage();
+    await p2.goto("/");
+    expect(await p2.evaluate(async () => (await fetch("/api/auth/logout", { method: "POST" })).status)).toBe(200);
+  });
 });
