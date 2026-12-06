@@ -16,3 +16,7 @@ export * from "./partners/legalForm";
 export * from "./baths/catalog";
 export * from "./baths/readiness";
 export * from "./baths/windows";
+export * from "./booking/quote";
+export * from "./booking/ranking";
+export * from "./geo/geo";
+export * from "./geo/cities";

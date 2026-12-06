@@ -379,6 +379,8 @@ model Order {
   orderTotal    Int         @map("order_total")
   deposit       Int
   confirmBy     DateTime    @map("confirm_by") @db.Timestamptz(3)
+  comment       String?     // пожелания клиента к заказу
+  cancelReason  String?     @map("cancel_reason")
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   version       Int         @default(0) // оптимистичная блокировка

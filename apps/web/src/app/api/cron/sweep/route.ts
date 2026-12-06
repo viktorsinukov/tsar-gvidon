@@ -1,0 +1,22 @@
+import { timingSafeEqual } from "node:crypto";
+import { NextResponse } from "next/server";
+import { sweepExpired } from "@/server/orders";
+
+export const runtime = "nodejs";
+
+/**
+ * Обработка истёкших заявок по расписанию (триггер Яндекс Облака раз в минуту).
+ * Доступ — по секрету CRON_SECRET в заголовке Authorization: Bearer <секрет>.
+ * Без секрета эндпоинт выключен.
+ */
+export async function GET(req: Request) {
+  const secret = process.env.CRON_SECRET ?? "";
+  const given = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const a = Buffer.from(given);
+  const b = Buffer.from(secret);
+  if (secret.length < 32 || a.length !== b.length || !timingSafeEqual(a, b)) {
+    return new NextResponse("Not found", { status: 404 });
+  }
+  const processed = await sweepExpired();
+  return NextResponse.json({ ok: true, processed }, { headers: { "Cache-Control": "no-store" } });
+}
