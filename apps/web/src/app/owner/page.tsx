@@ -3,6 +3,8 @@ import Link from "next/link";
 import { prisma } from "@gvidon/db";
 import { requireOwner } from "@/server/owner";
 import { STATUS_LABELS } from "@/components/ui";
+import { TelegramCard } from "@/components/owner/TelegramCard";
+import { telegramEnabled } from "@/server/telegram";
 
 export const metadata: Metadata = { title: "Кабинет владельца" };
 
@@ -12,6 +14,7 @@ export default async function OwnerHome() {
   const groups = await prisma.bath.groupBy({ by: ["status"], where: { ownerId: owner.session.userId }, _count: true });
   const count = (s: string) => groups.find((g) => g.status === s)?._count ?? 0;
   const total = groups.reduce((a, g) => a + g._count, 0);
+  const tgLinked = (await prisma.telegramChat.count({ where: { userId: owner.session.userId } })) > 0;
   return (
     <>
       <h1 className="font-display mb-6 text-3xl text-navy">Сводка</h1>
@@ -33,7 +36,7 @@ export default async function OwnerHome() {
           ))}
         </div>
       )}
-      <p className="mt-8 text-sm text-ink/60">Доход, заказы и загрузка появятся здесь после запуска бронирования (этап 3).</p>
+      <TelegramCard linked={tgLinked} enabled={telegramEnabled()} />
     </>
   );
 }

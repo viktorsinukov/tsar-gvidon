@@ -6,6 +6,14 @@ import sharp from "sharp";
 import { SMS_FILE } from "../playwright.config";
 
 /** Уникальный тестовый номер +79XXXXXXXXX. */
+/**
+ * Адрес сотрудника для админки: случайный из 127.0.0.0/8 (разрешённая сеть в тестах).
+ * Свой адрес у каждого входа — иначе общий лимит кодов на IP (20 в час) исчерпается на длинном прогоне.
+ */
+export function staffIp(): string {
+  const b = () => 1 + Math.floor(Math.random() * 254);
+  return `127.${b()}.${b()}.${b()}`;
+}
 export function randomPhone(): string {
   return "9" + Math.floor(100_000_000 + Math.random() * 899_999_999).toString();
 }
@@ -162,7 +170,7 @@ export async function publishedBath(browser: Browser, title: string, ownerIp = "
   expect((await call(owner, "POST", "/api/owner/extras", { category: "brooms", title: "Берёзовый веник", price: 500 })).status).toBe(201);
   expect((await call(owner, "POST", `/api/owner/baths/${id}/submit`)).status).toBe(200);
 
-  const modCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "127.0.0.1" } });
+  const modCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
   const mod = await modCtx.newPage();
   await staffWith2FA(mod, "moderator");
   expect((await call(mod, "POST", `/api/admin/moderation/${id}`, { decision: "approve" })).status).toBe(200);

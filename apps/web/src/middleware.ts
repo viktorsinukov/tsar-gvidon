@@ -59,7 +59,8 @@ export function middleware(req: NextRequest) {
     }
   }
 
-  if (path.startsWith("/api/") && MUTATING.has(req.method)) {
+  // Вебхук Telegram приходит без Origin; он защищён собственным секретом.
+  if (path.startsWith("/api/") && MUTATING.has(req.method) && path !== "/api/telegram/webhook") {
     const origin = req.headers.get("origin");
     if (!origin || origin !== expectedOrigin(req)) {
       securityEvent("csrf_rejected", { ip, path, method: req.method });

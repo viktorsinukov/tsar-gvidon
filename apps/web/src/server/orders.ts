@@ -139,6 +139,8 @@ export async function createOrder(clientId: string, input: OrderInput): Promise<
         .send(owner.phone, `Новая заявка №${order.number} на «${bath.title}». Подтвердите в течение 10 минут в кабинете владельца.`)
         .catch(() => undefined); // сбой SMS не должен ломать бронь; таймер и кабинет остаются
     }
+    // Telegram — дополнительно к SMS; модуль подгружается лениво (он сам зависит от заказов).
+    await import("./telegram").then((m) => m.notifyNewOrder(order.id)).catch(() => undefined);
     return { id: order.id };
   } catch (e) {
     if (e instanceof Error && e.message.includes("calendar_blocks_no_overlap")) return { error: "dates_taken" };

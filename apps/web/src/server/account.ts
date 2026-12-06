@@ -45,6 +45,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   await prisma.$transaction([
     prisma.user.update({ where: { id: userId }, data: { phone: `deleted:${userId}`, name: null, email: null, status: "deleted", deletedAt: now } }),
     prisma.session.deleteMany({ where: { userId } }),
+    prisma.telegramChat.deleteMany({ where: { userId } }),
     prisma.userRole.deleteMany({ where: { userId, role: { not: "client" } } }),
     prisma.consent.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } }),
     prisma.bath.updateMany({ where: { ownerId: userId }, data: { status: "hidden" } }),

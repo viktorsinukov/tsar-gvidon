@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { grantStaff, login, randomPhone, totp } from "./helpers";
+import { grantStaff, login, randomPhone, staffIp, totp } from "./helpers";
 
 test.describe("Админка: доступ из разрешённой сети", () => {
-  test.use({ extraHTTPHeaders: { "x-forwarded-for": "127.0.0.1" } });
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
 
   test("сотрудник: настройка 2FA → вход → сводка, пользователи с масками, журнал", async ({ page }) => {
     const phone = randomPhone();

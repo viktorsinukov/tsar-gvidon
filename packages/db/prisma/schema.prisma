@@ -63,6 +63,7 @@ model User {
   baths         Bath[]
   extras        OwnerExtra[]
   ordersAsClient Order[]   @relation("OrderClient")
+  telegram      TelegramChat?
 
   @@map("users")
 }
@@ -799,4 +800,25 @@ model TripOffer {
 
   @@unique([tripId, driverId])
   @@map("trip_offers")
+}
+
+/// Привязка Telegram-чата к аккаунту (бот для владельцев, ТЗ 4.4). Один чат — один аккаунт.
+model TelegramChat {
+  userId   String   @id @map("user_id") @db.Uuid
+  chatId   BigInt   @unique @map("chat_id")
+  linkedAt DateTime @default(now()) @map("linked_at") @db.Timestamptz(3)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_chats")
+}
+
+/// Одноразовый код привязки из ссылки t.me/<бот>?start=<код>. В базе — только хэш, живёт 15 минут.
+model TelegramLinkCode {
+  codeHash  String   @id @map("code_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("telegram_link_codes")
 }

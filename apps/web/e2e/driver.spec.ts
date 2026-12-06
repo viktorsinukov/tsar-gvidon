@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { call, iso, lastCode, login, mskLocal, photoFiles, publishedBath, randomPhone, staffWith2FA, uploadActPhotos } from "./helpers";
+import { call, iso, lastCode, login, mskLocal, photoFiles, publishedBath, randomPhone, staffIp, staffWith2FA, uploadActPhotos } from "./helpers";
 
 const ORIGIN = "http://localhost:3100";
 const rubText = (rub: number) => new RegExp(`^${rub.toLocaleString("ru-RU").replace(/\s/g, "\\s")}\\s₽$`);
@@ -86,7 +86,7 @@ test.describe("Этап 7: кабинет водителя", () => {
     await expect(driver.getByTestId("vehicle").getByTestId("doc-sts_back")).toContainText("загружено");
 
     // Модератор допускает водителя и машину; VIN виден только здесь
-    const adminCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "127.0.0.1" } });
+    const adminCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
     const admin = await adminCtx.newPage();
     await staffWith2FA(admin, "moderator");
     await admin.goto("/admin/drivers");
