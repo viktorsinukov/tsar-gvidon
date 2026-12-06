@@ -37,7 +37,7 @@ test.describe("Приглашения владельцев в админке", (
     await expect(ivan.getByLabel("Статус")).toHaveValue("new");
     await ivan.getByRole("button", { name: /показать/ }).click();
     await expect(ivan.getByTestId("lead-phone")).toHaveText(`+7${fresh}`);
-    expect(Number(sqlValue(`SELECT count(*) FROM audit_logs WHERE action = 'admin.leads.reveal_phone'`))).toBeGreaterThan(0);
+    expect(Number(sqlValue(`SELECT count(*) FROM audit_log WHERE action = 'admin.leads.reveal_phone'`))).toBeGreaterThan(0);
     await ivan.getByLabel("Статус").selectOption("invited");
     await ivan.getByLabel("Заметка").fill("Перезвонить в среду");
     await ivan.getByLabel("Заметка").blur();
