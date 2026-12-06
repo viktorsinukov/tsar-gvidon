@@ -6,7 +6,7 @@ import { api, Button, Field, Input, Notice, Select } from "@/components/ui";
 interface Block {
   id: string;
   bathId: string;
-  kind: "service_order" | "own_order" | "closed";
+  kind: "service_order" | "own_order" | "closed" | "external";
   startsAt: string;
   endsAt: string;
   note: string | null;
@@ -16,6 +16,7 @@ const KIND: Record<Block["kind"], { label: string; cls: string }> = {
   service_order: { label: "Заказ сервиса", cls: "bg-navy text-paper" },
   own_order: { label: "Свой заказ", cls: "bg-gold text-navy" },
   closed: { label: "Закрыто", cls: "bg-gray-300 text-gray-800" },
+  external: { label: "Внешний календарь", cls: "bg-sky-200 text-sky-900" },
 };
 
 const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
@@ -187,7 +188,7 @@ export function CalendarClient({ baths }: { baths: { id: string; title: string }
                 {mskDate(b.startsAt)} — {mskDate(new Date(new Date(b.endsAt).getTime() - 1).toISOString())}
               </span>
               {b.note && <span className="text-ink/60">{b.note}</span>}
-              {b.kind !== "service_order" && (
+              {b.kind !== "service_order" && b.kind !== "external" && (
                 <button type="button" className="btn ml-auto text-red-800 underline" onClick={() => void remove(b.id)}>
                   Снять
                 </button>
