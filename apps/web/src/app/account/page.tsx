@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { maskPhone } from "@gvidon/shared";
 import { currentSession } from "@/server/session";
@@ -17,6 +18,21 @@ export default async function AccountPage() {
         {maskPhone(s.phone)}
       </p>
       <RolePanel roles={s.roles} activeRole={s.activeRole} />
+      <section className="mt-10 rounded-2xl bg-paper p-5">
+        {s.roles.includes("owner") ? (
+          <Link href="/owner" className="btn inline-flex items-center rounded-full bg-navy px-5 font-medium text-paper">
+            Кабинет владельца
+          </Link>
+        ) : (
+          <>
+            <h2 className="mb-2 text-lg font-semibold text-navy">У вас есть баня?</h2>
+            <p className="mb-4 text-sm text-ink/70">Сдавайте её через «Царь Гвидон» — заказы, доставка и выплаты в одном кабинете.</p>
+            <Link href="/become-owner" className="btn inline-flex items-center rounded-full bg-navy px-5 font-medium text-paper">
+              Стать владельцем
+            </Link>
+          </>
+        )}
+      </section>
     </main>
   );
 }

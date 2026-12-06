@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 const NAV = [
   { href: "/admin", label: "Сводка" },
+  { href: "/admin/moderation", label: "Модерация" },
   { href: "/admin/users", label: "Пользователи" },
   { href: "/admin/audit", label: "Журнал действий" },
 ];

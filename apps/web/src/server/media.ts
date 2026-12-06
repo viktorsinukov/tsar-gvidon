@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { prisma, type MediaKind } from "@gvidon/db";
-import { MEDIA_LIMITS, sniffImage } from "@gvidon/shared";
+import { MAX_PHOTOS, MEDIA_LIMITS, sniffImage } from "@gvidon/shared";
 import { putObject } from "./storage";
 
 export type UploadError = "too_large" | "unsupported_type" | "broken_image" | "rate_limited" | "forbidden";
@@ -32,8 +32,10 @@ async function canUpload(userId: string, kind: MediaKind, bathId: string | null)
   if (kind === "avatar" || kind === "document") return bathId === null;
   if (kind === "bath_photo") {
     if (!bathId) return false;
-    const bath = await prisma.bath.findFirst({ where: { id: bathId, ownerId: userId }, select: { id: true } });
-    return bath !== null;
+    const bath = await prisma.bath.findFirst({ where: { id: bathId, ownerId: userId, status: { not: "hidden" } }, select: { id: true } });
+    if (!bath) return false;
+    const count = await prisma.mediaFile.count({ where: { bathId, kind: "bath_photo", status: "ready" } });
+    return count < MAX_PHOTOS;
   }
   return false; // видео и фото актов — на следующих этапах
 }
