@@ -20,6 +20,10 @@ const LABELS: Record<string, string> = {
   "moderation.bath.view": "Просмотр бани модератором",
   "moderation.bath.approve": "Баня опубликована",
   "moderation.bath.reject": "Баня отклонена",
+  "order.create": "Заявка создана",
+  "order.confirm": "Заявка подтверждена",
+  "order.reject": "Заявка отклонена владельцем",
+  "order.cancel": "Заказ отменён клиентом",
 };
 
 export default async function AuditPage() {

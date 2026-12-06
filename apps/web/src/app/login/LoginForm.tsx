@@ -25,7 +25,7 @@ async function post(url: string, body: unknown) {
   return { ok: res.ok, data };
 }
 
-export function LoginForm() {
+export function LoginForm({ next = "/account" }: { next?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
@@ -57,7 +57,7 @@ export function LoginForm() {
     const { ok, data } = await post("/api/auth/verify", { phone, code, consent });
     setBusy(false);
     if (!ok) return setError(ERRORS[data.error ?? ""] ?? "Не удалось войти.");
-    router.replace("/account");
+    router.replace(next);
     router.refresh();
   }
 

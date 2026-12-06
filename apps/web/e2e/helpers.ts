@@ -88,3 +88,25 @@ export async function becomeOwner(page: Page) {
   await expect(page).toHaveURL(/\/owner$/);
   return phone;
 }
+
+/** Вход на уже открытой странице входа (например, после редиректа из брони). */
+export async function loginHere(page: Page, phone10: string) {
+  await page.getByLabel("Телефон").fill(phone10);
+  await page.getByRole("button", { name: "Получить код" }).click();
+  await expect(page.getByLabel("Код из SMS")).toBeVisible();
+  await page.getByLabel("Код из SMS").fill(await lastCode(phone10));
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Войти" }).click();
+}
+
+/** Локальное московское время через N дней: "YYYY-MM-DDTHH:MM". */
+export function mskLocal(daysAhead: number, hour: number): string {
+  const msk = new Date(Date.now() + 3 * 3_600_000);
+  const d = new Date(Date.UTC(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate() + daysAhead, hour));
+  return d.toISOString().slice(0, 16);
+}
+
+/** Выполнить SQL в тестовой базе (только для имитации хода времени в тестах). */
+export function sql(statement: string) {
+  execFileSync("psql", [process.env.DATABASE_URL as string, "-v", "ON_ERROR_STOP=1", "-c", statement], { stdio: "pipe" });
+}

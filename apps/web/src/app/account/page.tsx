@@ -17,6 +17,14 @@ export default async function AccountPage() {
       <p className="mb-8 text-ink/70" data-testid="masked-phone">
         {maskPhone(s.phone)}
       </p>
+      <div className="mb-8 flex flex-wrap gap-3">
+        <Link href="/account/orders" className="btn inline-flex items-center rounded-full border border-navy/30 px-5 text-navy">
+          Мои заказы
+        </Link>
+        <Link href="/" className="btn inline-flex items-center rounded-full border border-navy/30 px-5 text-navy">
+          Найти баню
+        </Link>
+      </div>
       <RolePanel roles={s.roles} activeRole={s.activeRole} />
       <section className="mt-10 rounded-2xl bg-paper p-5">
         {s.roles.includes("owner") ? (
