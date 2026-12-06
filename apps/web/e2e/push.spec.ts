@@ -44,7 +44,8 @@ test.describe("Пуш-уведомления в браузере", () => {
     await owner.goto("/account");
     // Кнопка показывается там, где браузер умеет пуши (в безголовом режиме Playwright их может не быть)
     const supported = await owner.evaluate(() => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window);
-    if (supported) await expect(owner.getByTestId("push-toggle").getByRole("button", { name: "Включить уведомления" })).toBeVisible();
+    // (безголовый Chromium по умолчанию запрещает уведомления — тогда блок объясняет, как разрешить)
+    if (supported) await expect(owner.getByTestId("push-toggle")).toContainText(/Включить уведомления|запрещены в настройках/);
     else await expect(owner.getByTestId("push-toggle")).toHaveCount(0);
     // Манифест и service worker отдаются
     const manifest = (await (await owner.request.get("/manifest.webmanifest")).json()) as { short_name: string; icons: unknown[] };
