@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@gvidon/db";
-import { DEFAULT_SETTINGS, isReferralCode } from "@gvidon/shared";
+import { DEFAULT_SETTINGS } from "@gvidon/shared";
+import { isReferralCode } from "@gvidon/shared/server";
 import { clientIp, hashIp } from "@/server/crypto";
 import { REF_COOKIE, refCookieValue } from "@/server/referral";
 
