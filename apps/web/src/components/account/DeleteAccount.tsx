@@ -9,6 +9,8 @@ const BLOCKER: Record<string, string> = {
   unpaid_balance: "есть невыплаченные деньги — дождитесь выплаты",
 };
 
+const blockedText = (b: string[] | undefined) => `Удалить пока нельзя: ${(b ?? []).map((x) => BLOCKER[x] ?? x).join("; ")}.`;
+
 /** Удаление аккаунта из профиля: подтверждение кодом из SMS на свой номер. */
 export function DeleteAccount() {
   const [stage, setStage] = useState<"idle" | "code">("idle");
@@ -19,9 +21,12 @@ export function DeleteAccount() {
   async function sendCode() {
     setBusy(true);
     setError(null);
-    const r = await api<{ error?: string }>("/api/me/delete/code", "POST");
+    const r = await api<{ error?: string; blockers?: string[]; retryAfterSeconds?: number }>("/api/me/delete/code", "POST");
     setBusy(false);
-    if (!r.ok) return setError(r.data.error === "rate_limited" ? "Слишком часто — попробуйте через минуту." : "Не удалось отправить код.");
+    if (!r.ok) {
+      if (r.data.error === "blocked") return setError(blockedText(r.data.blockers));
+      return setError(r.data.error === "rate_limited" ? `Код недавно отправлялся — повторите через ${r.data.retryAfterSeconds ?? 60} с.` : "Не удалось отправить код.");
+    }
     setStage("code");
   }
 
@@ -31,7 +36,7 @@ export function DeleteAccount() {
     const r = await api<{ error?: string; blockers?: string[] }>("/api/me/delete", "POST", { code });
     setBusy(false);
     if (!r.ok) {
-      if (r.data.error === "blocked") return setError(`Удалить пока нельзя: ${(r.data.blockers ?? []).map((b) => BLOCKER[b] ?? b).join("; ")}.`);
+      if (r.data.error === "blocked") return setError(blockedText(r.data.blockers));
       return setError(r.data.error === "invalid_code" ? "Неверный код." : "Код устарел — запросите новый.");
     }
     window.location.assign("/?deleted=1");

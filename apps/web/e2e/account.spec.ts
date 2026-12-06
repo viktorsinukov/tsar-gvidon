@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { becomeOwner, call, lastCode, login, newConfirmedOrder, publishedBath, randomPhone, sqlValue, uploadActPhotos } from "./helpers";
+import { becomeOwner, call, lastCode, login, newConfirmedOrder, publishedBath, randomPhone, sql, sqlValue, uploadActPhotos } from "./helpers";
 
 test.describe("Удаление аккаунта и защита доказательств", () => {
   test("удаление блокируется активным заказом; фото акта после отправки на подпись не удалить", async ({ browser }) => {
@@ -13,9 +13,6 @@ test.describe("Удаление аккаунта и защита доказат�
     const orderId = await newConfirmedOrder(client, owner, bathId, 12);
 
     await client.getByRole("button", { name: "Удалить аккаунт" }).click();
-    await expect(client.getByLabel("Код из SMS для удаления")).toBeVisible();
-    await client.getByLabel("Код из SMS для удаления").fill(await lastCode(phone));
-    await client.getByRole("button", { name: "Удалить навсегда" }).click();
     await expect(client.getByTestId("form-error")).toContainText("незавершённые заказы");
     expect(sqlValue(`SELECT status FROM users WHERE phone = '+7${phone}'`)).toBe("active");
 
@@ -38,6 +35,9 @@ test.describe("Удаление аккаунта и защита доказат�
     const userId = sqlValue(`SELECT id FROM users WHERE phone = '+7${phone}'`);
     expect(userId).toMatch(/^[0-9a-f-]{36}$/);
 
+    // Код входа был только что — сдвигаем его в прошлое вместо минуты ожидания паузы между SMS
+    sql(`UPDATE otp_challenges SET created_at = created_at - interval '2 minutes' WHERE phone = '+7${phone}'`);
+
     // Неверный код — аккаунт на месте
     await page.goto("/account");
     await page.getByRole("button", { name: "Удалить аккаунт" }).click();
@@ -57,6 +57,7 @@ test.describe("Удаление аккаунта и защита доказат�
     expect((await call(page, "GET", "/api/me")).status).toBe(401);
 
     // Тот же номер — новый пустой аккаунт
+    sql(`UPDATE otp_challenges SET created_at = created_at - interval '2 minutes' WHERE phone = '+7${phone}'`);
     await login(page, phone);
     await expect(page).toHaveURL(/\/account$/);
     const newId = sqlValue(`SELECT id FROM users WHERE phone = '+7${phone}'`);
