@@ -1,0 +1,48 @@
+/**
+ * Жизненный цикл заказа (ТЗ 3). Переходы проверяются на сервере:
+ * никакая кнопка не может перевести заказ в недопустимый статус.
+ */
+
+export const ORDER_STATUSES = [
+  "awaiting_confirmation",
+  "confirmed",
+  "in_transit",
+  "at_client",
+  "pickup",
+  "returned",
+  "completed",
+  "cancelled",
+  "breached",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  awaiting_confirmation: ["confirmed", "cancelled", "breached"],
+  confirmed: ["in_transit", "at_client", "cancelled", "breached"],
+  in_transit: ["at_client", "breached"],
+  at_client: ["pickup", "returned"],
+  pickup: ["returned"],
+  returned: ["completed"],
+  completed: [],
+  cancelled: [],
+  breached: ["confirmed", "cancelled"],
+};
+
+export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
+  return TRANSITIONS[from].includes(to);
+}
+
+export class TransitionError extends Error {
+  override name = "TransitionError";
+}
+
+export function assertTransition(from: OrderStatus, to: OrderStatus): void {
+  if (!canTransition(from, to)) throw new TransitionError(`order cannot move from ${from} to ${to}`);
+}
+
+export function nextStatuses(from: OrderStatus): readonly OrderStatus[] {
+  return TRANSITIONS[from];
+}
+
+export const FINAL_STATUSES: readonly OrderStatus[] = ["completed", "cancelled"];

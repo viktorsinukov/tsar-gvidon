@@ -1,0 +1,28 @@
+{
+  "name": "@gvidon/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "postinstall": "prisma generate",
+    "validate": "prisma validate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "init-sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node -e \"process.exit(0)\"",
+    "lint": "prisma validate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "prisma": "^6.16.0",
+    "typescript": "^5.9.0"
+  }
+}

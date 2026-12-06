@@ -1,0 +1,30 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 3100;
+export const SMS_FILE = "/tmp/gvidon-e2e-sms.log";
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    // На телефоне проверяем вёрстку основного сценария; лимиты кодов с одного IP не позволяют гонять всё дважды.
+    { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /новый пользователь|работает под CSP/ },
+  ],
+  webServer: {
+    command: `pnpm exec next start -p ${PORT}`,
+    url: `http://localhost:${PORT}/api/health`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+    env: {
+      E2E: "1",
+      SMS_PROVIDER: "file",
+      SMS_FILE_PATH: SMS_FILE,
+      APP_ORIGIN: `http://localhost:${PORT}`,
+    },
+  },
+});
