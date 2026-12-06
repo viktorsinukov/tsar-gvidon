@@ -42,7 +42,10 @@ test.describe("Пуш-уведомления в браузере", () => {
 
     // Кнопка в профиле есть
     await owner.goto("/account");
-    await expect(owner.getByTestId("push-toggle").getByRole("button", { name: "Включить уведомления" })).toBeVisible();
+    // Кнопка показывается там, где браузер умеет пуши (в безголовом режиме Playwright их может не быть)
+    const supported = await owner.evaluate(() => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window);
+    if (supported) await expect(owner.getByTestId("push-toggle").getByRole("button", { name: "Включить уведомления" })).toBeVisible();
+    else await expect(owner.getByTestId("push-toggle")).toHaveCount(0);
     // Манифест и service worker отдаются
     const manifest = (await (await owner.request.get("/manifest.webmanifest")).json()) as { short_name: string; icons: unknown[] };
     expect(manifest.short_name).toBe("Царь Гвидон");
