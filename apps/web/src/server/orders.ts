@@ -174,7 +174,7 @@ export async function sweepExpired(): Promise<number> {
 }
 
 /** Заказ отменён или сорван — рейсы снимаются, предложения водителей отклоняются. */
-export async function cancelTrips(orderId: string) {
+export async function cancelTrips(orderId: string, sms = "Рейс отменён: клиент отменил заказ. Он пропал из «Моих рейсов».") {
   const trips = await prisma.trip.findMany({ where: { orderId, status: { in: ["searching", "assigned"] } }, select: { id: true, driverId: true, leg: true } });
   if (trips.length === 0) return;
   await prisma.$transaction([
@@ -182,7 +182,7 @@ export async function cancelTrips(orderId: string) {
     prisma.tripOffer.updateMany({ where: { tripId: { in: trips.map((t) => t.id) }, status: "pending" }, data: { status: "rejected" } }),
   ]);
   const drivers = await prisma.user.findMany({ where: { id: { in: trips.map((t) => t.driverId).filter((x): x is string => !!x) } }, select: { phone: true } });
-  for (const d of drivers) await smsSender().send(d.phone, "Рейс отменён: клиент отменил заказ. Он пропал из «Моих рейсов».").catch(() => undefined);
+  for (const d of drivers) await smsSender().send(d.phone, sms).catch(() => undefined);
 }
 
 export async function systemMessage(orderId: string, text: string) {
@@ -257,7 +257,7 @@ export type OrderView = ReturnType<typeof orderView>;
 
 export type ActionError = "not_found" | "wrong_status" | "too_late";
 
-async function move(orderId: string, from: OrderStatus[], to: OrderStatus, actorId: string, data: Prisma.OrderUpdateManyMutationInput = {}, eventData: Record<string, unknown> = {}) {
+export async function move(orderId: string, from: OrderStatus[], to: OrderStatus, actorId: string, data: Prisma.OrderUpdateManyMutationInput = {}, eventData: Record<string, unknown> = {}) {
   for (const f of from) assertTransition(f, to);
   const moved = await prisma.order.updateMany({ where: { id: orderId, status: { in: from } }, data: { status: to, version: { increment: 1 }, ...data } });
   if (moved.count === 0) return false;

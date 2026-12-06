@@ -9,6 +9,8 @@ import { orderFor, STATUS_TEXT } from "@/server/orders";
 import { basePoint } from "@/server/owner";
 import { dt } from "@/lib/format";
 import { ActsPanel } from "@/components/orders/ActsPanel";
+import { DriverWithdraw } from "@/components/orders/BreachActions";
+import { DRIVER_FREE_WITHDRAW_HOURS } from "@gvidon/shared";
 
 export const metadata: Metadata = { title: "Рейс" };
 
@@ -71,6 +73,17 @@ export default async function DriverTrip({ params }: { params: Promise<{ orderId
           </a>
         )}
       </section>
+      {order.trips
+        .filter((t) => t.driverId === d.session.userId && t.status === "assigned" && !acts.some((a) => a.stage === (t.leg === "delivery" ? "handover" : "pickup")) && (t.leg === "pickup" || order.status === "confirmed"))
+        .map((t) => {
+          const at = t.leg === "delivery" ? order.deliveryAt : order.pickupAt;
+          return (
+            <div key={t.id} className="flex flex-col gap-1">
+              <p className="text-sm text-ink/70">{t.leg === "delivery" ? "Доставка" : "Забор"}</p>
+              <DriverWithdraw tripId={t.id} paid={at.getTime() - Date.now() < DRIVER_FREE_WITHDRAW_HOURS * 3_600_000} />
+            </div>
+          );
+        })}
       {active || order.status === "completed" ? <ActsPanel orderId={order.id} as="driver" status={order.status} rights={actRights(order, d.session.userId)} kit={kit} acts={acts} /> : null}
     </div>
   );
