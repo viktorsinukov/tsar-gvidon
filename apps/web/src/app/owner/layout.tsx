@@ -14,6 +14,7 @@ const NAV = [
   { href: "/owner/reviews", label: "Отзывы" },
   { href: "/owner/payouts", label: "Выплаты" },
   { href: "/owner/services", label: "Услуги" },
+  { href: "/owner/demand", label: "Спрос" },
   { href: "/owner/referral", label: "Пригласить" },
 ];
 

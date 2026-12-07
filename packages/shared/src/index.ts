@@ -14,6 +14,7 @@ export * from "./net/ipAllowlist";
 export * from "./net/rateLimit";
 export * from "./leads/csv";
 export * from "./analytics/funnel";
+export * from "./analytics/demand";
 export * from "./net/ssrf";
 export * from "./calendar/ical";
 export * from "./telegram/bot";
