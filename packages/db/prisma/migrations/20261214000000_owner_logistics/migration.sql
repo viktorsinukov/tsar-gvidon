@@ -28,3 +28,21 @@ CREATE TABLE "order_packing" (
     CONSTRAINT "order_packing_pkey" PRIMARY KEY ("order_id")
 );
 ALTER TABLE "order_packing" ADD CONSTRAINT "order_packing_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Реквизиты для выплат водителя (у владельца поле уже есть), шифруются на сервере
+ALTER TABLE "driver_profiles" ADD COLUMN "payout_details_enc" BYTEA;
+
+-- Подарок за отзыв: выдаётся при отзыве, тратится в следующем заказе у того же владельца
+CREATE TABLE "review_gifts" (
+    "id" UUID NOT NULL,
+    "owner_id" UUID NOT NULL,
+    "client_id" UUID NOT NULL,
+    "review_id" UUID NOT NULL,
+    "kind" TEXT NOT NULL,
+    "used_order_id" UUID,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "review_gifts_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "review_gifts_kind_check" CHECK ("kind" IN ('discount10', 'brooms'))
+);
+CREATE UNIQUE INDEX "review_gifts_review_id_key" ON "review_gifts"("review_id");
+CREATE INDEX "review_gifts_client_id_owner_id_idx" ON "review_gifts"("client_id", "owner_id");

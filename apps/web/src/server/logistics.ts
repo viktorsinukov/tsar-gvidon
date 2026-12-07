@@ -68,7 +68,7 @@ export async function packingList(orderId: string, ownerId: string): Promise<Pac
   const kit = sanitizeKit(o.bath.kit);
   const kitTitle = TUB_TYPES.has(o.bath.type) ? "КОМПЛЕКТ ЧАНА" : "КОМПЛЕКТ БАНИ";
   if (kit.length) groups.push({ key: "k", title: kitTitle, note: "", hot: false, items: kit.map((k, i) => ({ key: `k${i}`, name: k.label, note: k.note, qty: k.qty || "1 шт" })) });
-  const extras = o.lines.filter((l) => l.kind === "extra");
+  const extras = o.lines.filter((l) => l.kind === "extra" && !l.title.startsWith("Подарок за отзыв"));
   if (extras.length)
     groups.push({
       key: "d",

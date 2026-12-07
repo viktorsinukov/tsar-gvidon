@@ -91,6 +91,21 @@ test.describe("Заявки, лист сборки и доставки (прот
     await expect(owner.getByTestId("trips-day")).toContainText("везёт ваш водитель Сергей Иванов");
     await owner.getByRole("link", { name: "Завтра" }).click();
     await expect(owner).toHaveURL(/d=tomorrow/);
+
+    // Выплаты: реквизиты (шифруются, показываем маску) и акт сверки
+    await owner.goto("/owner/payouts");
+    await expect(owner.getByTestId("payout-summary")).toContainText("БЛИЖАЙШАЯ ВЫПЛАТА");
+    await owner.getByRole("button", { name: "Добавить реквизиты" }).click();
+    await owner.getByLabel("ПОЛУЧАТЕЛЬ").fill("ООО «Бани Истры»");
+    await owner.getByLabel("РАСЧЁТНЫЙ СЧЁТ").fill("40702810900000004417");
+    await owner.getByLabel("БИК").fill("044525225");
+    await owner.getByLabel("БАНК").fill("Сбербанк");
+    await owner.getByRole("button", { name: "Сохранить реквизиты" }).click();
+    await expect(owner.getByTestId("payout-details")).toContainText("р/с ••••4417, Сбербанк");
+    await expect(owner.getByTestId("payout-details")).not.toContainText("40702810900000004417");
+    const act = await owner.request.get("/api/payouts/act");
+    expect(act.status()).toBe(200);
+    expect(act.headers()["content-type"]).toContain("text/csv");
     await ctx.close();
     await ownerCtx.close();
   });

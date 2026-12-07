@@ -16,7 +16,7 @@ export default async function AccountReferral() {
         ← Профиль
       </Link>
       <h1 className="font-display mb-6 mt-2 text-3xl text-navy">Пригласи друга</h1>
-      <ReferralScreen userId={s.userId} partner={s.roles.some((r) => r !== "client")} />
+      <ReferralScreen userId={s.userId} role="client" />
     </main>
   );
 }

@@ -721,6 +721,7 @@ model DriverProfile {
   moderationNote  String?            @map("moderation_note")
   onLine          Boolean            @default(false) @map("on_line")
   noShowCount     Int                @default(0) @map("no_show_count")
+  payoutDetailsEnc Bytes?            @map("payout_details_enc")
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1103,4 +1104,18 @@ model OrderPacking {
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("order_packing")
+}
+
+/// Подарок за отзыв (прототип 5.6): скидка 10 % на аренду или веники в следующем заказе у того же владельца.
+model ReviewGift {
+  id          String    @id @default(uuid()) @db.Uuid
+  ownerId     String    @map("owner_id") @db.Uuid
+  clientId    String    @map("client_id") @db.Uuid
+  reviewId    String    @unique @map("review_id") @db.Uuid
+  kind        String    // discount10 | brooms
+  usedOrderId String?   @map("used_order_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([clientId, ownerId])
+  @@map("review_gifts")
 }

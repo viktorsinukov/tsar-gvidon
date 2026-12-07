@@ -60,7 +60,7 @@ export async function POST(req: Request) {
   let bonus = 0;
   let cert = 0;
   if (d.useBonus || d.method === "certificate") {
-    const cart = await priceCart(input);
+    const cart = await priceCart(input, session.userId);
     if ("error" in cart) return NextResponse.json({ error: cart.error }, { status: STATUS[cart.error] ?? 422, headers: noStore });
     const total = [cart.main, ...cart.also].reduce((s, p) => s + p.quote.orderTotal, 0);
     if (d.useBonus) bonus = Math.min(await bonusBalance(session.userId), total);

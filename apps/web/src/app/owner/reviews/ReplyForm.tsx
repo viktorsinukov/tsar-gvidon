@@ -2,15 +2,23 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api, Button, Input } from "@/components/ui";
+import { api } from "@/components/ui";
 
+/** «Ответить» под отзывом: ответ виден всем в карточке бани, изменить его нельзя. */
 export function ReplyForm({ reviewId }: { reviewId: string }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} style={{ alignSelf: "flex-start", border: 0, padding: 0, background: "transparent", textDecoration: "underline", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
+        Ответить
+      </button>
+    );
   return (
     <form
-      className="flex flex-wrap gap-2"
+      style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -19,10 +27,10 @@ export function ReplyForm({ reviewId }: { reviewId: string }) {
         if (r.ok) router.refresh();
       }}
     >
-      <Input aria-label="Ответ на отзыв" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1" placeholder="Спасибо за отзыв!" />
-      <Button type="submit" disabled={busy || text.trim().length < 2}>
-        Ответить
-      </Button>
+      <textarea aria-label="Ответ на отзыв" value={text} maxLength={1000} rows={2} onChange={(e) => setText(e.target.value)} placeholder="Спасибо за отзыв!" style={{ flex: "1 1 300px", padding: "10px 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", font: "500 14px var(--font-manrope)", color: "#15263b", resize: "vertical" }} />
+      <button type="submit" className="pbtn dark" disabled={busy || text.trim().length < 2}>
+        Отправить ответ
+      </button>
     </form>
   );
 }

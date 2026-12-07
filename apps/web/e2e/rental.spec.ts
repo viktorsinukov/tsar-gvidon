@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { call, lastCode, login, newConfirmedOrder, photoFiles, publishedBath, randomPhone, sql, staffIp, staffWith2FA, toPickupSent } from "./helpers";
+import { call, lastCode, login, mskLocal, newConfirmedOrder, photoFiles, publishedBath, randomPhone, sql, sqlValue, staffIp, staffWith2FA, toPickupSent } from "./helpers";
 
 test.describe("Этап 4: аренда с фото-актами и отзыв", () => {
   test("выезд → акт выдачи с подписью кодом → сдача → акт забора → завершение → отзыв и ответ → модерация отзыва", async ({ browser }) => {
@@ -70,6 +70,17 @@ test.describe("Этап 4: аренда с фото-актами и отзыв",
     const relock = await call(owner, "POST", `/api/orders/${orderId}/acts`, { stage: "pickup", checks: {}, notes: "подмена", decision: "agree" });
     expect(relock.status).toBe(403);
 
+    // Подарок за отзыв: владелец включает (по умолчанию скидка 10 %), меняет на веники и обратно
+    await owner.goto(`/owner/reviews?bath=${bathId}`);
+    await owner.getByRole("switch", { name: "Подарок за отзыв" }).click();
+    await expect(owner.getByTestId("gift-kind")).toContainText("Скидка 10 %");
+    await owner.getByRole("button", { name: "изменить" }).click();
+    await owner.getByRole("radio", { name: "Веники в подарок к следующему заказу" }).click();
+    await expect(owner.getByTestId("gift-kind")).toContainText("Веники в подарок");
+    await owner.getByRole("button", { name: "изменить" }).click();
+    await owner.getByRole("radio", { name: "Скидка 10 % на следующий заказ" }).click();
+    await expect(owner.getByTestId("gift-kind")).toContainText("Скидка 10 %");
+
     // Отзыв: контакты скрываются
     const form = client.getByTestId("review-form");
     await form.getByRole("radio", { name: "4 из 5" }).click();
@@ -87,11 +98,17 @@ test.describe("Этап 4: аренда с фото-актами и отзыв",
 
     // Ответ владельца
     await owner.goto("/owner/reviews");
-    await owner.getByLabel("Ответ на отзыв").fill("Спасибо, ждём снова!");
     await owner.getByRole("button", { name: "Ответить" }).click();
-    await expect(owner.getByTestId("owner-reviews")).toContainText("Ваш ответ: Спасибо, ждём снова!");
+    await owner.getByLabel("Ответ на отзыв").fill("Спасибо, ждём снова!");
+    await owner.getByRole("button", { name: "Отправить ответ" }).click();
+    await expect(owner.getByTestId("owner-reviews")).toContainText("ВАШ ОТВЕТСпасибо, ждём снова!");
     await client.reload();
     await expect(client.getByTestId("reviews")).toContainText("Владелец: Спасибо, ждём снова!");
+
+    // Подарок за отзыв — в следующем заказе у этого владельца: −10 % аренды
+    expect(sqlValue(`SELECT kind FROM review_gifts WHERE review_id = (SELECT id FROM reviews WHERE order_id = '${orderId}')`)).toBe("discount10");
+    await client.goto(`/checkout?bath=${bathId}&addr=Истра&lat=55.9196&lng=36.8642&from=${mskLocal(20, 12)}&to=${mskLocal(21, 12)}`);
+    await expect(client.getByTestId("checkout-gift")).toContainText("Подарок за отзыв: −10 % аренды");
 
     // Модератор скрывает отзыв
     const modCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });

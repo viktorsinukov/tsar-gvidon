@@ -48,7 +48,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const step = wanted >= 3 && !session ? 2 : wanted === 2 && session ? 3 : Math.min(3, Math.max(1, wanted));
 
   const input = { bathId: cart.bathId, deliveryAt, pickupAt, selfPickup: q.self, address, extras: cart.extras, brand: cart.brand, comment: cart.comment, also: cart.also, bather: cart.bather };
-  const priced = await priceCart(input);
+  const priced = await priceCart(input, session?.userId);
   const base = await priceOrder({ ...input, extras: [], brand: [] });
   if ("error" in base) notFound();
   await track("checkout_view");
@@ -84,7 +84,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     );
   }
 
-  const { main, also } = priced;
+  const { main, also, gift } = priced;
   const all = [main, ...also];
   const total = all.reduce((s, p) => s + p.quote.orderTotal, 0);
   const deposit = all.reduce((s, p) => s + p.quote.deposit, 0);
@@ -109,6 +109,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     })),
     ...main.chosen.map((e) => ({ kind: "ДОП", name: `${e.title} × ${e.qty}`, note: e.note ?? "", price: rub(e.price * e.qty), remove: self({ extras: cart.extras.filter((x) => x.id !== e.id) }) })),
     ...main.brand.map((b) => ({ kind: "★ ФИРМЕННОЕ", name: `${b.title.replace(/^★ /, "")} × ${b.qty}`, note: "фирменный инвентарь «Царь Гвидон»", price: rub(b.price * b.qty), remove: self({ brand: cart.brand.filter((x) => x.code !== b.code) }) })),
+    ...(gift ? [{ kind: "🎁 ПОДАРОК", name: gift.title, note: "за ваш отзыв у этого владельца", price: gift.amount ? `−${rub(gift.amount)}` : "0 ₽", remove: "" }] : []),
     ...(cart.bather
       ? [{ kind: "БАНЩИК", name: "Заявка на банщика", note: `${cart.bather.hours} ч · ${cart.bather.adults} ${plural(cart.bather.adults, "взрослый", "взрослых", "взрослых")}${cart.bather.kids ? ` · ${cart.bather.kids} дет.` : ""} · цену пришлёт мастер, утвердите в кабинете`, price: "после согласования", remove: self({ bather: null }) }]
       : []),
@@ -224,9 +225,13 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                             {l.note && <span style={{ fontSize: "12px", color: "#5a4a3c" }}>{l.note}</span>}
                           </span>
                           <strong style={{ fontSize: "15px", whiteSpace: "nowrap" }}>{l.price}</strong>
-                          <a href={l.remove} aria-label={`Убрать: ${l.name}`} style={{ width: "32px", height: "32px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", background: "#ffffff", textDecoration: "none", fontWeight: 800 }}>
-                            ×
-                          </a>
+                          {l.remove ? (
+                            <a href={l.remove} aria-label={`Убрать: ${l.name}`} style={{ width: "32px", height: "32px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", background: "#ffffff", textDecoration: "none", fontWeight: 800 }}>
+                              ×
+                            </a>
+                          ) : (
+                            <span style={{ width: "32px" }} />
+                          )}
                         </div>
                       ))}
                     </div>
@@ -370,6 +375,12 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                   </div>
                 ))}
               </>
+            )}
+            {gift && (
+              <div className="row" style={{ color: "#3e6a4a", fontWeight: 700 }} data-testid="checkout-gift">
+                <span>🎁 {gift.title}</span>
+                <span>{gift.amount ? `−${rub(gift.amount)}` : "0 ₽"}</span>
+              </div>
             )}
             {cart.bather && (
               <>

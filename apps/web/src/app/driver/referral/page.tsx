@@ -15,7 +15,7 @@ export default async function DriverReferral() {
       <Link href="/driver/referral/print" className="btn mb-6 inline-flex items-center rounded-full border border-navy/30 px-5 text-navy" data-testid="qr-print-link">
         Табличка, визитки, наклейка и сторис с QR
       </Link>
-      <ReferralScreen userId={d.session.userId} partner />
+      <ReferralScreen userId={d.session.userId} role="driver" />
     </>
   );
 }

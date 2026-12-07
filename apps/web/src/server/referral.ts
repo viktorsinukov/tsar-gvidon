@@ -83,12 +83,14 @@ export async function referralStats(userId: string) {
       where: { referredById: userId },
       orderBy: { createdAt: "desc" },
       take: 200,
-      select: { id: true, phone: true, createdAt: true, ordersAsClient: { where: { status: "completed" }, select: { id: true }, take: 1 } },
+      select: { id: true, phone: true, name: true, createdAt: true, ordersAsClient: { where: { status: { not: "breached" } }, orderBy: { createdAt: "asc" }, select: { id: true, status: true, deliveryAt: true, orderTotal: true }, take: 3 } },
     }),
     prisma.bonusTx.aggregate({ where: { userId, kind: "referral_inviter" }, _sum: { amount: true } }),
     prisma.ledgerEntry.aggregate({ where: { recipientId: userId, kind: "referral" }, _sum: { amount: true } }),
   ]);
-  const ordered = invited.filter((u) => u.ordersAsClient.length > 0).length;
+  const done = (u: (typeof invited)[number]) => u.ordersAsClient.find((o) => o.status === "completed");
+  const ordered = invited.filter((u) => done(u)).length;
+  const inProgress = invited.filter((u) => !done(u) && u.ordersAsClient.some((o) => o.status !== "cancelled")).length;
   const earned = (bonusEarned._sum.amount ?? 0) + Number(ledgerEarned._sum.amount ?? 0n);
   return {
     visits,
@@ -96,7 +98,21 @@ export async function referralStats(userId: string) {
     ordered,
     earned,
     pending: (invited.length - ordered) * DEFAULT_SETTINGS.referral.inviterReward,
-    invited: invited.map((u) => ({ phone: u.phone, at: u.createdAt.toISOString(), ordered: u.ordersAsClient.length > 0 })),
+    inProgress,
+    invited: invited.map((u) => {
+      const d = done(u);
+      const open = u.ordersAsClient.find((o) => o.status !== "cancelled" && o.status !== "completed");
+      const cancelled = !d && !open && u.ordersAsClient.some((o) => o.status === "cancelled");
+      return {
+        phone: u.phone,
+        name: u.name,
+        at: u.createdAt.toISOString(),
+        ordered: Boolean(d),
+        state: d ? ("done" as const) : open ? ("open" as const) : cancelled ? ("cancelled" as const) : ("none" as const),
+        orderAt: (d ?? open)?.deliveryAt.toISOString() ?? null,
+        orderTotal: d?.orderTotal ?? null,
+      };
+    }),
   };
 }
 

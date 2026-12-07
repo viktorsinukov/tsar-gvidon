@@ -17,6 +17,7 @@ import {
 } from "@gvidon/shared";
 import { checkLeadTime, inDeliveryZone, publicBath, straightKmFor } from "./catalog";
 import { publicBrand } from "./brand";
+import { giftFor } from "./reviews";
 import { settleBreach, settleCancellation } from "./ledger";
 import { refundOrder } from "./payments";
 import { wants } from "./notifyPrefs";
@@ -135,10 +136,20 @@ function linesFor(priced: PricedOk, bather: BatherWish | null): Prisma.OrderLine
 const TUB_TYPES = new Set(["hot_tub", "plunge_pool"]);
 
 /** Корзина целиком: основная баня и «ещё у этого владельца» — проверка и расчёт на сервере. */
-export async function priceCart(input: CartInput): Promise<{ main: PricedOk; also: PricedOk[] } | { error: CreateError }> {
+export async function priceCart(input: CartInput, clientId?: string): Promise<{ main: PricedOk; also: PricedOk[]; gift: { id: string; kind: string; title: string; amount: number } | null } | { error: CreateError }> {
   const main = await priceOrder(input);
   if ("error" in main) return { error: main.error as CreateError };
   if (!main.quote.ok) return { error: main.quote.reason };
+  // Подарок за отзыв у этого владельца: −10 % аренды или веники в подарок (прототип 5.6)
+  let gift: { id: string; kind: string; title: string; amount: number } | null = null;
+  if (clientId) {
+    const g = await giftFor(clientId, main.bath.ownerId);
+    if (g?.kind === "discount10") {
+      const off = Math.round(main.quote.rental.total / 10);
+      gift = { id: g.id, kind: g.kind, title: "Подарок за отзыв: −10 % аренды", amount: off };
+      main.quote = { ...main.quote, rental: { ...main.quote.rental, total: main.quote.rental.total - off }, orderTotal: main.quote.orderTotal - off };
+    } else if (g?.kind === "brooms") gift = { id: g.id, kind: g.kind, title: "Веники — подарок за отзыв", amount: 0 };
+  }
   const also: PricedOk[] = [];
   for (const id of [...new Set(input.also)].filter((x) => x !== input.bathId).slice(0, 5)) {
     const p = await priceOrder({ ...input, bathId: id, extras: [], brand: [] });
@@ -154,7 +165,7 @@ export async function priceCart(input: CartInput): Promise<{ main: PricedOk; als
     }
     also.push(p as PricedOk);
   }
-  return { main: main as PricedOk, also };
+  return { main: main as PricedOk, also, gift };
 }
 
 export async function createOrder(clientId: string, input: OrderInput): Promise<{ id: string } | { error: CreateError }> {
@@ -173,7 +184,7 @@ export async function placeCart(
 ): Promise<{ ids: string[]; groupId: string; paymentId: string | null } | { error: CreateError }> {
   if (!checkLeadTime(input.deliveryAt)) return { error: "lead_time" };
   if (!input.selfPickup && !input.address) return { error: "need_address" };
-  const cart = await priceCart(input);
+  const cart = await priceCart(input, clientId);
   if ("error" in cart) return cart;
   const all = [cart.main, ...cart.also];
   if (all.some((p) => p.bath.ownerId === clientId)) return { error: "own_bath" };
@@ -229,7 +240,7 @@ export async function placeCart(
             deposit: p.quote.deposit,
             confirmBy: new Date(now.getTime() + CONFIRM_MS),
             comment: input.comment || null,
-            lines: { create: linesFor(p, i === 0 ? input.bather : null) },
+            lines: { create: [...linesFor(p, i === 0 ? input.bather : null), ...(i === 0 && cart.gift ? [{ kind: "extra" as const, title: cart.gift.title, quantity: 1, unitPrice: 0, total: 0, meta: { gift: cart.gift.kind, off: cart.gift.amount } }] : [])] },
             events: { create: { actorId: clientId, type: "created", toStatus: "awaiting_confirmation" } },
           },
         });
@@ -245,6 +256,10 @@ export async function placeCart(
           },
         });
         ids.push(o.id);
+        if (i === 0 && cart.gift) {
+          const used = await tx.reviewGift.updateMany({ where: { id: cart.gift.id, usedOrderId: null }, data: { usedOrderId: o.id } });
+          if (used.count === 0) throw new Error("bad_payment");
+        }
       }
       return { ids, paymentId };
     });
