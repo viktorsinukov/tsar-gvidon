@@ -1,12 +1,6 @@
-import { SiteMenu } from "./SiteMenu";
+import { SiteHeader } from "./brand/SiteHeader";
 
-/** Шапка публичных страниц. */
+/** Шапка публичных страниц — та же, что на главной, на тёмно-синей подложке. */
 export function PublicHeader() {
-  return (
-    <header className="bg-navy text-paper">
-      <div className="mx-auto max-w-6xl px-6 py-3">
-        <SiteMenu />
-      </div>
-    </header>
-  );
+  return <SiteHeader />;
 }

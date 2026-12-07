@@ -165,7 +165,7 @@ test.describe("Этап 4: юридические страницы, SEO, cookies
     // Без номера счётчика и без согласия Метрика не загружается
     expect(await page.locator('script[src*="mc.yandex"]').count()).toBe(0);
 
-    await page.getByRole("link", { name: "Политика обработки персональных данных" }).click();
+    await page.getByRole("link", { name: "Политика персональных данных" }).click();
     await expect(page.getByRole("heading", { name: "Политика обработки персональных данных" })).toBeVisible();
     await expect(page.getByTestId("legal-draft")).toBeVisible();
     for (const slug of ["terms", "offer-client", "offer-owner", "cookies"]) {

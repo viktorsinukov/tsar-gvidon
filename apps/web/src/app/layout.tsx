@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { CookieConsent } from "@/components/CookieConsent";
 import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
+import "@/styles/proto.css";
 
 const manrope = Manrope({ subsets: ["latin", "cyrillic"], variable: "--font-manrope", display: "swap" });
 // Заголовочный шрифт в духе древнерусского полуустава (как в прототипе главной).
