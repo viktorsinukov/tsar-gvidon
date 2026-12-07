@@ -8,6 +8,7 @@ import { audit } from "@/server/staff";
 
 const Body = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
 
+/** Клиент подписывает акт кодом из SMS (5 попыток, код живёт 30 минут). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const s = await currentSession();
   if (!s) return unauthorized();

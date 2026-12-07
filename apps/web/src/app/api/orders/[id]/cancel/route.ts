@@ -9,6 +9,7 @@ import { audit } from "@/server/staff";
 
 const Body = z.object({ reason: z.string().trim().max(500).default("") }).strict();
 
+/** Отмена клиентом по шкале: больше 12 ч — бесплатно, 12–3 ч — 15 %, меньше 3 ч — 30 %. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await currentSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });

@@ -9,6 +9,7 @@ import { audit } from "@/server/staff";
 
 const Body = z.object({ reason: z.string().trim().min(3).max(500) }).strict();
 
+/** Владелец отклоняет заявку с причиной. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const owner = await requireOwner();
   if (!owner) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });

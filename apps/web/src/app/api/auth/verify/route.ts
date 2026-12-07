@@ -22,6 +22,7 @@ const STATUS: Record<string, number> = {
   consent_required: 428,
 };
 
+/** Проверить код и войти (новому пользователю нужно согласие на обработку данных). */
 export async function POST(req: Request) {
   const parsed = await parseJson(req, Body);
   if ("response" in parsed) return parsed.response;

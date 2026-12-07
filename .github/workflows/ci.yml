@@ -50,13 +50,18 @@ jobs:
               --from-empty --to-schema-datamodel prisma/schema.prisma --script \
               > packages/db/prisma/migrations/20261205000000_init/migration.sql
           fi
+      - name: Документация API и карта кнопок из кода
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @gvidon/web openapi
+          pnpm --filter @gvidon/web button-map
       - name: Закоммитить изменения
         run: |
-          git add pnpm-lock.yaml packages/db/prisma/migrations
+          git add pnpm-lock.yaml packages/db/prisma/migrations docs/api docs/qa
           if git diff --cached --quiet; then echo "Нечего коммитить"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: синхронизация lockfile и стартовой миграции [bot]"
+          git commit -m "chore: синхронизация lockfile, миграции и документации [bot]"
           git push
 
   checks:
@@ -79,6 +84,8 @@ jobs:
         run: pnpm lint
       - name: Карта кнопок — у каждой кнопки есть сквозной тест
         run: pnpm --filter @gvidon/web button-map --check
+      - name: Документация API собирается из кода
+        run: pnpm --filter @gvidon/web openapi
       - name: Юнит-тесты правил расчёта
         run: pnpm test
       - name: Сборка сайта

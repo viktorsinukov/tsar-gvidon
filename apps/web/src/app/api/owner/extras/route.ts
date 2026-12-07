@@ -4,6 +4,7 @@ import { prisma } from "@gvidon/db";
 import { noStore, parseJson } from "@/server/http";
 import { requireOwner } from "@/server/owner";
 
+/** Список своих допов. */
 export async function GET() {
   const owner = await requireOwner();
   if (!owner) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
@@ -25,6 +26,7 @@ const Body = z
 
 const MAX_EXTRAS = 100;
 
+/** Добавить доп (веники, чан, полотенца и т. п.). */
 export async function POST(req: Request) {
   const owner = await requireOwner();
   if (!owner) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });

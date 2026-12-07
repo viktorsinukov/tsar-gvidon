@@ -6,6 +6,7 @@ import { noStore, parseJson } from "@/server/http";
 
 const Body = z.object({ phone: z.string().min(5).max(32) }).strict();
 
+/** Отправить SMS-код для входа. Ответ не раскрывает, зарегистрирован ли номер; пауза 60 с, лимиты на номер и IP. */
 export async function POST(req: Request) {
   const parsed = await parseJson(req, Body);
   if ("response" in parsed) return parsed.response;

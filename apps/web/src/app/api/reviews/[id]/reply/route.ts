@@ -6,6 +6,7 @@ import { replyReview } from "@/server/reviews";
 
 const Body = z.object({ text: z.string().trim().min(2).max(1000) }).strict();
 
+/** Ответ владельца на отзыв — один раз. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const owner = await requireOwner();
   if (!owner) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });

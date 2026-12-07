@@ -7,6 +7,7 @@ import { currentSession } from "@/server/session";
 const Body = z.object({ rating: z.number().int().min(1).max(5), text: z.string().trim().max(2000).default("") }).strict();
 const STATUS = { not_found: 404, not_completed: 409, exists: 409 } as const;
 
+/** Отзыв клиента о завершённом заказе (один на заказ). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const s = await currentSession();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });

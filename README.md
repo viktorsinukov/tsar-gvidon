@@ -37,3 +37,9 @@ pnpm --filter @gvidon/web e2e     # сквозные тесты в браузе�
 ```
 
 Все проверки запускаются в GitHub Actions на каждый push. В main — только через pull request с зелёными проверками.
+
+## Документация
+
+- [API (OpenAPI 3.1)](docs/api/README.md) — создаётся из кода: `pnpm --filter @gvidon/web openapi`
+- [Карта кнопок](docs/qa/button-map.md) — каждая кнопка и тест, который её нажимает
+- [Безопасность](SECURITY.md), [развёртывание](docs/deploy.md)
