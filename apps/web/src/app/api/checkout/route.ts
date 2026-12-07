@@ -29,7 +29,7 @@ const Body = z
   })
   .strict();
 
-const STATUS: Partial<Record<CreateError | "bad_payment", number>> = { bath_not_found: 404, dates_taken: 409, too_many_pending: 429, own_bath: 403 };
+const STATUS: Partial<Record<CreateError, number>> = { bath_not_found: 404, dates_taken: 409, too_many_pending: 429, own_bath: 403 };
 
 /**
  * Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер.

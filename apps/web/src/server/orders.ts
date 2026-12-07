@@ -54,6 +54,7 @@ export type CreateError =
   | "dates_taken"
   | "too_many_pending"
   | "bad_extra"
+  | "bad_payment"
   | Extract<Quote, { ok: false }>["reason"];
 
 /** Расчёт заказа на сервере — единственный источник итоговой суммы. */
@@ -140,7 +141,7 @@ export async function placeCart(
   clientId: string,
   input: CartInput,
   pay: { method: PayMethod; bonus: number; cert: number; certId: string | null } | null,
-): Promise<{ ids: string[]; groupId: string; paymentId: string | null } | { error: CreateError | "bad_payment" }> {
+): Promise<{ ids: string[]; groupId: string; paymentId: string | null } | { error: CreateError }> {
   if (!checkLeadTime(input.deliveryAt)) return { error: "lead_time" };
   if (!input.selfPickup && !input.address) return { error: "need_address" };
   const cart = await priceCart(input);
