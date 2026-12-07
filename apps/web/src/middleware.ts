@@ -15,6 +15,24 @@ function expectedOrigin(req: NextRequest): string {
   return process.env.APP_ORIGIN ?? req.nextUrl.origin;
 }
 
+/**
+ * Только демо в GitHub Codespaces: туннель переписывает Origin браузера на http://localhost:<порт>.
+ * Принимаем такой Origin, лишь если запрос пришёл через туннель на наш адрес (X-Forwarded-Host = APP_ORIGIN)
+ * и браузер сам пометил его как same-origin (Sec-Fetch-Site подделать со страницы нельзя).
+ */
+function codespacesTunnelOrigin(req: NextRequest, origin: string): boolean {
+  if (process.env.DEMO_MODE !== "1" || !process.env.APP_ORIGIN) return false;
+  const host = req.headers.get("host") ?? "";
+  if (!/^localhost:\d+$/.test(host) || origin !== `http://${host}`) return false;
+  let appHost: string;
+  try {
+    appHost = new URL(process.env.APP_ORIGIN).host;
+  } catch {
+    return false;
+  }
+  return appHost.endsWith(".app.github.dev") && req.headers.get("x-forwarded-host") === appHost && req.headers.get("sec-fetch-site") === "same-origin";
+}
+
 let adminNets: Cidr[] | null = null;
 function adminAllowlist(): Cidr[] {
   adminNets ??= parseAllowlist(process.env.ADMIN_ALLOWED_IPS ?? "");
@@ -62,7 +80,7 @@ export function middleware(req: NextRequest) {
   // Вебхук Telegram приходит без Origin; он защищён собственным секретом.
   if (path.startsWith("/api/") && MUTATING.has(req.method) && path !== "/api/telegram/webhook") {
     const origin = req.headers.get("origin");
-    if (!origin || origin !== expectedOrigin(req)) {
+    if (!origin || (origin !== expectedOrigin(req) && !codespacesTunnelOrigin(req, origin))) {
       securityEvent("csrf_rejected", { ip, path, method: req.method });
       return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
     }

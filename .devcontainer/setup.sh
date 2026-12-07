@@ -4,7 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-corepack enable
+# В образе pnpm уже стоит, а corepack не может перезаписать его ссылку — ставим нужную версию через npm.
+PNPM_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1]")
+if [ "$(pnpm --version 2>/dev/null)" != "$PNPM_VERSION" ]; then npm install -g "pnpm@$PNPM_VERSION"; fi
 docker compose up -d db s3
 
 ENV_FILE=.env.demo
