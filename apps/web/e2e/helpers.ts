@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { SMS_FILE } from "../playwright.config";
 
@@ -137,14 +137,15 @@ export async function call(page: Page, method: string, url: string, body?: unkno
 }
 
 /** Опубликованная баня в Истре (радиус 50 км, окна 9–21, ночная надбавка 1 000 ₽) с допом «Берёзовый веник». */
-export async function publishedBath(browser: Browser, title: string, ownerIp = "198.51.100.40") {
-  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": ownerIp } });
-  const owner = await ctx.newPage();
-  await becomeOwner(owner);
-  const created = await call(owner, "POST", "/api/owner/baths", { title, type: "barrel" });
+export async function publishedBath(browser: Browser, title: string, ownerIp = "198.51.100.40", opts: { owner?: { page: Page; ctx: BrowserContext }; type?: string; extra?: boolean } = {}) {
+  const ctx = opts.owner?.ctx ?? (await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": ownerIp } }));
+  const owner = opts.owner?.page ?? (await ctx.newPage());
+  if (!opts.owner) await becomeOwner(owner);
+  const type = opts.type ?? "barrel";
+  const created = await call(owner, "POST", "/api/owner/baths", { title, type });
   const id = created.data.id as string;
   const steps: [string, unknown][] = [
-    ["basics", { title, type: "barrel", description: "Баня для проверки бронирования", prices: { day1: 10000, day2: 9000, day3plus: 7000 }, hourly: null }],
+    ["basics", { title, type, description: "Баня для проверки бронирования", prices: { day1: 10000, day2: 9000, day3plus: 7000 }, hourly: null }],
     ["inside", { year: 2024, capacity: 6, sizeText: "", material: "кедр", weightKg: null, checklist: { main: ["steam_room"] } }],
     ["kit", { kit: [{ item: "brooms", qty: 2 }] }],
     ["rules", { deposit: 10000, cleaningFee: 2000, rules: "" }],
@@ -167,7 +168,7 @@ export async function publishedBath(browser: Browser, title: string, ownerIp = "
     const r = await owner.request.post("/api/media", { headers: { origin: ORIGIN }, multipart: { kind: "bath_photo", bathId: id, file: { name: "p.jpg", mimeType: "image/jpeg", buffer } } });
     expect(r.status()).toBe(201);
   }
-  expect((await call(owner, "POST", "/api/owner/extras", { category: "brooms", title: "Берёзовый веник", price: 500 })).status).toBe(201);
+  if (opts.extra !== false) expect((await call(owner, "POST", "/api/owner/extras", { category: "brooms", title: "Берёзовый веник", price: 500 })).status).toBe(201);
   expect((await call(owner, "POST", `/api/owner/baths/${id}/submit`)).status).toBe(200);
 
   const modCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });

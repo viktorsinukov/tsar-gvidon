@@ -33,11 +33,11 @@ const Inside = z
     sizeText: z.string().trim().max(60),
     material: z.string().trim().max(60),
     weightKg: z.number().int().min(50).max(10_000).nullable(),
-    checklist: z.record(z.string(), z.array(z.string().max(40)).max(30)),
+    checklist: z.record(z.string(), z.union([z.array(z.string().max(40)).max(30), z.record(z.string().max(40), z.string().max(60))])),
   })
   .strict();
 
-const Kit = z.object({ kit: z.array(z.object({ item: z.string().max(30), qty: z.number().int().min(1).max(100) }).strict()).max(20) }).strict();
+const Kit = z.object({ kit: z.array(z.object({ item: z.string().max(40), label: z.string().max(60).optional(), qty: z.union([z.number().int().min(1).max(100), z.string().max(20)]), note: z.string().max(80).optional() }).strict()).max(30) }).strict();
 
 const Rules = z.object({ deposit: rub, cleaningFee: rub, rules: z.string().trim().max(3000) }).strict();
 

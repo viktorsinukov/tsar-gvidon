@@ -1,0 +1,123 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { rub } from "@/lib/format";
+
+/** Шаг 1: комментарий владельцу и «Дальше». */
+export function StepOneNext({ nextHref, initialComment, loggedIn }: { nextHref: (comment: string) => string; initialComment: string; loggedIn: boolean }) {
+  const router = useRouter();
+  const [comment, setComment] = useState(initialComment);
+  return (
+    <>
+      <label className="lbl">
+        КОММЕНТАРИЙ ВЛАДЕЛЬЦУ
+        <textarea
+          aria-label="Пожелания владельцу"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          maxLength={1000}
+          rows={3}
+          placeholder="Заезд со стороны озера, ворота зелёные."
+          style={{ minHeight: "72px", padding: "10px 14px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "500 15px var(--font-manrope)", color: "#15263b", letterSpacing: "normal", resize: "vertical" }}
+        />
+      </label>
+      <div>
+        <button type="button" className="pbtn" onClick={() => router.push(nextHref(comment))}>
+          {loggedIn ? "Дальше — оплата" : "Дальше — вход по SMS"}
+        </button>
+      </div>
+    </>
+  );
+}
+
+const ERRORS: Record<string, string> = {
+  dates_taken: "Эти даты только что заняли. Выберите другое время.",
+  lead_time: "Доставка — не раньше чем через 3 часа.",
+  out_of_zone: "Адрес вне зоны доставки этой бани.",
+  own_bath: "Это ваша баня.",
+  too_many_pending: "У вас уже 5 заявок ждут подтверждения.",
+  outside_windows: "Владелец не возит в это время.",
+  bad_payment: "Оплата не прошла: проверьте бонусы и сертификат.",
+};
+
+const PAYS = [
+  ["card", "Карта", "Мир, Visa, MC"],
+  ["sbp", "СБП", "через банк"],
+  ["invoice", "Счёт юрлицу", "для компаний"],
+] as const;
+
+/** Шаг 3: способ оплаты, бонусы, согласие и «Оплатить». */
+export function PayStep({ payload, total, bonusBalance, backHref }: { payload: Record<string, unknown>; total: number; bonusBalance: number; backHref: string }) {
+  const router = useRouter();
+  const [method, setMethod] = useState<(typeof PAYS)[number][0]>("card");
+  const [bonus, setBonus] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const bonusUse = bonus ? Math.min(bonusBalance, total) : 0;
+  const pay = total - bonusUse;
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, method, useBonus: bonus, consent }) });
+    const d = (await r.json().catch(() => ({}))) as { groupId?: string; error?: string };
+    setBusy(false);
+    if (!r.ok || !d.groupId) return setError(ERRORS[d.error ?? ""] ?? "Не удалось оформить заказ.");
+    router.replace(`/checkout/done?g=${d.groupId}`);
+  }
+
+  return (
+    <>
+      <section className="card">
+        <h2 className="h2">Способ оплаты</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "10px" }} role="radiogroup" aria-label="Способ оплаты">
+          {PAYS.map(([id, name, note]) => (
+            <button key={id} type="button" role="radio" aria-checked={method === id} onClick={() => setMethod(id)} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "2px", padding: "14px", borderRadius: "12px", border: `2px solid ${method === id ? "#c9962f" : "#e2e5ea"}`, background: "#ffffff", font: "800 15px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}>
+              {name}
+              <span style={{ fontSize: "12px", fontWeight: 500, color: "#5a4a3c" }}>{note}</span>
+            </button>
+          ))}
+        </div>
+        {bonusBalance > 0 && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={bonus}
+            onClick={() => setBonus((b) => !b)}
+            style={{ display: "flex", alignItems: "center", gap: "12px", padding: "14px", borderRadius: "12px", border: `2px solid ${bonus ? "#3e6a4a" : "#e2e5ea"}`, background: bonus ? "#e5f4e4" : "#ffffff", font: "700 14px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}
+          >
+            <span style={{ position: "relative", flex: "none", width: "44px", height: "26px", borderRadius: "13px", background: bonus ? "#3e6a4a" : "#a09a92" }}>
+              <span style={{ position: "absolute", top: "3px", left: bonus ? "21px" : "3px", width: "20px", height: "20px", borderRadius: "50%", background: "#fff" }} />
+            </span>
+            <span style={{ display: "flex", flexDirection: "column" }}>
+              🎁 Списать бонусы — {rub(Math.min(bonusBalance, total))}
+              <span style={{ fontSize: "12px", fontWeight: 500, color: "#5a4a3c" }}>на балансе {rub(bonusBalance)} · бонусы за друзей, вывести нельзя — только оплатить заказ</span>
+            </span>
+          </button>
+        )}
+        <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Залог всегда замораживаем на карте. Сертификат можно применить, если он есть в кабинете.</span>
+      </section>
+      <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "14px", lineHeight: "20px" }}>
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: "20px", height: "20px", accentColor: "#15263b", marginTop: "1px" }} />
+        <span>
+          Согласен с <a href="/legal/offer-client">офертой</a>, правилами залога и этой бани, <a href="/legal/privacy">обработкой персональных данных</a>
+        </span>
+      </label>
+      {error && (
+        <p role="alert" data-testid="form-error" style={{ margin: 0, padding: "10px 14px", borderRadius: "10px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600 }}>
+          {error}
+        </p>
+      )}
+      <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+        <a href={backHref} className="ghost" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+          Назад
+        </a>
+        <button type="button" className="pbtn" disabled={!consent || busy} onClick={() => void submit()} style={{ opacity: !consent || busy ? 0.6 : 1 }}>
+          Оплатить {rub(pay)}
+        </button>
+      </div>
+    </>
+  );
+}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@gvidon/db";
-import { canReportNoDelivery, KIT_ITEMS, sanitizeKit } from "@gvidon/shared";
+import { canReportNoDelivery, sanitizeKit } from "@gvidon/shared";
 import { NoDelivery, Replacements } from "@/components/orders/BreachActions";
 import { replacementsFor } from "@/server/breach";
 import { actRights, actsFor, autoAcceptPickups } from "@/server/acts";
@@ -33,7 +33,7 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
     prisma.bath.findUnique({ where: { id: v.bath.id }, select: { kit: true } }),
     prisma.review.findUnique({ where: { orderId: v.id }, select: { rating: true, text: true, reply: true } }),
   ]);
-  const kit = sanitizeKit(bath?.kit).map((k) => ({ item: k.item, label: KIT_ITEMS[k.item] }));
+  const kit = sanitizeKit(bath?.kit).map((k) => ({ item: k.item, label: k.label }));
   const replacements = v.status === "breached" ? await replacementsFor(v.id, s.userId) : null;
   const handoverSigned = acts.some((a) => a.stage === "handover" && a.status === "signed");
   const noDelivery = !v.selfPickup && !handoverSigned && canReportNoDelivery(v.status, new Date(v.deliveryAt), new Date());

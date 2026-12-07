@@ -297,15 +297,16 @@ function InsideStep({ view, busy, onSave }: StepProps) {
   const [sizeText, setSizeText] = useState(view.sizeText);
   const [material, setMaterial] = useState(view.material);
   const [weightKg, setWeightKg] = useState(view.weightKg);
-  const [checklist, setChecklist] = useState<Record<string, string[]>>(view.checklist as Record<string, string[]>);
+  const [checklist, setChecklist] = useState<Record<string, Record<string, string>>>(view.checklist as Record<string, Record<string, string>>);
 
   const toggle = (group: string, item: string) =>
     setChecklist((c) => {
-      const cur = new Set(c[group] ?? []);
-      if (cur.has(item)) cur.delete(item);
-      else cur.add(item);
-      return { ...c, [group]: [...cur] };
+      const cur = { ...(c[group] ?? {}) };
+      if (item in cur) delete cur[item];
+      else cur[item] = "";
+      return { ...c, [group]: cur };
     });
+  const setVal = (group: string, item: string, v: string) => setChecklist((c) => ({ ...c, [group]: { ...(c[group] ?? {}), [item]: v } }));
 
   return (
     <form
@@ -337,10 +338,15 @@ function InsideStep({ view, busy, onSave }: StepProps) {
           <fieldset key={g} className="rounded-xl bg-paper p-3">
             <legend className="px-1 text-sm font-semibold text-navy">{def.title}</legend>
             {Object.entries(def.items).map(([k, label]) => (
-              <label key={k} className="flex items-center gap-2 py-1 text-sm">
-                <input type="checkbox" checked={(checklist[g] ?? []).includes(k)} onChange={() => toggle(g, k)} className="size-4" />
-                {label}
-              </label>
+              <div key={k} className="flex items-center gap-2 py-1 text-sm">
+                <label className="flex flex-1 items-center gap-2">
+                  <input type="checkbox" checked={k in (checklist[g] ?? {})} onChange={() => toggle(g, k)} className="size-4" />
+                  {label}
+                </label>
+                {k in (checklist[g] ?? {}) && (
+                  <input value={checklist[g]?.[k] ?? ""} onChange={(e) => setVal(g, k, e.target.value)} maxLength={60} placeholder="уточнение" aria-label={`${label}: уточнение`} className="h-8 w-28 rounded-lg border border-navy/20 px-2 text-xs" />
+                )}
+              </div>
             ))}
           </fieldset>
         ))}
@@ -351,21 +357,24 @@ function InsideStep({ view, busy, onSave }: StepProps) {
 }
 
 function KitStep({ view, busy, onSave }: StepProps) {
-  const [qty, setQty] = useState<Record<string, number | null>>(Object.fromEntries(view.kit.map((k) => [k.item, k.qty])));
+  const [rows, setRows] = useState<Record<string, { qty: string; note: string }>>(Object.fromEntries(view.kit.map((k) => [k.item, { qty: k.qty, note: k.note }])));
   return (
     <form
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        void onSave({ kit: Object.entries(qty).filter(([, q]) => q && q > 0).map(([item, q]) => ({ item, qty: Math.min(100, q as number) })) });
+        void onSave({ kit: Object.entries(rows).filter(([, r]) => r.qty.trim()).map(([item, r]) => ({ item, qty: r.qty.trim(), note: r.note.trim() })) });
       }}
     >
       <p className="text-sm text-ink/70">Что входит в аренду бесплатно. Платные допы — в разделе «Допы».</p>
-      <div className="grid gap-3 md:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-3">
         {(Object.entries(KIT_ITEMS) as [KitItemCode, string][]).map(([k, label]) => (
-          <Field key={k} label={`${label}, шт.`}>
-            <NumberInput value={qty[k] ?? null} onChange={(v) => setQty((q) => ({ ...q, [k]: v }))} />
-          </Field>
+          <div key={k} className="flex flex-col gap-1">
+            <Field label={`${label}: сколько`}>
+              <Input value={rows[k]?.qty ?? ""} onChange={(e) => setRows((r) => ({ ...r, [k]: { qty: e.target.value, note: r[k]?.note ?? "" } }))} maxLength={20} placeholder="2 шт" />
+            </Field>
+            <Input value={rows[k]?.note ?? ""} onChange={(e) => setRows((r) => ({ ...r, [k]: { qty: r[k]?.qty ?? "", note: e.target.value } }))} maxLength={80} placeholder="какой / уточнение" aria-label={`${label}: уточнение`} />
+          </div>
         ))}
       </div>
       <SaveButton busy={busy} />

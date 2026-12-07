@@ -33,10 +33,18 @@ export async function ratingOf(bathIds: string[]): Promise<Map<string, { avg: nu
 }
 
 export async function publicReviews(bathId: string) {
-  return prisma.review.findMany({
+  const rows = await prisma.review.findMany({
     where: { bathId, status: "published" },
     orderBy: { createdAt: "desc" },
     take: 50,
-    select: { id: true, rating: true, text: true, reply: true, createdAt: true },
+    select: { id: true, rating: true, text: true, reply: true, createdAt: true, clientId: true },
   });
+  const names = new Map((await prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.clientId))] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
+  return rows.map(({ clientId, ...r }) => ({ ...r, author: reviewAuthor(names.get(clientId)) }));
+}
+
+/** Имя автора отзыва для публикации: только имя, без фамилии; удалённый аккаунт — «Гость». */
+export function reviewAuthor(name: string | null | undefined): string {
+  const first = (name ?? "").trim().split(/\s+/)[0] ?? "";
+  return first || "Гость";
 }

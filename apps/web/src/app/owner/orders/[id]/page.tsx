@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@gvidon/db";
-import { breachPenalty, KIT_ITEMS, sanitizeKit } from "@gvidon/shared";
+import { breachPenalty, sanitizeKit } from "@gvidon/shared";
 import { OwnerWithdraw } from "@/components/orders/BreachActions";
 import { actRights, actsFor, autoAcceptPickups } from "@/server/acts";
 import { orderFor, orderView } from "@/server/orders";
@@ -27,7 +27,7 @@ export default async function OwnerOrder({ params }: { params: Promise<{ id: str
   if (!loaded || loaded.as !== "owner") notFound();
   const v = orderView(loaded);
   const [acts, bath] = await Promise.all([actsFor(v.id, owner.session.userId), prisma.bath.findUnique({ where: { id: v.bath.id }, select: { kit: true } })]);
-  const kit = sanitizeKit(bath?.kit).map((k) => ({ item: k.item, label: KIT_ITEMS[k.item] }));
+  const kit = sanitizeKit(bath?.kit).map((k) => ({ item: k.item, label: k.label }));
   const trips = await logisticsFor(v.id);
   const legLines = loaded.order.lines.filter((l): l is typeof l & { kind: "delivery" | "pickup" } => l.kind === "delivery" || l.kind === "pickup");
   const showLogistics = !v.selfPickup && ["confirmed", "in_transit", "at_client", "pickup"].includes(v.status) && legLines.length > 0;

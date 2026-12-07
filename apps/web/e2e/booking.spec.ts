@@ -32,14 +32,23 @@ test.describe("Этап 3: клиент находит и бронирует б�
     await expect(client.getByTestId("offer-total")).not.toHaveText(before ?? "");
     await client.getByRole("link", { name: "Заказать" }).click();
 
-    // Регистрация внутри брони
-    await expect(client).toHaveURL(/\/login\?next=/);
-    await loginHere(client, randomPhone());
+    // Шаг 1 «Заказ» → шаг 2 «Вход по SMS» внутри брони → шаг 3 «Оплата» → «Бронь отправлена»
     await expect(client).toHaveURL(/\/checkout\?/);
     await expect(client.getByTestId("checkout-lines")).toContainText("Берёзовый веник × 2");
-    await expect(client.getByTestId("cancellation-scale")).toContainText("отмена бесплатно");
+    await expect(client.getByTestId("test-mode")).toBeVisible();
     await client.getByLabel("Пожелания владельцу").fill("Позвоните у ворот");
-    await client.getByRole("button", { name: "Отправить заявку" }).click();
+    await client.getByRole("button", { name: "Дальше — вход по SMS" }).click();
+    await loginHere(client, randomPhone());
+    await expect(client).toHaveURL(/step=3/);
+    await expect(client.getByTestId("cancellation-scale")).toContainText("отмена бесплатно");
+    await client.getByRole("radio", { name: /СБП/ }).click();
+    const pay = client.getByRole("button", { name: /^Оплатить/ });
+    await expect(pay).toBeDisabled();
+    await client.getByRole("checkbox", { name: /Согласен с офертой/ }).check();
+    await pay.click();
+    await expect(client).toHaveURL(/\/checkout\/done\?g=/);
+    await expect(client.getByTestId("booking-sent")).toContainText("Бронь отправлена владельцу");
+    await client.getByRole("link", { name: "Открыть личный кабинет" }).click();
 
     await expect(client).toHaveURL(/\/account\/orders\/[0-9a-f-]{36}$/);
     await expect(client.getByTestId("order-status")).toHaveText("Ждёт подтверждения");

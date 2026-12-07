@@ -81,7 +81,8 @@ test.describe("Этап 4: аренда с фото-актами и отзыв",
 
     // Рейтинг и отзыв в карточке бани
     await client.goto(`/baths/${bathId}`);
-    await expect(client.getByTestId("bath-rating")).toContainText("4.0 · 1 отзыв");
+    await expect(client.getByTestId("bath-rating")).toContainText("★ 4,0");
+    await expect(client.getByTestId("bath-rating")).toContainText("1 отзыв после заказов");
     await expect(client.getByTestId("reviews")).toContainText("Отличная баня!");
 
     // Ответ владельца

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@gvidon/db";
-import { canRevealPhone, KIT_ITEMS, maskPhone, navigatorUrl, sanitizeKit } from "@gvidon/shared";
+import { canRevealPhone, maskPhone, navigatorUrl, sanitizeKit } from "@gvidon/shared";
 import { actRights, actsFor, autoAcceptPickups } from "@/server/acts";
 import { orderPoint, requireDriver } from "@/server/drivers";
 import { orderFor, STATUS_TEXT } from "@/server/orders";
@@ -28,7 +28,7 @@ export default async function DriverTrip({ params }: { params: Promise<{ orderId
     basePoint(order.bathId),
     orderPoint(order.id),
   ]);
-  const kit = sanitizeKit(bath?.kit).map((k) => ({ item: k.item, label: KIT_ITEMS[k.item] }));
+  const kit = sanitizeKit(bath?.kit).map((k) => ({ item: k.item, label: k.label }));
   const active = ["confirmed", "in_transit", "at_client", "pickup"].includes(order.status);
   const reveal = active && canRevealPhone(new Date(), order.deliveryAt);
   const legs = loaded.driverLegs;

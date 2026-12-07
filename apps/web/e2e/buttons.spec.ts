@@ -8,7 +8,7 @@ import { call, iso, lastCode, login, mskLocal, newConfirmedOrder, publishedBath,
 const ORIGIN = "http://localhost:3100";
 
 test.describe("Каждая кнопка работает", () => {
-  test("вход: «Изменить номер»; cookies: «Разрешить аналитику»; поиск: «Применить»", async ({ browser }) => {
+  test("вход: «Изменить номер»; cookies: «Разрешить аналитику»; поиск: сортировка и фильтры", async ({ browser }) => {
     const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.210" } });
     const page = await ctx.newPage();
 
@@ -31,13 +31,17 @@ test.describe("Каждая кнопка работает", () => {
     await expect(page.getByLabel("Код из SMS")).toHaveCount(0);
 
     await page.goto(`/search?addr=Истра&lat=55.9196&lng=36.8642&from=${mskLocal(23, 12)}&to=${mskLocal(24, 12)}`);
-    const filters = page.getByRole("form", { name: "Фильтры" });
-    await filters.locator('select[name="sort"]').selectOption("distance");
-    await filters.locator('input[name="cap"]').fill("4");
-    await filters.getByRole("button", { name: "Применить" }).click();
+    await page.locator('select[name="sort"]').selectOption("distance");
     await expect(page).toHaveURL(/sort=distance/);
+    await page.getByTestId("filter-cap").locator("summary").click();
+    await page.getByLabel("Гостей от").fill("4");
+    await page.getByTestId("filter-cap").getByRole("button", { name: "Показать" }).click();
     await expect(page).toHaveURL(/cap=4/);
-    await expect(filters.locator('select[name="sort"]')).toHaveValue("distance");
+    await expect(page).toHaveURL(/sort=distance/);
+    await expect(page.locator('select[name="sort"]')).toHaveValue("distance");
+    await expect(page.getByText("от 4 человек")).toBeVisible();
+    await page.getByRole("link", { name: "Сбросить" }).first().click();
+    await expect(page).not.toHaveURL(/cap=4/);
   });
 
   test("владелец: календарь по месяцам, удаление фото, шаги мастера, «Убрать» доп, отклонение заявки", async ({ browser }) => {
@@ -91,7 +95,11 @@ test.describe("Каждая кнопка работает", () => {
     await client.getByRole("button", { name: "Убрать Берёзовый веник" }).click();
     await expect(client.getByTestId("qty-Берёзовый веник")).toHaveText("1");
     await client.getByRole("button", { name: "Убрать Берёзовый веник" }).click();
-    await client.getByRole("button", { name: "Убрать Берёзовый веник" }).click();
+    await expect(client.getByTestId("qty-Берёзовый веник")).toHaveText("0");
+    // Галочка добавляет одну штуку, повторная — убирает
+    await client.getByRole("checkbox", { name: /Берёзовый веник/ }).check();
+    await expect(client.getByTestId("qty-Берёзовый веник")).toHaveText("1");
+    await client.getByRole("checkbox", { name: /Берёзовый веник/ }).uncheck();
     await expect(client.getByTestId("qty-Берёзовый веник")).toHaveText("0");
 
     // Отклонение заявки с причиной

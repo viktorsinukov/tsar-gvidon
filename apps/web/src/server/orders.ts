@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { prisma, Prisma, type OrderStatus } from "@gvidon/db";
 import {
   assertTransition,
@@ -73,19 +74,26 @@ export async function priceOrder(input: OrderInput) {
   return { bath, chosen, quote };
 }
 
-export async function createOrder(clientId: string, input: OrderInput): Promise<{ id: string } | { error: CreateError }> {
-  if (!checkLeadTime(input.deliveryAt)) return { error: "lead_time" };
-  if (!input.selfPickup && !input.address) return { error: "need_address" };
-  const priced = await priceOrder(input);
-  if ("error" in priced) return { error: priced.error as CreateError };
-  const { bath, chosen, quote } = priced;
-  if (bath.ownerId === clientId) return { error: "own_bath" };
-  if (!quote.ok) return { error: quote.reason };
-  if (!input.selfPickup && input.address && !(await inDeliveryZone(bath.id, input.address))) return { error: "out_of_zone" };
+/** Заявка на банщика из корзины (прототип «3. Карточка бани», вкладка «Банщик»). Цену пришлёт мастер. */
+export interface BatherWish {
+  hours: number;
+  adults: number;
+  kids: number;
+}
 
-  const pending = await prisma.order.count({ where: { clientId, status: "awaiting_confirmation" } });
-  if (pending >= MAX_PENDING_PER_CLIENT) return { error: "too_many_pending" };
+export interface CartInput extends OrderInput {
+  /** Чаны, купели и другие бани того же владельца на те же даты — «Ещё у этого владельца». */
+  also: string[];
+  bather: BatherWish | null;
+}
 
+export type PayMethod = "card" | "sbp" | "certificate" | "invoice";
+
+type Priced = Exclude<Awaited<ReturnType<typeof priceOrder>>, { error: unknown }>;
+type PricedOk = Priced & { quote: Extract<Quote, { ok: true }> };
+
+function linesFor(priced: PricedOk, bather: BatherWish | null): Prisma.OrderLineCreateWithoutOrderInput[] {
+  const { quote, chosen } = priced;
   const lines: Prisma.OrderLineCreateWithoutOrderInput[] = [
     {
       kind: "rent",
@@ -98,57 +106,133 @@ export async function createOrder(clientId: string, input: OrderInput): Promise<
   if (quote.delivery) lines.push({ kind: "delivery", title: `Доставка${quote.delivery.night ? " (вне окон)" : ""}, ${quote.delivery.km} км`, quantity: 1, unitPrice: quote.delivery.total, total: quote.delivery.total });
   if (quote.pickup) lines.push({ kind: "pickup", title: `Забор${quote.pickup.night ? " (вне окон)" : ""}, ${quote.pickup.km} км`, quantity: 1, unitPrice: quote.pickup.total, total: quote.pickup.total });
   for (const e of chosen) lines.push({ kind: "extra", title: e.title, quantity: e.qty, unitPrice: e.price, total: e.price * e.qty, meta: { extraId: e.id } });
+  if (bather) lines.push({ kind: "bather", title: `Банщик: ${bather.hours} ч, ${bather.adults} взр.${bather.kids ? `, ${bather.kids} дет.` : ""} — заявка`, quantity: 1, unitPrice: 0, total: 0, meta: { ...bather } });
+  return lines;
+}
 
+/** Корзина целиком: основная баня и «ещё у этого владельца» — проверка и расчёт на сервере. */
+export async function priceCart(input: CartInput): Promise<{ main: PricedOk; also: PricedOk[] } | { error: CreateError }> {
+  const main = await priceOrder(input);
+  if ("error" in main) return { error: main.error as CreateError };
+  if (!main.quote.ok) return { error: main.quote.reason };
+  const also: PricedOk[] = [];
+  for (const id of [...new Set(input.also)].filter((x) => x !== input.bathId).slice(0, 5)) {
+    const p = await priceOrder({ ...input, bathId: id, extras: [] });
+    if ("error" in p) return { error: p.error as CreateError };
+    if (p.bath.ownerId !== main.bath.ownerId) return { error: "bath_not_found" };
+    if (!p.quote.ok) return { error: p.quote.reason };
+    if (p.bath.busy.some((b) => new Date(b.from) < input.pickupAt && new Date(b.to) > input.deliveryAt)) return { error: "dates_taken" };
+    also.push(p as PricedOk);
+  }
+  return { main: main as PricedOk, also };
+}
+
+export async function createOrder(clientId: string, input: OrderInput): Promise<{ id: string } | { error: CreateError }> {
+  const r = await placeCart(clientId, { ...input, also: [], bather: null }, null);
+  return "error" in r ? r : { id: r.ids[0] as string };
+}
+
+/**
+ * Оформление корзины одной транзакцией: заказы на все бани (общая группа), брони в календаре, чаты,
+ * и оплата (если передана). Пересечение дат отклонит сама база.
+ */
+export async function placeCart(
+  clientId: string,
+  input: CartInput,
+  pay: { method: PayMethod; bonus: number; cert: number; certId: string | null } | null,
+): Promise<{ ids: string[]; groupId: string; paymentId: string | null } | { error: CreateError | "bad_payment" }> {
+  if (!checkLeadTime(input.deliveryAt)) return { error: "lead_time" };
+  if (!input.selfPickup && !input.address) return { error: "need_address" };
+  const cart = await priceCart(input);
+  if ("error" in cart) return cart;
+  const all = [cart.main, ...cart.also];
+  if (all.some((p) => p.bath.ownerId === clientId)) return { error: "own_bath" };
+  if (!input.selfPickup && input.address) for (const p of all) if (!(await inDeliveryZone(p.bath.id, input.address))) return { error: "out_of_zone" };
+
+  const pending = await prisma.order.count({ where: { clientId, status: "awaiting_confirmation" } });
+  if (pending + all.length > MAX_PENDING_PER_CLIENT) return { error: "too_many_pending" };
+
+  const total = all.reduce((s, p) => s + p.quote.orderTotal, 0);
+  const deposit = all.reduce((s, p) => s + p.quote.deposit, 0);
+  if (pay && (pay.bonus < 0 || pay.cert < 0 || pay.bonus + pay.cert > total)) return { error: "bad_payment" };
+
+  const groupId = randomUUID();
   const now = new Date();
   try {
-    const order = await prisma.$transaction(async (tx) => {
-      const o = await tx.order.create({
-        data: {
-          clientId,
-          bathId: bath.id,
-          addressText: input.selfPickup ? `Самовывоз: ${bath.baseAddress ?? "стоянка владельца"}` : (input.address as { text: string }).text,
-          deliveryAt: input.deliveryAt,
-          pickupAt: input.pickupAt,
-          selfPickup: input.selfPickup,
-          rentTotal: quote.rental.total,
-          deliveryTotal: quote.deliveryTotal,
-          extrasTotal: quote.extrasTotal,
-          orderTotal: quote.orderTotal,
-          deposit: quote.deposit,
-          confirmBy: new Date(now.getTime() + CONFIRM_MS),
-          comment: input.comment || null,
-          lines: { create: lines },
-          events: { create: { actorId: clientId, type: "created", toStatus: "awaiting_confirmation" } },
-        },
-      });
-      if (!input.selfPickup && input.address) {
-        await tx.$executeRaw`UPDATE orders SET address_point = ST_SetSRID(ST_MakePoint(${input.address.lng}::float8, ${input.address.lat}::float8), 4326)::geography WHERE id = ${o.id}::uuid`;
+    const res = await prisma.$transaction(async (tx) => {
+      let paymentId: string | null = null;
+      if (pay) {
+        if (pay.bonus > 0) {
+          const bal = await tx.bonusTx.aggregate({ where: { userId: clientId }, _sum: { amount: true } });
+          if ((bal._sum.amount ?? 0) < pay.bonus) throw new Error("bad_payment");
+          await tx.bonusTx.create({ data: { userId: clientId, amount: -pay.bonus, kind: "spend", idempotencyKey: `spend:${groupId}` } });
+        }
+        if (pay.cert > 0) {
+          const { spendCertificate } = await import("./certificates");
+          await spendCertificate(tx, clientId, pay.certId, pay.cert, groupId);
+        }
+        const p = await tx.payment.create({ data: { clientId, method: pay.method, amount: total - pay.bonus - pay.cert, bonusUsed: pay.bonus, certUsed: pay.cert, deposit } });
+        paymentId = p.id;
       }
-      // Бронь в календаре: пересечение с другой бронью отклонит сама база.
-      await tx.calendarBlock.create({ data: { bathId: bath.id, kind: "service_order", startsAt: input.deliveryAt, endsAt: input.pickupAt, orderId: o.id } });
-      await tx.chatThread.create({
-        data: {
-          orderId: o.id,
-          members: { create: [{ userId: clientId, role: "client" }, { userId: bath.ownerId, role: "owner" }] },
-          messages: { create: { text: `Заявка №${o.number} создана. Владелец подтвердит её в течение ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут.` } },
-        },
-      });
-      return o;
+      const ids: string[] = [];
+      for (const [i, p] of all.entries()) {
+        const o = await tx.order.create({
+          data: {
+            clientId,
+            bathId: p.bath.id,
+            groupId,
+            paymentId,
+            addressText: input.selfPickup ? `Самовывоз: ${p.bath.baseAddress ?? "стоянка владельца"}` : (input.address as { text: string }).text,
+            deliveryAt: input.deliveryAt,
+            pickupAt: input.pickupAt,
+            selfPickup: input.selfPickup,
+            rentTotal: p.quote.rental.total,
+            deliveryTotal: p.quote.deliveryTotal,
+            extrasTotal: p.quote.extrasTotal,
+            orderTotal: p.quote.orderTotal,
+            deposit: p.quote.deposit,
+            confirmBy: new Date(now.getTime() + CONFIRM_MS),
+            comment: input.comment || null,
+            lines: { create: linesFor(p, i === 0 ? input.bather : null) },
+            events: { create: { actorId: clientId, type: "created", toStatus: "awaiting_confirmation" } },
+          },
+        });
+        if (!input.selfPickup && input.address) {
+          await tx.$executeRaw`UPDATE orders SET address_point = ST_SetSRID(ST_MakePoint(${input.address.lng}::float8, ${input.address.lat}::float8), 4326)::geography WHERE id = ${o.id}::uuid`;
+        }
+        await tx.calendarBlock.create({ data: { bathId: p.bath.id, kind: "service_order", startsAt: input.deliveryAt, endsAt: input.pickupAt, orderId: o.id } });
+        await tx.chatThread.create({
+          data: {
+            orderId: o.id,
+            members: { create: [{ userId: clientId, role: "client" }, { userId: p.bath.ownerId, role: "owner" }] },
+            messages: { create: { text: `Заявка №${o.number} создана${paymentId ? ", оплата прошла" : ""}. Владелец подтвердит её в течение ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут.` } },
+          },
+        });
+        ids.push(o.id);
+      }
+      return { ids, paymentId };
     });
-    const owner = await prisma.user.findUnique({ where: { id: bath.ownerId }, select: { phone: true } });
-    if (owner && (await wants(bath.ownerId, "new_order", "sms"))) {
-      await smsSender()
-        .send(owner.phone, `Новая заявка №${order.number} на «${bath.title}». Подтвердите в течение 10 минут в кабинете владельца.`)
-        .catch(() => undefined); // сбой SMS не должен ломать бронь; таймер и кабинет остаются
-    }
-    await notifyUser(bath.ownerId, { title: `Новая заявка №${order.number}`, body: `«${bath.title}» — подтвердите в течение 10 минут`, url: `/owner/orders/${order.id}` }, "new_order");
-    // Telegram — дополнительно к SMS; модуль подгружается лениво (он сам зависит от заказов).
-    await import("./telegram").then((m) => m.notifyNewOrder(order.id)).catch(() => undefined);
-    return { id: order.id };
+    for (const [i, id] of res.ids.entries()) await notifyNewOrder(id, all[i]!.bath);
+    return { ids: res.ids, groupId, paymentId: res.paymentId };
   } catch (e) {
     if (e instanceof Error && e.message.includes("calendar_blocks_no_overlap")) return { error: "dates_taken" };
+    if (e instanceof Error && (e.message === "bad_payment" || e.message.startsWith("cert_"))) return { error: "bad_payment" };
     throw e;
   }
+}
+
+async function notifyNewOrder(orderId: string, bath: { ownerId: string; title: string }) {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true, number: true } });
+  if (!order) return;
+  const owner = await prisma.user.findUnique({ where: { id: bath.ownerId }, select: { phone: true } });
+  if (owner && (await wants(bath.ownerId, "new_order", "sms"))) {
+    await smsSender()
+      .send(owner.phone, `Новая заявка №${order.number} на «${bath.title}». Подтвердите в течение 10 минут в кабинете владельца.`)
+      .catch(() => undefined); // сбой SMS не должен ломать бронь; таймер и кабинет остаются
+  }
+  await notifyUser(bath.ownerId, { title: `Новая заявка №${order.number}`, body: `«${bath.title}» — подтвердите в течение 10 минут`, url: `/owner/orders/${order.id}` }, "new_order");
+  // Telegram — дополнительно к SMS; модуль подгружается лениво (он сам зависит от заказов).
+  await import("./telegram").then((m) => m.notifyNewOrder(order.id)).catch(() => undefined);
 }
 
 /**

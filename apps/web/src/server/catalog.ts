@@ -51,6 +51,16 @@ export interface SearchResult {
   photoId: string | null;
   distanceKm: number | null;
   quote: Extract<Quote, { ok: true }>;
+  /** Для выдачи по прототипу: сколько фото, город стоянки, точка на схеме, метки. */
+  photoCount: number;
+  baseCity: string | null;
+  base: { lat: number; lng: number } | null;
+  tariff: "brand" | "priority" | "start";
+  isNew: boolean;
+  ownerId: string;
+  /** Что ещё есть у владельца: категории допов и есть ли чан/купель. */
+  extraCats: string[];
+  ownerHasTub: boolean;
 }
 
 export type SearchError = "lead_time" | "invalid_period" | "need_point";
@@ -71,8 +81,10 @@ export async function searchBaths(p: SearchParams): Promise<SearchResult[] | Sea
 
   const lng = p.point?.lng ?? 0;
   const lat = p.point?.lat ?? 0;
-  const rows = await prisma.$queryRaw<{ id: string; dist_km: number | null }[]>`
+  const rows = await prisma.$queryRaw<{ id: string; dist_km: number | null; blat: number | null; blng: number | null }[]>`
     SELECT b.id,
+           CASE WHEN b.base_point IS NULL THEN NULL ELSE ST_Y(b.base_point::geometry) END AS blat,
+           CASE WHEN b.base_point IS NULL THEN NULL ELSE ST_X(b.base_point::geometry) END AS blng,
            CASE WHEN b.base_point IS NULL OR ${p.point === null}::boolean THEN NULL
                 ELSE ST_Distance(b.base_point, ST_SetSRID(ST_MakePoint(${lng}::float8, ${lat}::float8), 4326)::geography) / 1000 END AS dist_km
     FROM baths b
@@ -87,6 +99,7 @@ export async function searchBaths(p: SearchParams): Promise<SearchResult[] | Sea
   if (rows.length === 0) return [];
 
   const dist = new Map(rows.map((r) => [r.id, r.dist_km === null ? null : Number(r.dist_km)]));
+  const basePt = new Map(rows.map((r) => [r.id, r.blat === null || r.blng === null ? null : { lat: Number(r.blat), lng: Number(r.blng) }]));
   const baths = await prisma.bath.findMany({
     where: {
       id: { in: rows.map((r) => r.id) },
@@ -94,8 +107,9 @@ export async function searchBaths(p: SearchParams): Promise<SearchResult[] | Sea
       ...(p.minCapacity ? { capacity: { gte: p.minCapacity } } : {}),
     },
     include: {
-      owner: { select: { partner: { select: { tariff: true } } } },
+      owner: { select: { partner: { select: { tariff: true } }, extras: { where: { active: true }, select: { category: true } }, baths: { where: { status: "published", type: { in: ["hot_tub", "plunge_pool"] } }, select: { id: true } } } },
       media: { where: { kind: "bath_photo", status: "ready" }, orderBy: [{ position: "asc" }, { createdAt: "asc" }], take: 1, select: { id: true } },
+      _count: { select: { media: { where: { kind: "bath_photo", status: "ready" } }, reviews: { where: { status: "published" } } } },
     },
   });
 
@@ -103,7 +117,8 @@ export async function searchBaths(p: SearchParams): Promise<SearchResult[] | Sea
   const boosts = new Set(
     (await prisma.bathBoost.findMany({ where: { bathId: { in: baths.map((b) => b.id) }, startsAt: { lte: now }, endsAt: { gt: now } }, select: { bathId: true } })).map((b) => b.bathId),
   );
-  const results: (SearchResult & { tariff: "brand" | "priority" | "start"; total: number; boosted: boolean })[] = [];
+  const results: (SearchResult & { total: number; boosted: boolean })[] = [];
+  const monthAgo = Date.now() - 30 * 86_400_000;
   for (const b of baths) {
     const pricing = pricingOf(b);
     if (!pricing) continue;
@@ -122,6 +137,13 @@ export async function searchBaths(p: SearchParams): Promise<SearchResult[] | Sea
       photoId: b.media[0]?.id ?? null,
       distanceKm: straightKm,
       quote,
+      photoCount: b._count.media,
+      baseCity: b.baseAddress ? (b.baseAddress.split(",")[0] ?? "").trim() || null : null,
+      base: basePt.get(b.id) ?? null,
+      isNew: b._count.reviews === 0 && (b.publishedAt?.getTime() ?? 0) > monthAgo,
+      ownerId: b.ownerId,
+      extraCats: [...new Set(b.owner.extras.map((e) => e.category))],
+      ownerHasTub: b.owner.baths.some((x) => x.id !== b.id) || b.owner.extras.some((e) => e.category === "tub"),
       tariff: b.owner.partner?.tariff ?? "start",
       total: quote.orderTotal,
       boosted: boosts.has(b.id),
@@ -147,8 +169,11 @@ export interface PublicBath {
   cleaningFee: number;
   photos: string[];
   pricing: BathPricing;
-  extras: { id: string; category: string; title: string; price: number }[];
+  extras: { id: string; category: string; title: string; note: string | null; price: number }[];
   busy: { from: string; to: string }[];
+  reviewGift: string | null;
+  owner: { tariff: "brand" | "priority" | "start"; verified: boolean; showExtras: boolean };
+  publishedAt: Date | null;
   baseAddress: string | null;
   radiusKm: number | null;
   point: { lat: number; lng: number } | null;
@@ -159,20 +184,24 @@ export async function publicBath(id: string): Promise<PublicBath | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const b = await prisma.bath.findFirst({
     where: { id, status: "published" },
-    include: { media: { where: { kind: "bath_photo", status: "ready" }, orderBy: [{ position: "asc" }, { createdAt: "asc" }], select: { id: true } } },
+    include: {
+      media: { where: { kind: "bath_photo", status: "ready" }, orderBy: [{ position: "asc" }, { createdAt: "asc" }], select: { id: true } },
+      owner: { select: { partner: { select: { tariff: true, status: true } } } },
+    },
   });
   if (!b) return null;
   const pricing = pricingOf(b);
   if (!pricing) return null;
   const now = new Date();
-  const [extras, busy, point] = await Promise.all([
-    prisma.ownerExtra.findMany({ where: { ownerId: b.ownerId, active: true }, orderBy: [{ category: "asc" }, { price: "asc" }], select: { id: true, category: true, title: true, price: true } }),
+  const [extras, busy, point, showExtras] = await Promise.all([
+    prisma.ownerExtra.findMany({ where: { ownerId: b.ownerId, active: true }, orderBy: [{ category: "asc" }, { price: "asc" }], select: { id: true, category: true, title: true, note: true, price: true } }),
     prisma.calendarBlock.findMany({
       where: { bathId: b.id, endsAt: { gt: now }, startsAt: { lt: new Date(now.getTime() + 120 * 86_400_000) } },
       orderBy: { startsAt: "asc" },
       select: { startsAt: true, endsAt: true },
     }),
     basePoint(b.id),
+    prisma.ownerService.findFirst({ where: { ownerId: b.ownerId, code: "show_extras", active: true }, select: { id: true } }),
   ]);
   return {
     id: b.id,
@@ -196,6 +225,9 @@ export async function publicBath(id: string): Promise<PublicBath | null> {
     baseAddress: b.baseAddress,
     radiusKm: b.zoneRadiusKm,
     point,
+    reviewGift: b.reviewGift,
+    owner: { tariff: b.owner.partner?.tariff ?? "start", verified: b.owner.partner?.status === "verified", showExtras: Boolean(showExtras) },
+    publishedAt: b.publishedAt,
   };
 }
 

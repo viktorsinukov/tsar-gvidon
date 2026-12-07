@@ -60,15 +60,17 @@ test.describe("Этап 2: владелец заводит баню, модер�
     await page.getByLabel("Год выпуска").fill("2023");
     await page.getByLabel("Вместимость, чел.").fill("6");
     await page.getByLabel("Материал").fill("кедр");
-    await page.getByLabel("Парилка").check();
-    await page.getByLabel("Дровяная печь").check();
+    await page.getByLabel("Парная + предбанник").check();
+    await page.getByLabel("Печь", { exact: true }).check();
+    await page.getByLabel("Печь: уточнение").fill("дровяная");
     await saveStep(page);
     await expect(page.getByTestId("wizard-message")).toHaveText("Сохранено");
 
     // Шаг 3: комплект
     await page.getByRole("button", { name: "3. Комплект" }).click();
-    await page.getByLabel("Веники, шт.").fill("4");
-    await page.getByLabel("Дрова, шт.").fill("2");
+    await page.getByLabel("Веник: сколько").fill("4 шт");
+    await page.getByLabel("Дрова: сколько").fill("2 мешка");
+    await page.getByLabel("Дрова: уточнение").fill("берёзовые");
     await saveStep(page);
 
     // Шаг 4: правила

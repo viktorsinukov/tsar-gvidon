@@ -241,6 +241,7 @@ model Bath {
   deposit         Int?
   cleaningFee     Int?       @map("cleaning_fee")
   rules           String?
+  reviewGift      String?    @map("review_gift") // подарок за отзыв: discount10 | brooms | null
   // Доставка
   baseAddress     String?    @map("base_address")
   basePoint       Unsupported("geography(Point, 4326)")?        @map("base_point")
@@ -288,6 +289,7 @@ model OwnerExtra {
   ownerId   String        @map("owner_id") @db.Uuid
   category  ExtraCategory
   title     String
+  note      String?       // уточнение под названием: «классика, мягкий»
   price     Int           // копейки
   active    Boolean       @default(true)
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -400,6 +402,9 @@ model Order {
   confirmBy     DateTime    @map("confirm_by") @db.Timestamptz(3)
   comment       String?     // пожелания клиента к заказу
   cancelReason  String?     @map("cancel_reason")
+  // Заказ из одной корзины: баня + чан/купель того же владельца на те же даты — общая оплата
+  groupId       String?     @map("group_id") @db.Uuid
+  paymentId     String?     @map("payment_id") @db.Uuid
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   version       Int         @default(0) // оптимистичная блокировка
@@ -415,6 +420,7 @@ model Order {
   @@index([clientId, createdAt])
   @@index([bathId, deliveryAt])
   @@index([status, confirmBy])
+  @@index([groupId])
   @@map("orders")
 }
 
@@ -931,4 +937,36 @@ model ServiceRequest {
   @@index([status, createdAt])
   @@index([ipHash, createdAt])
   @@map("service_requests")
+}
+
+enum PaymentMethod {
+  card
+  sbp
+  certificate
+  invoice
+}
+
+enum PaymentStatus {
+  paid      // списано (в тестовом режиме — условно)
+  refunded
+  partially_refunded
+}
+
+/// Оплата корзины. Пока нет договора с платёжным сервисом — провайдер «test»: деньги не списываются, всё остальное как в жизни.
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  clientId    String        @map("client_id") @db.Uuid
+  provider    String        @default("test")
+  method      PaymentMethod
+  status      PaymentStatus @default(paid)
+  amount      Int           // к оплате сейчас, копейки (после бонусов и сертификата)
+  bonusUsed   Int           @default(0) @map("bonus_used")
+  certUsed    Int           @default(0) @map("cert_used")
+  deposit     Int           @default(0) // залог, «заморожен»
+  refunded    Int           @default(0)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([clientId, createdAt])
+  @@map("payments")
 }

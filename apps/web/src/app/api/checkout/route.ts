@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { isValidPoint } from "@gvidon/shared";
+import { clientIp, hashIp } from "@/server/crypto";
+import { noStore, parseJson } from "@/server/http";
+import { placeCart, type CreateError } from "@/server/orders";
+import { bonusBalance } from "@/server/referral";
+import { currentSession } from "@/server/session";
+import { audit } from "@/server/staff";
+
+const Body = z
+  .object({
+    bathId: z.string().uuid(),
+    deliveryAt: z.string().datetime({ offset: true }),
+    pickupAt: z.string().datetime({ offset: true }),
+    selfPickup: z.boolean(),
+    address: z
+      .object({ text: z.string().trim().min(2).max(300), lat: z.number(), lng: z.number() })
+      .strict()
+      .refine((a) => isValidPoint(a.lat, a.lng))
+      .nullable(),
+    extras: z.array(z.object({ id: z.string().uuid(), qty: z.number().int().min(1).max(20) }).strict()).max(30),
+    also: z.array(z.string().uuid()).max(5).default([]),
+    bather: z.object({ hours: z.number().int().min(1).max(12), adults: z.number().int().min(1).max(12), kids: z.number().int().min(0).max(10) }).strict().nullable().default(null),
+    comment: z.string().trim().max(1000).default(""),
+    method: z.enum(["card", "sbp", "certificate", "invoice"]),
+    useBonus: z.boolean().default(false),
+    consent: z.literal(true),
+  })
+  .strict();
+
+const STATUS: Partial<Record<CreateError | "bad_payment", number>> = { bath_not_found: 404, dates_taken: 409, too_many_pending: 429, own_bath: 403 };
+
+/**
+ * Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер.
+ * Тестовый режим: платёжный сервис ещё не подключён — деньги не списываются, заказ и оплата записываются как настоящие.
+ */
+export async function POST(req: Request) {
+  const session = await currentSession();
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });
+  const parsed = await parseJson(req, Body);
+  if ("response" in parsed) return parsed.response;
+  const d = parsed.data;
+  const input = {
+    bathId: d.bathId,
+    deliveryAt: new Date(d.deliveryAt),
+    pickupAt: new Date(d.pickupAt),
+    selfPickup: d.selfPickup,
+    address: d.address,
+    extras: d.extras,
+    comment: d.comment,
+    also: d.also,
+    bather: d.bather,
+  };
+  // Бонусы: списываем сколько есть, но не больше суммы заказа — точную сумму проверит транзакция.
+  let bonus = 0;
+  if (d.useBonus) {
+    const { priceCart } = await import("@/server/orders");
+    const cart = await priceCart(input);
+    if ("error" in cart) return NextResponse.json({ error: cart.error }, { status: STATUS[cart.error] ?? 422, headers: noStore });
+    const total = [cart.main, ...cart.also].reduce((s, p) => s + p.quote.orderTotal, 0);
+    bonus = Math.min(await bonusBalance(session.userId), total);
+  }
+  const r = await placeCart(session.userId, input, { method: d.method, bonus, cert: 0, certId: null });
+  if ("error" in r) return NextResponse.json({ error: r.error }, { status: STATUS[r.error] ?? 422, headers: noStore });
+  await audit(session.userId, "checkout.paid", hashIp(clientIp(req.headers)), { orders: r.ids.length, method: d.method, provider: "test" }, { type: "order_group", id: r.groupId });
+  return NextResponse.json({ ok: true, groupId: r.groupId, ids: r.ids }, { status: 201, headers: noStore });
+}

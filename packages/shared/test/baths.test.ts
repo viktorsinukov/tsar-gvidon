@@ -25,12 +25,19 @@ test("ИНН соответствует правовому статусу", () =
 });
 
 test("чек-лист и комплект очищаются от неизвестных значений", () => {
-  assert.deepEqual(sanitizeChecklist({ main: ["steam_room", "x", "steam_room"], evil: ["a"], stove: "no" }), { main: ["steam_room"] });
+  // Старый формат (список ключей) переводится в новые пункты; мусор отбрасывается
+  assert.deepEqual(sanitizeChecklist({ main: ["steam_room", "x", "steam_room"], evil: ["a"], stove: "no" }), { main: { steam_dressing: "" } });
+  assert.deepEqual(sanitizeChecklist({ main: ["wood_stove"] }), { stove: { stove: "дровяная" } });
+  assert.deepEqual(sanitizeChecklist({ stove: { hot_tank: " 50 л ", rocket: "x" }, main: { site_size: "3 × 6 м" } }), { stove: { hot_tank: "50 л" }, main: { site_size: "3 × 6 м" } });
   assert.deepEqual(sanitizeChecklist(null), {});
   assert.deepEqual(
     sanitizeKit([{ item: "brooms", qty: 4 }, { item: "brooms", qty: 2 }, { item: "rocket", qty: 1 }, { item: "hats", qty: 0 }, { item: "oils", qty: 2.5 }]),
-    [{ item: "brooms", qty: 4 }],
+    [{ item: "brooms", label: "Веник", qty: "4 шт", note: "" }],
   );
+  assert.deepEqual(sanitizeKit([{ item: "firewood", qty: "2 мешка", note: "берёзовые" }, { item: "custom-1", label: "Гамак", qty: "1 шт" }, { item: "custom-2", qty: "1" }]), [
+    { item: "firewood", label: "Дрова", qty: "2 мешка", note: "берёзовые" },
+    { item: "custom-1", label: "Гамак", qty: "1 шт", note: "" },
+  ]);
 });
 
 test("окна доставки", () => {
