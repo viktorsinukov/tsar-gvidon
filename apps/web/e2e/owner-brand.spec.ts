@@ -68,6 +68,13 @@ test.describe("Фирменные допы «Царь Гвидон» (прото
     await owner.getByRole("button", { name: "Оплатить 14 900 ₽" }).click();
     await expect(owner.getByTestId("brand-pool").getByTestId("brand-qty")).toHaveText("2 шт");
 
+    // Опубликованная баня: правила меняются без повторной проверки
+    await owner.goto(`/owner/baths/${bathId}?step=4`);
+    await owner.getByLabel("Правила бани").fill("Не курить внутри. Дрова — только из комплекта.");
+    await owner.getByRole("button", { name: "Сохранить правила" }).click();
+    await expect(owner.getByTestId("wizard-message")).toContainText("Сохранено");
+    await expect(owner.getByTestId("bath-status")).toHaveText("Опубликована");
+
     // Сводка: блок фирменных допов, скрыть и вернуть
     await owner.goto("/owner");
     const block = owner.getByTestId("summary-brand");

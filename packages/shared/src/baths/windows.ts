@@ -7,6 +7,8 @@ export interface DeliveryWindow {
   weekday: number;
   from: number;
   to: number;
+  /** Окно только для привоза или только для забора (прототип 6.1); без поля — для обоих. */
+  leg?: "delivery" | "pickup";
 }
 
 export function sanitizeWindows(input: unknown): DeliveryWindow[] {
@@ -14,13 +16,13 @@ export function sanitizeWindows(input: unknown): DeliveryWindow[] {
   const out: DeliveryWindow[] = [];
   for (const w of input.slice(0, 50)) {
     if (!w || typeof w !== "object") continue;
-    const { weekday, from, to } = w as Record<string, unknown>;
+    const { weekday, from, to, leg } = w as Record<string, unknown>;
     if (![weekday, from, to].every((v) => typeof v === "number" && Number.isInteger(v))) continue;
     const wd = weekday as number;
     const f = from as number;
     const t = to as number;
     if (wd < 1 || wd > 7 || f < 0 || t > 1440 || f >= t) continue;
-    out.push({ weekday: wd, from: f, to: t });
+    out.push(leg === "delivery" || leg === "pickup" ? { weekday: wd, from: f, to: t, leg } : { weekday: wd, from: f, to: t });
   }
   return out.sort((a, b) => a.weekday - b.weekday || a.from - b.from);
 }
@@ -35,6 +37,8 @@ export function formatHHMM(min: number): string {
 }
 
 /** Попадает ли момент (день недели и минута) в одно из окон. */
-export function inWindow(windows: readonly DeliveryWindow[], weekday: number, minute: number): boolean {
-  return windows.some((w) => w.weekday === weekday && minute >= w.from && minute < w.to);
+export function inWindow(windows: readonly DeliveryWindow[], weekday: number, minute: number, leg?: "delivery" | "pickup"): boolean {
+  const own = leg ? windows.filter((w) => !w.leg || w.leg === leg) : windows;
+  const list = own.length ? own : windows;
+  return list.some((w) => w.weekday === weekday && minute >= w.from && minute < w.to);
 }

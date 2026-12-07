@@ -236,6 +236,9 @@ model Bath {
   sizeText        String?    @map("size_text")
   material        String?
   weightKg        Int?       @map("weight_kg")
+  heatMinutes     Int?       @map("heat_minutes")   // прогрев, мин (прототип 6.1)
+  manufacturer    String?                            // производитель
+  videoChapters   String[]   @default([]) @map("video_chapters") // разделы видеоинструкции (прототип 6.4)
   description     String?
   checklist       Json       @default("{}")  // «Что внутри» по группам
   kit             Json       @default("[]")  // «Входит в комплект»

@@ -20,6 +20,7 @@ const Body = z
   .object({
     category: z.enum(["brooms", "herbs_oils", "textile", "tub", "firewood_site", "tea"]),
     title: z.string().trim().min(2).max(80),
+    note: z.string().trim().max(80).optional(),
     price: z.number().int().min(0).max(100_000),
   })
   .strict();
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "too_many" }, { status: 429, headers: noStore });
   }
   const e = await prisma.ownerExtra.create({
-    data: { ownerId: owner.session.userId, category: parsed.data.category, title: parsed.data.title, price: parsed.data.price * 100 },
+    data: { ownerId: owner.session.userId, category: parsed.data.category, title: parsed.data.title, note: parsed.data.note || null, price: parsed.data.price * 100 },
   });
   return NextResponse.json({ ok: true, id: e.id }, { status: 201, headers: noStore });
 }

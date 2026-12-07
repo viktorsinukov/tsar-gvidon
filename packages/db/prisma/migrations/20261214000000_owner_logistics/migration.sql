@@ -46,3 +46,6 @@ CREATE TABLE "review_gifts" (
 );
 CREATE UNIQUE INDEX "review_gifts_review_id_key" ON "review_gifts"("review_id");
 CREATE INDEX "review_gifts_client_id_owner_id_idx" ON "review_gifts"("client_id", "owner_id");
+
+-- Мастер новой бани (прототип 6.1): прогрев и производитель
+ALTER TABLE "baths" ADD COLUMN "heat_minutes" INTEGER, ADD COLUMN "manufacturer" TEXT, ADD COLUMN "video_chapters" TEXT[] DEFAULT ARRAY[]::TEXT[];

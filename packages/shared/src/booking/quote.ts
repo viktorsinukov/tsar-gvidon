@@ -61,9 +61,9 @@ export function localParts(at: Date, offsetMin = MSK_OFFSET_MIN): { weekday: num
   return { weekday: wd === 0 ? 7 : wd, minute: local.getUTCHours() * 60 + local.getUTCMinutes() };
 }
 
-function leg(p: BathPricing, roadKm: number, at: Date): LegInfo | "outside" {
+function leg(p: BathPricing, roadKm: number, at: Date, kind: "delivery" | "pickup"): LegInfo | "outside" {
   const { weekday, minute } = localParts(at);
-  const inside = p.windows.length === 0 || inWindow(p.windows, weekday, minute);
+  const inside = p.windows.length === 0 || inWindow(p.windows, weekday, minute, kind);
   if (!inside && p.tariff.nightSurcharge <= 0) return "outside";
   // Ночная надбавка определяется окнами бани, а не часами суток.
   const base = quoteLeg({ ...p.tariff, nightSurcharge: 0, nightFromMinute: 0, nightToMinute: 0 }, roadKm, minute);
@@ -92,8 +92,8 @@ export function quoteBath(p: BathPricing, input: QuoteInput): Quote {
     if (!p.selfPickup) return { ok: false, reason: "self_pickup_unavailable" };
   } else {
     const roadKm = Math.max(0, (input.straightKm ?? 0) * ROAD_FACTOR);
-    const d = leg(p, roadKm, deliveryAt);
-    const u = leg(p, roadKm, pickupAt);
+    const d = leg(p, roadKm, deliveryAt, "delivery");
+    const u = leg(p, roadKm, pickupAt, "pickup");
     if (d === "outside" || u === "outside") return { ok: false, reason: "outside_windows" };
     delivery = d;
     pickup = u;

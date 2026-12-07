@@ -1,49 +1,231 @@
 "use client";
 
-import { useState } from "react";
-import {
-  BATH_TYPES,
-  CHECKLIST,
-  KIT_ITEMS,
-  MAX_PHOTOS,
-  MIN_PHOTOS,
-  formatHHMM,
-  parseHHMM,
-  type BathTypeCode,
-  type ChecklistGroup,
-  type KitItemCode,
-} from "@gvidon/shared";
-import { api, Button, Field, Input, Notice, NumberInput, Select, StatusBadge, Textarea } from "@/components/ui";
+/* eslint-disable @next/next/no-img-element -- закрытые файлы отдаются API с проверкой прав */
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { BATH_TYPES, CHECKLIST, EXTRA_CATALOG, EXTRA_CATEGORIES, KIT_ITEMS, MAX_PHOTOS, MIN_PHOTOS, formatHHMM, parseHHMM, type BathTypeCode, type ChecklistGroup, type City, type ExtraCategory } from "@gvidon/shared";
+import { api, STATUS_LABELS } from "@/components/ui";
 import type { BathView } from "@/server/owner";
 
-type StepKey = "basics" | "inside" | "kit" | "rules" | "delivery";
-const STEPS: { key: StepKey; label: string }[] = [
-  { key: "basics", label: "1. Основное, фото, цены" },
-  { key: "inside", label: "2. Что внутри" },
-  { key: "kit", label: "3. Комплект" },
-  { key: "rules", label: "4. Правила" },
-  { key: "delivery", label: "5. Доставка" },
+type Step = 1 | 2 | 3 | 4;
+const STEPS: { n: Step; label: string }[] = [
+  { n: 1, label: "Основное и фото" },
+  { n: 2, label: "Что внутри" },
+  { n: 3, label: "Комплект и допы" },
+  { n: 4, label: "Правила и видео" },
 ];
-const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const STEP_OF = { basics: 1, delivery: 1, inside: 2, kit: 3, rules: 4 } as const;
+const CHAPTERS = [
+  ["stove", "Как растопить печь и сколько ждать"],
+  ["water", "Вода: бак, слив, трап"],
+  ["light", "Свет и электричество"],
+  ["tub", "Купель или чан"],
+  ["safety", "Безопасность: дверь, угли, дети"],
+  ["cleanup", "Как сдать баню чистой"],
+] as const;
+const GIFTS = [
+  ["discount10", "Скидка 10 % на следующий заказ"],
+  ["brooms", "Веники в подарок"],
+  ["", "Без подарка"],
+] as const;
 
-export function BathWizard({ initial }: { initial: BathView }) {
+const rubS = (n: number | null | undefined) => (n || n === 0 ? `${n.toLocaleString("ru-RU")} ₽` : "—");
+const lbl: CSSProperties = { display: "flex", flexDirection: "column", gap: "4px", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" };
+const inp: CSSProperties = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "600 15px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" };
+const stepBtn: CSSProperties = { width: "32px", height: "32px", flex: "none", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "800 16px var(--font-manrope)", color: "#15263b", cursor: "pointer" };
+const valBox: CSSProperties = { minWidth: "76px", height: "34px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", border: "1.5px solid #15263b", font: "800 14px var(--font-manrope)" };
+
+function Card({ title, children, aside, style }: { title: string; children: ReactNode; aside?: ReactNode; style?: CSSProperties }) {
+  return (
+    <section className="card" style={style} aria-label={title}>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "8px" }}>
+        <h2 style={{ fontSize: "20px" }}>{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Switch({ on, label, onChange, note }: { on: boolean; label: string; onChange: (v: boolean) => void; note?: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} data-testid="wizard-switch" onClick={() => onChange(!on)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", padding: "12px 14px", borderRadius: "12px", border: `1.5px solid ${on ? "#3e6a4a" : "#e2e5ea"}`, background: on ? "#e5f4e4" : "#ffffff", textAlign: "left", cursor: "pointer" }}>
+      <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+        <strong style={{ font: "800 14px var(--font-manrope)", color: "#15263b" }}>{label}</strong>
+        {note && <span style={{ font: "600 11px var(--font-manrope)", color: "#5a4a3c" }}>{note}</span>}
+      </span>
+      <span style={{ position: "relative", flex: "none", width: "40px", height: "22px", borderRadius: "11px", background: on ? "#3e6a4a" : "#a09a92" }}>
+        <span style={{ position: "absolute", top: "3px", left: on ? "21px" : "3px", width: "16px", height: "16px", borderRadius: "50%", background: "#ffffff" }} />
+      </span>
+    </button>
+  );
+}
+
+function Stepper({ label, value, onChange, step, min = 0, max = 1_000_000, format = rubS }: { label: string; value: number; onChange: (v: number) => void; step: number; min?: number; max?: number; format?: (v: number) => string }) {
+  return (
+    <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+      <button type="button" aria-label={`${label}: меньше`} onClick={() => onChange(Math.max(min, value - step))} style={stepBtn}>
+        −
+      </button>
+      <span style={valBox} aria-label={label}>
+        {format(value)}
+      </span>
+      <button type="button" aria-label={`${label}: больше`} onClick={() => onChange(Math.min(max, value + step))} style={stepBtn}>
+        +
+      </button>
+    </span>
+  );
+}
+
+export interface WizardExtra {
+  id: string;
+  category: string;
+  title: string;
+  note: string | null;
+  price: number;
+  active: boolean;
+}
+
+/** Мастер новой бани по прототипам 6.1–6.4. Черновик сохраняется на каждом шаге. */
+export function BathWizard({ initial, initialStep, extras, brand, showExtras, tubs }: { initial: BathView; initialStep: number; extras: WizardExtra[]; brand: { tariff: boolean; owned: string[] }; showExtras: boolean; tubs: string[] }) {
   const [view, setView] = useState(initial);
-  const [step, setStep] = useState<StepKey>("basics");
-  const [msg, setMsg] = useState<{ kind: "success" | "error" | "warning"; text: string } | null>(null);
+  const [step, setStep] = useState<Step>(initialStep as Step);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function save(stepKey: StepKey, data: unknown) {
+  // Шаг 1
+  const [title, setTitle] = useState(view.title);
+  const [type, setType] = useState(view.type as BathTypeCode);
+  const [year, setYear] = useState(view.year ? String(view.year) : "");
+  const [sizeText, setSizeText] = useState(view.sizeText);
+  const [capacity, setCapacity] = useState(view.capacity ? String(view.capacity) : "");
+  const [heat, setHeat] = useState(view.heatMinutes ? String(view.heatMinutes) : "");
+  const [manufacturer, setManufacturer] = useState(view.manufacturer);
+  const [weight, setWeight] = useState(view.weightKg ? String(view.weightKg) : "");
+  const [description, setDescription] = useState(view.description);
+  const [day1, setDay1] = useState(view.prices.day1 ? String(view.prices.day1) : "");
+  const [day2, setDay2] = useState(view.prices.day2 ? String(view.prices.day2) : "");
+  const [day3, setDay3] = useState(view.prices.day3plus ? String(view.prices.day3plus) : "");
+  const [hourlyOn, setHourlyOn] = useState(view.hourly !== null);
+  const [minHours, setMinHours] = useState(view.hourly?.minHours ?? 3);
+  const [pkg, setPkg] = useState(view.hourly?.packagePrice ?? 2400);
+  const [extra, setExtra] = useState(view.hourly?.extraHourPrice ?? 700);
+  const [reduced, setReduced] = useState(view.hourly?.reducedHourPrice ?? 650);
+  const win = (leg: "delivery" | "pickup", fallback: [number, number]) => {
+    const w = view.delivery.windows.find((x) => x.leg === leg) ?? view.delivery.windows.find((x) => !x.leg);
+    return w ? [w.from, w.to] : fallback;
+  };
+  const [dWin, setDWin] = useState(win("delivery", [600, 1200]));
+  const [pWin, setPWin] = useState(win("pickup", [540, 1260]));
+  const [night, setNight] = useState(view.delivery.tariff.nightSurcharge > 0);
+  const [deposit, setDeposit] = useState(view.deposit !== null ? String(view.deposit) : "");
+  const [selfPickup, setSelfPickup] = useState(view.delivery.selfPickup);
+  const [baseAddr, setBaseAddr] = useState(view.delivery.baseAddress);
+  const [basePt, setBasePt] = useState<{ lat: number; lng: number } | null>(view.delivery.lat !== null && view.delivery.lng !== null ? { lat: view.delivery.lat, lng: view.delivery.lng } : null);
+  const [cities, setCities] = useState<City[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Шаг 2
+  const [checklist, setChecklist] = useState<Record<string, Record<string, string>>>(view.checklist as Record<string, Record<string, string>>);
+
+  // Шаг 3
+  const [kit, setKit] = useState(() => {
+    const rows: { item: string; label: string; on: boolean; qty: string; note: string; custom?: boolean }[] = Object.entries(KIT_ITEMS).map(([k, label]) => {
+      const cur = view.kit.find((x) => x.item === k);
+      return { item: k, label, on: Boolean(cur), qty: cur?.qty ?? "", note: cur?.note ?? "" };
+    });
+    for (const k of view.kit.filter((x) => !(x.item in KIT_ITEMS))) rows.push({ item: k.item, label: k.label, on: true, qty: k.qty, note: k.note });
+    return rows;
+  });
+  const [cat, setCat] = useState(() =>
+    EXTRA_CATALOG.map((c) => {
+      const ex = extras.find((e) => e.category === c.category && e.title === c.title);
+      return { ...c, on: ex?.active ?? false, price: ex ? ex.price : c.price, id: ex?.id ?? null };
+    }),
+  );
+  const [allCat, setAllCat] = useState(false);
+  const [svcOn, setSvcOn] = useState(showExtras);
+
+  // Шаг 4
+  const [cleanOn, setCleanOn] = useState((view.cleaningFee ?? 0) > 0);
+  const [cleaning, setCleaning] = useState(view.cleaningFee ? String(view.cleaningFee) : "2000");
+  const [rules, setRules] = useState(view.rules);
+  const [chapters, setChapters] = useState<string[]>(view.videoChapters.length ? view.videoChapters : CHAPTERS.map((c) => c[0]));
+  const [gift, setGift] = useState(view.reviewGift ?? "");
+  const [videoBusy, setVideoBusy] = useState(false);
+
+  const n = (s: string) => (s.trim() === "" ? null : Number(s.replace(/\s/g, "").replace(",", ".")));
+  const missingStep = (s: Step) => view.missing.some((m) => STEP_OF[m.step] === s);
+
+  async function patch(stepKey: "basics" | "inside" | "kit" | "rules" | "delivery", data: unknown) {
+    const r = await api<{ bath?: BathView; warnings?: string[]; fields?: string[] }>(`/api/owner/baths/${view.id}`, "PATCH", { step: stepKey, data });
+    if (!r.ok || !r.data.bath) throw new Error(r.data.fields?.length ? `Проверьте поля: ${r.data.fields.join(", ")}` : "Не удалось сохранить.");
+    setView(r.data.bath);
+    return r.data.warnings ?? [];
+  }
+
+  const insideData = (cl = checklist) => ({ year: n(year) ?? view.year ?? 0, capacity: n(capacity) ?? view.capacity ?? 0, sizeText, material: view.material, weightKg: n(weight), heatMinutes: n(heat), manufacturer, checklist: cl });
+  const rulesData = () => ({ deposit: n(deposit) ?? 0, cleaningFee: cleanOn ? (n(cleaning) ?? 0) : 0, rules, reviewGift: gift || null, videoChapters: chapters });
+
+  async function saveStep(s: Step): Promise<boolean> {
     setBusy(true);
     setMsg(null);
-    const r = await api<{ bath?: BathView; warnings?: string[]; fields?: string[] }>(`/api/owner/baths/${view.id}`, "PATCH", { step: stepKey, data });
-    setBusy(false);
-    if (!r.ok || !r.data.bath) {
-      setMsg({ kind: "error", text: r.data.fields?.length ? `Проверьте поля: ${r.data.fields.join(", ")}` : "Не удалось сохранить." });
+    try {
+      let warnings: string[] = [];
+      if (s === 1) {
+        const d1 = n(day1) ?? 0;
+        if (d1 > 0 && title.trim().length >= 3) warnings = await patch("basics", {
+          title,
+          type,
+          description,
+          prices: { day1: d1, day2: n(day2) ?? d1, day3plus: n(day3) ?? n(day2) ?? d1 },
+          hourly: hourlyOn ? { minHours, packagePrice: pkg, extraHourPrice: extra, reducedHourPrice: reduced || null } : null,
+        });
+        if (n(year) && n(capacity)) await patch("inside", insideData());
+        const t = view.delivery.tariff;
+        await patch("delivery", {
+          selfPickup,
+          baseAddress: baseAddr,
+          lat: basePt?.lat ?? null,
+          lng: basePt?.lng ?? null,
+          radiusKm: view.delivery.radiusKm ?? 30,
+          tariff: { baseFee: t.baseFee, freeKm: t.freeKm || 10, pricePerKm: t.pricePerKm || 100, nightSurcharge: night ? t.nightSurcharge || 1000 : 0 },
+          windows: [1, 2, 3, 4, 5, 6, 7].flatMap((weekday) => [
+            { weekday, from: dWin[0]!, to: dWin[1]!, leg: "delivery" as const },
+            { weekday, from: pWin[0]!, to: pWin[1]!, leg: "pickup" as const },
+          ]),
+        });
+        if (n(deposit) !== null) await patch("rules", { ...rulesData(), cleaningFee: view.cleaningFee ?? 0, rules: view.rules });
+      } else if (s === 2) {
+        warnings = await patch("inside", insideData());
+      } else if (s === 3) {
+        await patch("kit", { kit: kit.filter((k) => k.on && k.qty.trim() && k.label.trim()).map((k) => ({ item: k.item, label: k.label, qty: k.qty.trim(), note: k.note.trim() })) });
+        for (const c of cat) {
+          if (c.id) {
+            const before = extras.find((e) => e.id === c.id);
+            if (before && (before.active !== c.on || before.price !== c.price)) await api(`/api/owner/extras/${c.id}`, "PATCH", { active: c.on, price: c.price });
+          } else if (c.on) {
+            const r = await api<{ id?: string }>("/api/owner/extras", "POST", { category: c.category, title: c.title, note: c.note, price: c.price });
+            if (r.ok && r.data.id) c.id = r.data.id;
+          }
+        }
+      } else {
+        warnings = await patch("rules", rulesData());
+      }
+      setMsg({ ok: true, text: warnings.length ? `Сохранено. ${warnings.join(". ")}` : "Сохранено" });
+      return true;
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "Не удалось сохранить." });
       return false;
+    } finally {
+      setBusy(false);
     }
-    setView(r.data.bath);
-    setMsg(r.data.warnings?.length ? { kind: "warning", text: r.data.warnings.join(". ") } : { kind: "success", text: "Сохранено" });
-    return true;
+  }
+
+  /** Переход по шагам: сохраняем текущий шаг; незаполненный черновик не мешает перейти — недостающее видно в списке на шаге 4. */
+  async function go(s: Step) {
+    await saveStep(step);
+    setStep(s);
+    window.scrollTo({ top: 0 });
   }
 
   async function reload() {
@@ -52,185 +234,579 @@ export function BathWizard({ initial }: { initial: BathView }) {
   }
 
   async function submit() {
+    if (!(await saveStep(4))) return;
     setBusy(true);
-    setMsg(null);
     const r = await api<{ error?: string }>(`/api/owner/baths/${view.id}/submit`, "POST");
     setBusy(false);
-    if (!r.ok) return setMsg({ kind: "error", text: r.data.error === "incomplete" ? "Заполните отмеченные пункты." : "Не удалось отправить." });
+    if (!r.ok) return setMsg({ ok: false, text: r.data.error === "incomplete" ? "Заполните отмеченные пункты." : "Не удалось отправить." });
     await reload();
-    setMsg({ kind: "success", text: "Отправлено на модерацию. Мы сообщим о решении." });
+    setMsg({ ok: true, text: "Отправлено на проверку. Проверка новой бани — до 24 часов, мы сообщим о решении." });
   }
 
   const canSubmit = view.status === "draft" || view.status === "rejected";
+  const d1 = n(day1) ?? 0;
+  const d2 = n(day2) ?? d1;
+  const d3 = n(day3) ?? d2;
+  const hourCalc = (h: number) => (h <= minHours ? { how: `пакет ${minHours} ч`, sum: pkg } : h < 5 ? { how: `пакет + ${h - minHours} × ${rubS(extra)}`, sum: pkg + (h - minHours) * extra } : { how: `${h} × ${rubS(reduced || extra)}`, sum: h * (reduced || extra) });
+  const deliveryPrice = view.delivery.tariff.pricePerKm || 100;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl text-navy">{view.title}</h1>
-        <StatusBadge status={view.status} />
+    <>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
+          <h1 className="ch">{view.status === "draft" ? "Новая баня" : view.title}</h1>
+          <span className={view.status === "published" ? "pill ok" : view.status === "rejected" ? "pill bad" : "pill wait"} data-testid="bath-status">
+            {STATUS_LABELS[view.status] ?? view.status}
+          </span>
+        </div>
+        <button type="button" className="pbtn line" disabled={busy} onClick={() => void saveStep(step)}>
+          Сохранить черновик
+        </button>
       </div>
-      {view.status === "rejected" && view.moderationNote && <Notice kind="error">Модератор: {view.moderationNote}</Notice>}
-      {view.status === "published" && (
-        <Notice>Цены, комплект, правила и доставку можно менять сразу. Изменение названия, типа или описания отправит баню на повторную модерацию.</Notice>
-      )}
+      {view.status === "rejected" && view.moderationNote && <p style={{ margin: 0, padding: "10px 14px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 700 }}>Модератор: {view.moderationNote}</p>}
+      {view.status === "published" && <p style={{ margin: 0, padding: "10px 14px", borderRadius: "12px", background: "#f9eeda", color: "#7b5a12", fontSize: "14px" }}>Цены, комплект, правила и доставку можно менять сразу. Изменение названия, типа или описания отправит баню на повторную проверку.</p>}
 
-      <nav className="flex flex-wrap gap-2" aria-label="Шаги">
+      <nav style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))", gap: "8px" }} aria-label="Шаги">
         {STEPS.map((s) => {
-          const todo = view.missing.some((m) => m.step === s.key);
+          const cur = s.n === step;
+          const done = s.n < step || (!missingStep(s.n) && s.n !== step && view.missing.length < 8);
           return (
-            <button
-              key={s.key}
-              type="button"
-              aria-current={step === s.key ? "step" : undefined}
-              onClick={() => {
-                setStep(s.key);
-                setMsg(null);
-              }}
-              className={`btn rounded-full border px-4 text-sm ${step === s.key ? "border-navy bg-navy text-paper" : "border-navy/20 bg-white text-navy"}`}
-            >
+            <button key={s.n} type="button" aria-current={cur ? "step" : undefined} aria-label={`Шаг ${s.n}: ${s.label}`} onClick={() => void go(s.n)} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px 14px", borderRadius: "12px", border: 0, borderBottom: `4px solid ${cur || s.n < step ? "#c9962f" : "#e2e5ea"}`, background: cur ? "#fbf3e0" : "#f4f5f7", font: "700 14px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}>
+              <span style={{ flex: "none", width: "26px", height: "26px", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", background: cur || s.n < step ? "#15263b" : "#ffffff", color: cur || s.n < step ? "#ffffff" : "#5a4a3c", fontWeight: 800 }}>{s.n < step && done ? "✓" : s.n}</span>
               {s.label}
-              {todo && <span className="ml-2 inline-block size-2 rounded-full bg-amber-500" aria-label="нужно заполнить" />}
+              {missingStep(s.n) && <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#c9962f" }} aria-label="нужно заполнить" />}
             </button>
           );
         })}
       </nav>
 
-      <section className="rounded-2xl border border-navy/10 bg-white p-5">
-        {step === "basics" && <BasicsStep view={view} busy={busy} onSave={(d) => save("basics", d)} onPhotosChanged={reload} />}
-        {step === "inside" && <InsideStep view={view} busy={busy} onSave={(d) => save("inside", d)} />}
-        {step === "kit" && <KitStep view={view} busy={busy} onSave={(d) => save("kit", d)} />}
-        {step === "rules" && <RulesStep view={view} busy={busy} onSave={(d) => save("rules", d)} />}
-        {step === "delivery" && <DeliveryStep view={view} busy={busy} onSave={(d) => save("delivery", d)} />}
-      </section>
+      {step === 1 && (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: "16px", alignItems: "start" }}>
+            <Card title="Основное">
+              <label style={lbl}>
+                НАЗВАНИЕ
+                <input aria-label="Название" style={inp} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
+              </label>
+              <div className="grid2">
+                <label style={lbl}>
+                  ТИП
+                  <select aria-label="Тип" style={inp} value={type} onChange={(e) => setType(e.target.value as BathTypeCode)}>
+                    {Object.entries(BATH_TYPES).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label style={lbl}>
+                  ГОД ПРОИЗВОДСТВА *
+                  <input aria-label="Год производства" style={inp} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
+                </label>
+              </div>
+              <div className="grid3">
+                <label style={lbl}>
+                  ДЛИНА, М
+                  <input aria-label="Длина, м" style={inp} value={sizeText} maxLength={60} onChange={(e) => setSizeText(e.target.value)} />
+                </label>
+                <label style={lbl}>
+                  ВМЕСТИМОСТЬ
+                  <input aria-label="Вместимость" style={inp} inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
+                </label>
+                <label style={lbl}>
+                  ПРОГРЕВ, МИН
+                  <input aria-label="Прогрев, мин" style={inp} inputMode="numeric" value={heat} onChange={(e) => setHeat(e.target.value)} />
+                </label>
+              </div>
+              <div className="grid2">
+                <label style={lbl}>
+                  ПРОИЗВОДИТЕЛЬ
+                  <input aria-label="Производитель" style={inp} value={manufacturer} maxLength={80} onChange={(e) => setManufacturer(e.target.value)} />
+                </label>
+                <label style={lbl}>
+                  ВЕС С ПРИЦЕПОМ, КГ
+                  <input aria-label="Вес с прицепом, кг" style={inp} inputMode="numeric" value={weight} onChange={(e) => setWeight(e.target.value)} />
+                </label>
+              </div>
+              <label style={lbl}>
+                ОПИСАНИЕ
+                <textarea aria-label="Описание" rows={4} style={{ ...inp, height: "auto", padding: "10px 12px", resize: "vertical" }} value={description} maxLength={3000} onChange={(e) => setDescription(e.target.value)} placeholder="Кедровая бочка с панорамным окном, печь на дровах, бак 50 л." />
+              </label>
+            </Card>
+
+            <Card title="Цена и где стоит">
+              <div className="grid3">
+                <label style={lbl}>
+                  СУТКИ ПРИ АРЕНДЕ НА 1 СУТКИ
+                  <input aria-label="Аренда на 1 сутки" style={inp} inputMode="numeric" value={day1} onChange={(e) => setDay1(e.target.value)} placeholder="10 000" />
+                </label>
+                <label style={lbl}>
+                  НА 2 СУТОК
+                  <input aria-label="Аренда на 2 суток" style={inp} inputMode="numeric" value={day2} onChange={(e) => setDay2(e.target.value)} placeholder="9 000" />
+                </label>
+                <label style={lbl}>
+                  ОТ 3 СУТОК
+                  <input aria-label="Аренда от 3 суток" style={inp} inputMode="numeric" value={day3} onChange={(e) => setDay3(e.target.value)} placeholder="7 000" />
+                </label>
+              </div>
+              {d1 > 0 && (
+                <span style={{ fontSize: "12px", color: "#5a4a3c" }} data-testid="day-calc">
+                  Цена за одни сутки снижается с длительностью. Клиент заплатит: 1 сутки — {rubS(d1)}, 2 суток — {rubS(d2 * 2)}, 3 суток — {rubS(d3 * 3)}, 5 суток — {rubS(d3 * 5)}.
+                </span>
+              )}
+              <Switch on={hourlyOn} label="⏱ Сдаю почасово" onChange={setHourlyOn} />
+              {hourlyOn && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e2e5ea" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <strong style={{ fontSize: "14px" }}>Минимальный заказ</strong>
+                    <span style={{ display: "flex", flexWrap: "wrap", gap: "4px" }} role="radiogroup" aria-label="Минимальный заказ">
+                      {[1, 2, 3, 4, 5, 6].map((h) => (
+                        <button key={h} type="button" role="radio" aria-checked={minHours === h} aria-label={`Минимум ${h} ч`} onClick={() => setMinHours(h)} style={{ minWidth: "38px", height: "30px", borderRadius: "8px", border: `1.5px solid ${minHours === h ? "#15263b" : "#e2e5ea"}`, background: minHours === h ? "#15263b" : "#ffffff", color: minHours === h ? "#ffffff" : "#15263b", font: "800 12px var(--font-manrope)", cursor: "pointer" }}>
+                          {h} ч
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                  {(
+                    [
+                      [`Первые ${minHours} ч`, "минимальный пакет", "Пакет", pkg, setPkg],
+                      ["Каждый доп. час", "сверх минимального пакета", "Доп. час", extra, setExtra],
+                      ["Час при заказе от 5 до 12 ч", "все часы по сниженной цене", "Час от 5 ч", reduced, setReduced],
+                    ] as const
+                  ).map(([t, sub, aria, v, set]) => (
+                    <div key={aria} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <span style={{ display: "flex", flexDirection: "column" }}>
+                        <strong style={{ fontSize: "13px" }}>{t}</strong>
+                        <span style={{ fontSize: "11px", color: "#7b3f22" }}>{sub}</span>
+                      </span>
+                      <Stepper label={aria} value={v} onChange={set} step={100} />
+                    </div>
+                  ))}
+                  <span style={{ fontSize: "11px", color: "#5a4a3c" }}>Больше 12 ч — по цене суток. Почасовой заказ никогда не выйдет дороже суток.</span>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "10px 12px", borderRadius: "10px", background: "#fbf3e0", fontSize: "12px" }} data-testid="hour-calc">
+                    <strong>Так посчитаем клиенту:</strong>
+                    {[minHours, Math.max(minHours + 1, 4), 6, 10].map((h) => {
+                      const c = hourCalc(h);
+                      return (
+                        <div key={h} style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>
+                            {h} ч · {c.how}
+                          </span>
+                          <b>{rubS(c.sum)}</b>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e2e5ea" }}>
+                <strong style={{ fontSize: "14px" }}>Когда возите эту баню</strong>
+                {(
+                  [
+                    ["Привоз к клиенту", "Привоз", dWin, setDWin],
+                    ["Забор от клиента", "Забор", pWin, setPWin],
+                  ] as const
+                ).map(([t, aria, w, set]) => (
+                  <div key={aria} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "13px" }}>
+                    <span>{t}</span>
+                    <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" }}>
+                      с <Stepper label={`${aria} с`} value={w[0]!} onChange={(v) => set([Math.min(v, w[1]! - 30), w[1]!])} step={30} max={1410} format={formatHHMM} />
+                      до <Stepper label={`${aria} до`} value={w[1]!} onChange={(v) => set([w[0]!, Math.max(v, w[0]! + 30)])} step={30} max={1440} format={formatHHMM} />
+                    </span>
+                  </div>
+                ))}
+                <Switch on={night} label="🌙 Ночные заказы вне интервалов" note="Например, с 22:00 на 6 ч — до 04:00: привезёте к началу, заберёте в конце. С ночной надбавкой." onChange={setNight} />
+                <span style={{ fontSize: "11px", color: "#5a4a3c" }}>Клиент выберет время доставки и забора только внутри этих интервалов{night ? " или ночью с надбавкой" : ""}.</span>
+              </div>
+              <label style={{ ...lbl, maxWidth: "320px" }}>
+                ЗАЛОГ
+                <input aria-label="Залог, ₽" style={inp} inputMode="numeric" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="10 000" />
+              </label>
+              <label style={{ ...lbl, position: "relative" }}>
+                АДРЕС БАЗЫ (ОТКУДА ВЕЗЁМ)
+                <input
+                  aria-label="Адрес базы"
+                  style={inp}
+                  value={baseAddr}
+                  placeholder="Истра, ул. Заводская, 3"
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setBaseAddr(v);
+                    if (timer.current) clearTimeout(timer.current);
+                    timer.current = setTimeout(async () => {
+                      if (v.trim().length < 2) return setCities([]);
+                      const r = await fetch(`/api/cities?q=${encodeURIComponent(v.split(",")[0] ?? v)}`);
+                      if (r.ok) setCities(((await r.json()) as { items: City[] }).items);
+                    }, 200);
+                  }}
+                />
+                {cities.length > 0 && (
+                  <ul role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, margin: "4px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "10px", boxShadow: "0 8px 24px rgba(21,38,59,.18)", letterSpacing: 0 }}>
+                    {cities.map((c) => (
+                      <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBaseAddr((a) => (a.includes(",") ? a : `${c.name}, ${c.region}`));
+                            setBasePt({ lat: c.lat, lng: c.lng });
+                            setCities([]);
+                          }}
+                          style={{ width: "100%", minHeight: "40px", padding: "0 12px", border: 0, background: "#fff", textAlign: "left", font: "600 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
+                        >
+                          {c.name} <span style={{ color: "#5a4a3c", fontSize: "12px" }}>{c.region}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </label>
+              <div className="ph" style={{ height: "120px" }} aria-hidden="true">
+                {basePt ? `ТОЧКА БАЗЫ: ${basePt.lat.toFixed(4)}, ${basePt.lng.toFixed(4)}` : "КАРТА · ТОЧКА БАЗЫ — ВЫБЕРИТЕ ГОРОД ИЗ ПОДСКАЗОК"}
+              </div>
+              <label className="chk">
+                <input type="checkbox" checked={selfPickup} onChange={(e) => setSelfPickup(e.target.checked)} /> Возможен самовывоз со стоянки
+              </label>
+              <div style={lbl}>
+                ДОСТАВКА
+                <span style={{ ...inp, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  {deliveryPrice} ₽/км · до {view.delivery.radiusKm ?? 30} км
+                  <a href="/owner/delivery" style={{ fontSize: "13px", fontWeight: 800 }}>
+                    изменить
+                  </a>
+                </span>
+              </div>
+            </Card>
+          </div>
+          <Photos view={view} onChanged={reload} />
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(2)} style={{ minHeight: "52px", padding: "0 28px" }}>
+              Дальше — что внутри →
+            </button>
+          </div>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+          <p style={{ margin: 0, fontSize: "14px", color: "#5a4a3c" }}>Отметьте всё, что есть. На карточке клиент увидит компактный чек-лист «Что внутри». Чем подробнее — тем меньше вопросов и отказов.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: "12px", alignItems: "start" }}>
+            {(Object.entries(CHECKLIST) as [ChecklistGroup, (typeof CHECKLIST)[ChecklistGroup]][]).map(([g, def]) => (
+              <fieldset key={g} className="card" style={{ border: 0, margin: 0, gap: "6px" }}>
+                <legend className="tag" style={{ padding: 0, marginBottom: "6px" }}>
+                  {def.title.toUpperCase()}
+                </legend>
+                {Object.entries(def.items).map(([k, label]) => {
+                  const on = k in (checklist[g] ?? {});
+                  return (
+                    <div key={k} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", minHeight: "34px" }}>
+                      <label className="chk" style={{ flex: "1 1 160px" }}>
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={() =>
+                            setChecklist((c) => {
+                              const cur = { ...(c[g] ?? {}) };
+                              if (k in cur) delete cur[k];
+                              else cur[k] = "";
+                              return { ...c, [g]: cur };
+                            })
+                          }
+                        />
+                        {label}
+                      </label>
+                      {on && <input aria-label={`${label}: уточнение`} value={checklist[g]?.[k] ?? ""} maxLength={60} placeholder="уточнение" onChange={(e) => setChecklist((c) => ({ ...c, [g]: { ...(c[g] ?? {}), [k]: e.target.value } }))} style={{ ...inp, height: "34px", width: "150px", fontSize: "13px" }} />}
+                    </div>
+                  );
+                })}
+              </fieldset>
+            ))}
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}>
+            <button type="button" className="pbtn line" onClick={() => void go(1)}>
+              ← Назад
+            </button>
+            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(3)} style={{ minHeight: "52px", padding: "0 28px" }}>
+              Дальше — комплект и допы →
+            </button>
+          </div>
+        </>
+      )}
+
+      {step === 3 && (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(440px, 100%), 1fr))", gap: "16px", alignItems: "start" }}>
+            <Card title="Входит в комплект — бесплатно">
+              <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Что клиент получит в цене аренды. Количество и уточнение — обязательно.</span>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(140px, 1.3fr) minmax(80px, .8fr) minmax(120px, 1.4fr)", gap: "8px", alignItems: "center", fontSize: "14px" }} data-testid="kit-table">
+                <span className="tag" style={{ color: "#5a4a3c" }}>
+                  ПОЗИЦИЯ
+                </span>
+                <span className="tag" style={{ color: "#5a4a3c" }}>
+                  СКОЛЬКО
+                </span>
+                <span className="tag" style={{ color: "#5a4a3c" }}>
+                  КАКОЙ / УТОЧНЕНИЕ
+                </span>
+                {kit.map((k, i) => (
+                  <div key={k.item} style={{ display: "contents" }}>
+                    {k.custom ? (
+                      <input aria-label="Новая позиция: название" value={k.label} placeholder="Название" onChange={(e) => setKit((rows) => rows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))} style={{ ...inp, height: "38px" }} />
+                    ) : (
+                      <label className="chk">
+                        <input type="checkbox" checked={k.on} onChange={() => setKit((rows) => rows.map((r, j) => (j === i ? { ...r, on: !r.on } : r)))} />
+                        {k.label}
+                      </label>
+                    )}
+                    <input aria-label={`${k.custom ? "Новая позиция" : k.label}: сколько`} value={k.qty} maxLength={20} placeholder="1 шт" onChange={(e) => setKit((rows) => rows.map((r, j) => (j === i ? { ...r, qty: e.target.value, on: true } : r)))} style={{ ...inp, height: "38px" }} />
+                    <input aria-label={`${k.custom ? "Новая позиция" : k.label}: уточнение`} value={k.note} maxLength={80} placeholder="какой / уточнение" onChange={(e) => setKit((rows) => rows.map((r, j) => (j === i ? { ...r, note: e.target.value } : r)))} style={{ ...inp, height: "38px" }} />
+                  </div>
+                ))}
+              </div>
+              <button type="button" onClick={() => setKit((rows) => [...rows, { item: `custom-${rows.length + 1}`, label: "", on: true, qty: "", note: "", custom: true }])} style={{ alignSelf: "flex-start", border: 0, padding: 0, background: "transparent", textDecoration: "underline", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
+                + Добавить позицию
+              </button>
+            </Card>
+            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+              <Card title="Платные допы и ваши цены">
+                <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Отметьте, что можете привезти. Цены подставлены средние — поменяйте на свои. Допы общие для всех ваших бань.</span>
+                {(Object.keys(EXTRA_CATEGORIES) as ExtraCategory[]).map((cg) => {
+                  const items = cat.map((c, i) => ({ c, i })).filter(({ c }) => c.category === cg && (allCat || c.top || c.on));
+                  if (!items.length) return null;
+                  return (
+                    <div key={cg} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <span className="tag">{EXTRA_CATEGORIES[cg].toUpperCase()}</span>
+                      {items.map(({ c, i }) => (
+                        <div key={`${c.category}-${c.title}`} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <label className="chk" style={{ flex: 1 }}>
+                            <input type="checkbox" checked={c.on} onChange={() => setCat((rows) => rows.map((r, j) => (j === i ? { ...r, on: !r.on } : r)))} />
+                            <span style={{ display: "flex", flexDirection: "column" }}>
+                              {c.title}
+                              <span style={{ fontSize: "11px", fontWeight: 500, color: "#8a8580" }}>{c.note}</span>
+                            </span>
+                          </label>
+                          <input aria-label={`${c.title}: цена`} inputMode="numeric" value={c.price} onChange={(e) => setCat((rows) => rows.map((r, j) => (j === i ? { ...r, price: Math.max(0, Math.min(100_000, Number(e.target.value.replace(/\D/g, "")) || 0)) } : r)))} style={{ ...inp, width: "110px", height: "38px", textAlign: "right" }} />
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+                <button type="button" onClick={() => setAllCat((a) => !a)} style={{ alignSelf: "flex-start", border: 0, padding: 0, background: "transparent", textDecoration: "underline", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
+                  {allCat ? "Свернуть каталог" : `Показать все ${EXTRA_CATALOG.length} допов из каталога →`}
+                </button>
+              </Card>
+              <section className="card" style={{ background: "#fbf3e0", border: "1.5px solid #c9962f" }} aria-label="Фирменные допы">
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "8px" }}>
+                  <h2>★ Фирменные допы</h2>
+                  <span style={{ font: "800 11px var(--font-manrope)", color: "#3e6a4a" }}>ТАРИФ «БРЕНД»</span>
+                </div>
+                {brand.owned.length > 0 && <p style={{ margin: 0, fontSize: "14px" }}>Уже есть у вас: {brand.owned.join(", ")} — они автоматически доступны и для этой бани.</p>}
+                <p style={{ margin: 0, fontSize: "13px", color: "#5a4a3c" }}>Инвентарь общий для всех ваших бань. Добавьте бассейн, шатёр или мангал — и баня будет продаваться лучше.</p>
+                <a href="/owner/brand" className="pbtn" style={{ justifyContent: "center" }} onClick={() => void saveStep(3)}>
+                  ★ Купить и разместить фирменные допы →
+                </a>
+                <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Черновик бани сохранится — вернётесь к этому шагу.</span>
+              </section>
+              {tubs.length > 0 && (
+                <section className="card" aria-label="Чаны и купели рядом с баней">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px" }}>
+                    <h2>Ваши чаны и купели рядом с этой баней</h2>
+                    <span style={{ font: "800 11px var(--font-manrope)", color: "#7b3f22" }}>ПЛАТНАЯ УСЛУГА</span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: "13px", lineHeight: "19px" }}>
+                    У вас есть отдельно сдаваемые: <b>{tubs.join(", ")}</b>. Услуга «Показ допов» показывает их клиенту прямо под этой баней — в поиске и в блоке «Ещё у этого владельца» с кнопкой «Заказать». Без услуги чан виден только в вашем профиле.
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", padding: "12px", borderRadius: "12px", background: svcOn ? "#e5f4e4" : "#ffffff", border: `1.5px solid ${svcOn ? "#3e6a4a" : "#c9962f"}` }}>
+                    <span style={{ flex: 1, display: "flex", flexDirection: "column", fontSize: "13px" }}>
+                      <b>{svcOn ? "✓ «Показ допов» подключена · 2 000 ₽/мес" : "«Показ допов» не подключена"}</b>
+                      <span className="muted">{svcOn ? "Списывается из выплат. Действует для всех ваших бань." : "2 000 ₽/мес из выплат · для всех ваших бань"}</span>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`${svcOn ? "Отключить" : "Подключить"}: Показ допов в выдаче`}
+                      onClick={async () => {
+                        const r = await api("/api/owner/services", "POST", { code: "show_extras", active: !svcOn });
+                        if (r.ok) setSvcOn(!svcOn);
+                      }}
+                      className={svcOn ? "pbtn line" : "pbtn"}
+                    >
+                      {svcOn ? "Отключить" : "Подключить за 2 000 ₽/мес"}
+                    </button>
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}>
+            <button type="button" className="pbtn line" onClick={() => void go(2)}>
+              ← Назад
+            </button>
+            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(4)} style={{ minHeight: "52px", padding: "0 28px" }}>
+              Дальше — правила и видео →
+            </button>
+          </div>
+        </>
+      )}
+
+      {step === 4 && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(360px, 100%), 1fr))", gap: "16px", alignItems: "start" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px", gridColumn: "span 1", minWidth: 0 }}>
+            <Card title="Отмена брони" aside={<span className="tag">ПРАВИЛО ПЛАТФОРМЫ</span>}>
+              <span style={{ fontSize: "13px", color: "#5a4a3c" }} data-testid="cancel-rule">
+                Одинаково для всех бань — владелец не меняет. Клиент видит эти условия до оплаты. Удержанная сумма делится пополам: половина — вам в выплату, половина — платформе.
+              </span>
+              {(
+                [
+                  ["0 %", "отмена раньше чем за 12 ч до доставки — деньги клиенту полностью", ""],
+                  ["15 %", "отмена за 12–3 ч — удерживаем с клиента за сорванный заказ", "7,5 % вам"],
+                  ["30 %", "отмена менее чем за 3 ч — удерживаем с клиента", "15 % вам"],
+                ] as const
+              ).map(([p, t, you]) => (
+                <div key={p} style={{ display: "flex", gap: "12px", alignItems: "baseline", fontSize: "13px" }}>
+                  <strong style={{ minWidth: "44px", fontSize: "18px" }}>{p}</strong>
+                  <span>
+                    {t}
+                    {you && (
+                      <>
+                        {" · "}
+                        <b style={{ color: "#3e6a4a" }}>{you}</b>
+                      </>
+                    )}
+                  </span>
+                </div>
+              ))}
+              <p style={{ margin: 0, padding: "10px 12px", borderRadius: "10px", background: "#ffffff", fontSize: "13px" }}>
+                📵 <b>Контакты — за 3 часа до доставки.</b> Раньше ни вы, ни клиент не видите телефонов друг друга: только чат платформы. За 3 часа до доставки телефоны открываются обоим.
+              </p>
+              <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Интервалы доставки и забора, почасовые цены и ночные заказы задаются на шаге «Основное и фото» → «Цена и где стоит».</span>
+            </Card>
+            <Card title="Уборка">
+              <Switch on={cleanOn} label="Удерживать из залога, если баню сдали грязной" onChange={setCleanOn} />
+              {cleanOn && (
+                <label style={{ ...lbl, maxWidth: "260px" }}>
+                  СУММА УДЕРЖАНИЯ
+                  <input aria-label="Сумма за уборку, ₽" style={inp} inputMode="numeric" value={cleaning} onChange={(e) => setCleaning(e.target.value)} />
+                </label>
+              )}
+              <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Клиент увидит эту сумму до оплаты. Удержание — только по фото-акту при сдаче.</span>
+            </Card>
+            <Card title="Инструкция к бане — видео" aside={<span className="pill ok">РЕКОМЕНДУЕМ</span>}>
+              <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Клиент увидит видео в приложении, когда баню привезут. Не придётся каждый раз объяснять, где что включается.</span>
+              {view.video && <video src={view.video.url} controls style={{ width: "100%", maxWidth: "260px", aspectRatio: "9 / 16", borderRadius: "12px", background: "#15263b" }} data-testid="bath-video" />}
+              <label className="pbtn dark" style={{ alignSelf: "flex-start", cursor: "pointer" }}>
+                {videoBusy ? "Загрузка…" : view.video ? "Заменить видео" : "Загрузить видео"}
+                <input
+                  type="file"
+                  accept="video/mp4,video/quicktime"
+                  aria-label="Загрузить видео"
+                  disabled={videoBusy}
+                  style={{ position: "absolute", width: "1px", height: "1px", opacity: 0 }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    setVideoBusy(true);
+                    setMsg(null);
+                    const fd = new FormData();
+                    fd.set("bathId", view.id);
+                    fd.set("file", f);
+                    const r = await fetch("/api/media/video", { method: "POST", body: fd });
+                    setVideoBusy(false);
+                    if (!r.ok) {
+                      const code = ((await r.json().catch(() => ({}))) as { error?: string }).error;
+                      setMsg({ ok: false, text: code === "too_large" ? "Видео больше 100 МБ." : code === "unsupported_type" ? "Нужен файл MP4 или MOV." : "Не удалось загрузить видео." });
+                    } else {
+                      setMsg({ ok: true, text: "Видео загружено" });
+                      await reload();
+                    }
+                  }}
+                />
+              </label>
+              <span style={{ fontSize: "12px", color: "#5a4a3c" }}>
+                <b>Формат:</b> вертикальное видео 9:16, от 1 до 5 минут, MP4 или MOV. Снимайте при дневном свете, говорите в кадре.
+              </span>
+              <strong style={{ fontSize: "14px" }}>Что показать — разделы видео</strong>
+              {CHAPTERS.map(([k, t]) => (
+                <label key={k} className="chk">
+                  <input type="checkbox" checked={chapters.includes(k)} onChange={() => setChapters((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]))} />
+                  {t}
+                </label>
+              ))}
+              <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Отмеченные разделы станут закладками в видео — клиент сразу перейдёт к нужному месту. Перед публикацией видео проверяет модератор.</span>
+            </Card>
+            <Card title="Правила бани">
+              <textarea aria-label="Правила бани" rows={4} style={{ ...inp, height: "auto", padding: "10px 12px", resize: "vertical" }} value={rules} maxLength={3000} onChange={(e) => setRules(e.target.value)} placeholder="Не курить внутри, не лить воду на печь сверху…" />
+            </Card>
+            <Card title="Подарок за отзыв">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }} role="radiogroup" aria-label="Подарок за отзыв">
+                {GIFTS.map(([k, t]) => (
+                  <button key={k} type="button" role="radio" aria-checked={gift === k} onClick={() => setGift(k)} className={gift === k ? "pill navy" : "pill"} style={{ border: 0, minHeight: "34px", padding: "0 12px", cursor: "pointer" }}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </Card>
+          </div>
+          <aside className="card" style={{ position: "sticky", top: "16px" }} aria-label="Так увидит клиент">
+            <span className="tag">ТАК УВИДИТ КЛИЕНТ</span>
+            <strong style={{ fontSize: "16px" }}>Правила владельца</strong>
+            {(
+              [
+                ["Доставка", `${view.delivery.windows.length ? `привоз ${formatHHMM(dWin[0]!)}–${formatHHMM(dWin[1]!)}, забор ${formatHHMM(pWin[0]!)}–${formatHHMM(pWin[1]!)}` : "по договорённости"}${night ? ", ночью — с надбавкой" : ""}`],
+                ["Если сдать баню грязной", cleanOn ? `удержим ${rubS(n(cleaning) ?? 0)}` : "без удержания"],
+                ["Отмена", "бесплатно за 12 ч · 3–12 ч: −15 % · < 3 ч: −30 %"],
+                ["Подарок за отзыв", gift === "discount10" ? "скидка 10 %" : gift === "brooms" ? "веники в подарок" : "нет"],
+                ["Инструкция", view.video ? `▶ видео, ${chapters.length} разделов` : "видео пока нет"],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "8px 0", borderBottom: "1px solid #e2e5ea", fontSize: "13px" }}>
+                <span className="muted">{k}</span>
+                <strong style={{ textAlign: "right" }}>{v}</strong>
+              </div>
+            ))}
+            <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Условия отмены одинаковы на всей платформе: видны в карточке бани, на шаге оплаты и в подтверждении брони.</span>
+          </aside>
+          <div style={{ gridColumn: "1 / -1", display: "flex", flexDirection: "column", gap: "12px" }}>
+            {canSubmit && (
+              <section className="card" aria-label="Отправка на проверку">
+                {view.missing.length > 0 ? (
+                  <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "14px" }} data-testid="missing-list">
+                    {view.missing.map((m) => (
+                      <li key={`${m.step}-${m.field}`}>
+                        {m.message}{" "}
+                        <button type="button" onClick={() => void go(STEP_OF[m.step] as Step)} style={{ border: 0, padding: 0, background: "transparent", textDecoration: "underline", font: "700 13px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
+                          шаг {STEP_OF[m.step]}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p style={{ margin: 0, color: "#2f5a3a", fontWeight: 700 }}>Всё обязательное заполнено. Проверка новой бани — до 24 часов.</p>
+                )}
+              </section>
+            )}
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}>
+              <button type="button" className="pbtn line" onClick={() => void go(3)}>
+                ← Назад
+              </button>
+              {canSubmit ? (
+                <button type="button" className="pbtn" disabled={busy || view.missing.length > 0} onClick={() => void submit()} style={{ minHeight: "52px", padding: "0 28px" }}>
+                  Отправить на проверку
+                </button>
+              ) : (
+                <button type="button" className="pbtn" disabled={busy} onClick={() => void saveStep(4)} style={{ minHeight: "52px", padding: "0 28px" }}>
+                  Сохранить правила
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {msg && (
-        <Notice kind={msg.kind} testId="wizard-message">
+        <p role={msg.ok ? "status" : "alert"} data-testid="wizard-message" style={{ position: "sticky", bottom: "12px", margin: 0, padding: "12px 16px", borderRadius: "12px", background: msg.ok ? "#e5f4e4" : "#fbebeb", color: msg.ok ? "#2f5a3a" : "#8a2c2c", fontWeight: 700, boxShadow: "0 6px 20px rgba(21,38,59,.12)" }}>
           {msg.text}
-        </Notice>
+        </p>
       )}
-
-      {canSubmit && (
-        <section className="rounded-2xl bg-paper p-5">
-          <h2 className="mb-3 text-lg font-semibold text-navy">Отправка на модерацию</h2>
-          {view.missing.length > 0 ? (
-            <ul className="mb-4 list-disc pl-5 text-sm text-ink/80" data-testid="missing-list">
-              {view.missing.map((m) => (
-                <li key={`${m.step}-${m.field}`}>{m.message}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mb-4 text-sm text-emerald-800">Всё обязательное заполнено.</p>
-          )}
-          <Button onClick={() => void submit()} disabled={busy || view.missing.length > 0}>
-            Отправить на модерацию
-          </Button>
-        </section>
-      )}
-    </div>
-  );
-}
-
-type StepProps = { view: BathView; busy: boolean; onSave: (data: unknown) => Promise<boolean> };
-
-function SaveButton({ busy }: { busy: boolean }) {
-  return (
-    <Button type="submit" disabled={busy} className="self-start">
-      Сохранить
-    </Button>
-  );
-}
-
-function BasicsStep({ view, busy, onSave, onPhotosChanged }: StepProps & { onPhotosChanged: () => Promise<void> }) {
-  const [title, setTitle] = useState(view.title);
-  const [type, setType] = useState(view.type as BathTypeCode);
-  const [description, setDescription] = useState(view.description);
-  const [day1, setDay1] = useState(view.prices.day1);
-  const [day2, setDay2] = useState(view.prices.day2);
-  const [day3, setDay3] = useState(view.prices.day3plus);
-  const [hourlyOn, setHourlyOn] = useState(view.hourly !== null);
-  const [minHours, setMinHours] = useState(view.hourly?.minHours ?? 3);
-  const [pkg, setPkg] = useState<number | null>(view.hourly?.packagePrice ?? null);
-  const [extra, setExtra] = useState<number | null>(view.hourly?.extraHourPrice ?? null);
-  const [reduced, setReduced] = useState<number | null>(view.hourly?.reducedHourPrice ?? null);
-
-  return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void onSave({
-          title,
-          type,
-          description,
-          prices: { day1: day1 ?? 0, day2: day2 ?? day1 ?? 0, day3plus: day3 ?? day2 ?? day1 ?? 0 },
-          hourly: hourlyOn ? { minHours, packagePrice: pkg ?? 0, extraHourPrice: extra ?? 0, reducedHourPrice: reduced } : null,
-        });
-      }}
-    >
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Название">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required />
-        </Field>
-        <Field label="Тип">
-          <Select value={type} onChange={(e) => setType(e.target.value as BathTypeCode)}>
-            {Object.entries(BATH_TYPES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      <Field label="Описание">
-        <Textarea rows={4} value={description} maxLength={3000} onChange={(e) => setDescription(e.target.value)} />
-      </Field>
-
-      <Photos view={view} onChanged={onPhotosChanged} />
-
-      <fieldset className="grid gap-4 md:grid-cols-3">
-        <legend className="mb-2 font-semibold text-navy">Цена суток, ₽</legend>
-        <Field label="Аренда на 1 сутки" hint="ориентир 10 000">
-          <NumberInput value={day1} onChange={setDay1} required />
-        </Field>
-        <Field label="Аренда на 2 суток (за сутки)" hint="ориентир 9 000">
-          <NumberInput value={day2} onChange={setDay2} />
-        </Field>
-        <Field label="Аренда от 3 суток (за сутки)" hint="ориентир 7 000">
-          <NumberInput value={day3} onChange={setDay3} />
-        </Field>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-4">
-        <label className="flex items-center gap-3">
-          <input type="checkbox" checked={hourlyOn} onChange={(e) => setHourlyOn(e.target.checked)} className="size-5" />
-          <span className="font-semibold text-navy">Почасовая аренда</span>
-        </label>
-        {hourlyOn && (
-          <div className="grid gap-4 md:grid-cols-4">
-            <Field label="Минимальный заказ, ч">
-              <Select value={minHours} onChange={(e) => setMinHours(Number(e.target.value))}>
-                {[1, 2, 3, 4, 5, 6].map((h) => (
-                  <option key={h} value={h}>
-                    {h}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Цена пакета, ₽">
-              <NumberInput value={pkg} onChange={setPkg} />
-            </Field>
-            <Field label="Доп. час, ₽">
-              <NumberInput value={extra} onChange={setExtra} />
-            </Field>
-            <Field label="Час с 5-го по 12-й, ₽" hint="пусто — без снижения">
-              <NumberInput value={reduced} onChange={setReduced} />
-            </Field>
-            <p className="text-xs text-ink/60 md:col-span-4">Свыше 12 часов — по цене суток. Почасовой заказ никогда не стоит дороже суток.</p>
-          </div>
-        )}
-      </fieldset>
-      <SaveButton busy={busy} />
-    </form>
+    </>
   );
 }
 
@@ -250,9 +826,7 @@ function Photos({ view, onChanged }: { view: BathView; onChanged: () => Promise<
       const r = await fetch("/api/media", { method: "POST", body: fd });
       if (!r.ok) {
         const code = ((await r.json().catch(() => ({}))) as { error?: string }).error;
-        setError(
-          code === "too_large" ? `«${file.name}» больше 10 МБ` : code === "unsupported_type" ? `«${file.name}» — не JPEG, PNG или WebP` : code === "forbidden" ? `Не больше ${MAX_PHOTOS} фото` : `Не удалось загрузить «${file.name}»`,
-        );
+        setError(code === "too_large" ? `«${file.name}» больше 10 МБ` : code === "unsupported_type" ? `«${file.name}» — не JPEG, PNG или WebP` : code === "forbidden" ? `Не больше ${MAX_PHOTOS} фото` : `Не удалось загрузить «${file.name}»`);
         break;
       }
     }
@@ -266,262 +840,37 @@ function Photos({ view, onChanged }: { view: BathView; onChanged: () => Promise<
     await onChanged();
   }
 
+  const placeholders = ["СНАРУЖИ", "ПАРНАЯ", "ПРЕДБАННИК", "ПЕЧЬ", "НА ПРИЦЕПЕ"].slice(view.photos.length);
   return (
-    <div className="flex flex-col gap-3">
-      <p className="font-semibold text-navy">
-        Фото <span className="font-normal text-ink/60">({view.photos.length} из минимум {MIN_PHOTOS}, до {MAX_PHOTOS})</span>
-      </p>
-      <div className="flex flex-wrap gap-3" data-testid="photos">
+    <section className="card" aria-label="Фото и документы">
+      <h2 style={{ fontSize: "20px" }}>Фото и документы</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "10px" }} data-testid="photos">
         {view.photos.map((p) => (
-          <div key={p.id} className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element -- закрытые файлы отдаются API с проверкой прав */}
-            <img src={p.url} alt="Фото бани" className="h-24 w-32 rounded-lg object-cover" />
-            <button type="button" onClick={() => void remove(p.id)} className="absolute right-1 top-1 rounded-full bg-white/90 px-2 text-xs text-red-800" aria-label="Удалить фото">
+          <div key={p.id} style={{ position: "relative" }}>
+            <img src={p.url} alt="Фото бани" style={{ width: "100%", height: "100px", objectFit: "cover", borderRadius: "12px" }} />
+            <button type="button" onClick={() => void remove(p.id)} aria-label="Удалить фото" style={{ position: "absolute", top: "6px", right: "6px", width: "28px", height: "28px", borderRadius: "50%", border: 0, background: "rgba(255,255,255,.92)", color: "#8a2c2c", fontWeight: 800, cursor: "pointer" }}>
               ✕
             </button>
           </div>
         ))}
-      </div>
-      <label className="btn inline-flex w-fit cursor-pointer items-center rounded-full border border-navy/30 px-5 text-navy">
-        {busy ? "Загрузка…" : "+ Добавить фото"}
-        <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" disabled={busy} onChange={(e) => void upload(e.target.files)} aria-label="Добавить фото" />
-      </label>
-      {error && <Notice kind="error">{error}</Notice>}
-    </div>
-  );
-}
-
-function InsideStep({ view, busy, onSave }: StepProps) {
-  const [year, setYear] = useState(view.year);
-  const [capacity, setCapacity] = useState(view.capacity);
-  const [sizeText, setSizeText] = useState(view.sizeText);
-  const [material, setMaterial] = useState(view.material);
-  const [weightKg, setWeightKg] = useState(view.weightKg);
-  const [checklist, setChecklist] = useState<Record<string, Record<string, string>>>(view.checklist as Record<string, Record<string, string>>);
-
-  const toggle = (group: string, item: string) =>
-    setChecklist((c) => {
-      const cur = { ...(c[group] ?? {}) };
-      if (item in cur) delete cur[item];
-      else cur[item] = "";
-      return { ...c, [group]: cur };
-    });
-  const setVal = (group: string, item: string, v: string) => setChecklist((c) => ({ ...c, [group]: { ...(c[group] ?? {}), [item]: v } }));
-
-  return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void onSave({ year: year ?? 0, capacity: capacity ?? 0, sizeText, material, weightKg, checklist });
-      }}
-    >
-      <div className="grid gap-4 md:grid-cols-5">
-        <Field label="Год выпуска">
-          <NumberInput value={year} onChange={setYear} required />
-        </Field>
-        <Field label="Вместимость, чел.">
-          <NumberInput value={capacity} onChange={setCapacity} required />
-        </Field>
-        <Field label="Размер">
-          <Input value={sizeText} onChange={(e) => setSizeText(e.target.value)} maxLength={60} placeholder="4 × 2,2 м" />
-        </Field>
-        <Field label="Материал">
-          <Input value={material} onChange={(e) => setMaterial(e.target.value)} maxLength={60} placeholder="кедр" />
-        </Field>
-        <Field label="Масса с прицепом, кг">
-          <NumberInput value={weightKg} onChange={setWeightKg} />
-        </Field>
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {(Object.entries(CHECKLIST) as [ChecklistGroup, (typeof CHECKLIST)[ChecklistGroup]][]).map(([g, def]) => (
-          <fieldset key={g} className="rounded-xl bg-paper p-3">
-            <legend className="px-1 text-sm font-semibold text-navy">{def.title}</legend>
-            {Object.entries(def.items).map(([k, label]) => (
-              <div key={k} className="flex items-center gap-2 py-1 text-sm">
-                <label className="flex flex-1 items-center gap-2">
-                  <input type="checkbox" checked={k in (checklist[g] ?? {})} onChange={() => toggle(g, k)} className="size-4" />
-                  {label}
-                </label>
-                {k in (checklist[g] ?? {}) && (
-                  <input value={checklist[g]?.[k] ?? ""} onChange={(e) => setVal(g, k, e.target.value)} maxLength={60} placeholder="уточнение" aria-label={`${label}: уточнение`} className="h-8 w-28 rounded-lg border border-navy/20 px-2 text-xs" />
-                )}
-              </div>
-            ))}
-          </fieldset>
-        ))}
-      </div>
-      <SaveButton busy={busy} />
-    </form>
-  );
-}
-
-function KitStep({ view, busy, onSave }: StepProps) {
-  const [rows, setRows] = useState<Record<string, { qty: string; note: string }>>(Object.fromEntries(view.kit.map((k) => [k.item, { qty: k.qty, note: k.note }])));
-  return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void onSave({ kit: Object.entries(rows).filter(([, r]) => r.qty.trim()).map(([item, r]) => ({ item, qty: r.qty.trim(), note: r.note.trim() })) });
-      }}
-    >
-      <p className="text-sm text-ink/70">Что входит в аренду бесплатно. Платные допы — в разделе «Допы».</p>
-      <div className="grid gap-3 md:grid-cols-3">
-        {(Object.entries(KIT_ITEMS) as [KitItemCode, string][]).map(([k, label]) => (
-          <div key={k} className="flex flex-col gap-1">
-            <Field label={`${label}: сколько`}>
-              <Input value={rows[k]?.qty ?? ""} onChange={(e) => setRows((r) => ({ ...r, [k]: { qty: e.target.value, note: r[k]?.note ?? "" } }))} maxLength={20} placeholder="2 шт" />
-            </Field>
-            <Input value={rows[k]?.note ?? ""} onChange={(e) => setRows((r) => ({ ...r, [k]: { qty: r[k]?.qty ?? "", note: e.target.value } }))} maxLength={80} placeholder="какой / уточнение" aria-label={`${label}: уточнение`} />
+        {placeholders.map((t) => (
+          <div key={t} className="ph" style={{ height: "100px" }} aria-hidden="true">
+            {t}
           </div>
         ))}
+        <label style={{ height: "100px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "12px", border: "2px dashed #a09a92", font: "800 12px var(--font-manrope)", letterSpacing: ".1em", color: "#5a4a3c", cursor: "pointer", background: "#ffffff" }}>
+          {busy ? "ЗАГРУЗКА…" : "+ ФОТО"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={(e) => void upload(e.target.files)} aria-label="Добавить фото" style={{ position: "absolute", width: "1px", height: "1px", opacity: 0 }} />
+        </label>
       </div>
-      <SaveButton busy={busy} />
-    </form>
-  );
-}
-
-function RulesStep({ view, busy, onSave }: StepProps) {
-  const [deposit, setDeposit] = useState(view.deposit);
-  const [cleaningFee, setCleaningFee] = useState(view.cleaningFee);
-  const [rules, setRules] = useState(view.rules);
-  return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void onSave({ deposit: deposit ?? 0, cleaningFee: cleaningFee ?? 0, rules });
-      }}
-    >
-      <div className="rounded-xl bg-paper p-4 text-sm">
-        <p className="mb-1 font-semibold text-navy">Правило отмены — единое для всех бань</p>
-        <p>Больше 12 ч до доставки — без удержания. От 3 до 12 ч — удерживается 15 % (половина вам). Меньше 3 ч — 30 % (половина вам).</p>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Залог, ₽" hint="блокируется на карте клиента и возвращается после сдачи">
-          <NumberInput value={deposit} onChange={setDeposit} />
-        </Field>
-        <Field label="Сумма за уборку, ₽" hint="если клиент вернёт баню неубранной">
-          <NumberInput value={cleaningFee} onChange={setCleaningFee} />
-        </Field>
-      </div>
-      <Field label="Правила бани">
-        <Textarea rows={5} value={rules} maxLength={3000} onChange={(e) => setRules(e.target.value)} placeholder="Не курить внутри, не лить воду на печь сверху…" />
-      </Field>
-      <p className="text-xs text-ink/60">Видеоинструкция (9:16, 1–5 мин) появится на следующем этапе.</p>
-      <SaveButton busy={busy} />
-    </form>
-  );
-}
-
-function DeliveryStep({ view, busy, onSave }: StepProps) {
-  const d = view.delivery;
-  const [selfPickup, setSelfPickup] = useState(d.selfPickup);
-  const [address, setAddress] = useState(d.baseAddress);
-  const [lat, setLat] = useState(d.lat?.toString() ?? "");
-  const [lng, setLng] = useState(d.lng?.toString() ?? "");
-  const [radius, setRadius] = useState(d.radiusKm);
-  const [freeKm, setFreeKm] = useState<number | null>(d.tariff.freeKm);
-  const [perKm, setPerKm] = useState<number | null>(d.tariff.pricePerKm);
-  const [baseFee, setBaseFee] = useState<number | null>(d.tariff.baseFee);
-  const [night, setNight] = useState<number | null>(d.tariff.nightSurcharge);
-  const [windows, setWindows] = useState(
-    WEEKDAYS.map((_, i) => {
-      const w = d.windows.find((x) => x.weekday === i + 1);
-      return { on: Boolean(w) || d.windows.length === 0, from: formatHHMM(w?.from ?? 540), to: formatHHMM(w?.to ?? 1260) };
-    }),
-  );
-  const [err, setErr] = useState<string | null>(null);
-
-  function submit() {
-    setErr(null);
-    const la = lat.trim() === "" ? null : Number(lat.replace(",", "."));
-    const lo = lng.trim() === "" ? null : Number(lng.replace(",", "."));
-    if ((la === null) !== (lo === null) || (la !== null && (Number.isNaN(la) || Number.isNaN(lo as number)))) {
-      return setErr("Укажите обе координаты точки стоянки числами, например 55.7522 и 37.6156.");
-    }
-    const ws = windows
-      .map((w, i) => ({ weekday: i + 1, from: parseHHMM(w.from), to: parseHHMM(w.to), on: w.on }))
-      .filter((w) => w.on);
-    if (ws.some((w) => w.from === null || w.to === null || (w.from as number) >= (w.to as number))) return setErr("Проверьте время окон: формат ЧЧ:ММ, «с» раньше «до».");
-    void onSave({
-      selfPickup,
-      baseAddress: address,
-      lat: la,
-      lng: lo,
-      radiusKm: radius,
-      tariff: { baseFee: baseFee ?? 0, freeKm: freeKm ?? 0, pricePerKm: perKm ?? 0, nightSurcharge: night ?? 0 },
-      windows: ws.map(({ weekday, from, to }) => ({ weekday, from, to })),
-    });
-  }
-
-  return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-    >
-      <label className="flex items-center gap-3">
-        <input type="checkbox" checked={selfPickup} onChange={(e) => setSelfPickup(e.target.checked)} className="size-5" />
-        <span>Возможен самовывоз</span>
-      </label>
-      <fieldset className="grid gap-4 md:grid-cols-4">
-        <legend className="mb-2 font-semibold text-navy">Стоянка и зона доставки</legend>
-        <div className="md:col-span-4">
-          <Field label="Адрес стоянки">
-            <Input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} placeholder="Московская обл., Истра, ул. Лесная, 12" />
-          </Field>
-        </div>
-        <Field label="Широта" hint="например 55.9167">
-          <Input value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" />
-        </Field>
-        <Field label="Долгота" hint="например 36.8600">
-          <Input value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" />
-        </Field>
-        <Field label="Радиус доставки, км">
-          <NumberInput value={radius} onChange={setRadius} />
-        </Field>
-        <p className="self-end text-xs text-ink/60">Выбор точки и рисование зоны на карте подключим вместе с Яндекс Картами.</p>
-      </fieldset>
-      <fieldset className="grid gap-4 md:grid-cols-4">
-        <legend className="mb-2 font-semibold text-navy">Тариф доставки (за каждое плечо: доставка и забор)</legend>
-        <Field label="Бесплатно, км">
-          <NumberInput value={freeKm} onChange={setFreeKm} />
-        </Field>
-        <Field label="Цена км, ₽">
-          <NumberInput value={perKm} onChange={setPerKm} />
-        </Field>
-        <Field label="Подача, ₽">
-          <NumberInput value={baseFee} onChange={setBaseFee} />
-        </Field>
-        <Field label="Ночная надбавка, ₽" hint="вне окон доставки">
-          <NumberInput value={night} onChange={setNight} />
-        </Field>
-      </fieldset>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-semibold text-navy">Окна доставки и забора</legend>
-        {windows.map((w, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-3 text-sm">
-            <label className="flex w-16 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={w.on}
-                onChange={(e) => setWindows((ws) => ws.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))}
-                className="size-4"
-              />
-              {WEEKDAYS[i]}
-            </label>
-            <input aria-label={`${WEEKDAYS[i]} с`} value={w.from} onChange={(e) => setWindows((ws) => ws.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} className="btn w-24 rounded-lg border border-navy/20 px-2" disabled={!w.on} />
-            —
-            <input aria-label={`${WEEKDAYS[i]} до`} value={w.to} onChange={(e) => setWindows((ws) => ws.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} className="btn w-24 rounded-lg border border-navy/20 px-2" disabled={!w.on} />
-          </div>
-        ))}
-      </fieldset>
-      {err && <Notice kind="error">{err}</Notice>}
-      <SaveButton busy={busy} />
-    </form>
+      <span style={{ fontSize: "13px", color: "#5a4a3c" }}>
+        Минимум {MIN_PHOTOS} фото, до {MAX_PHOTOS}. Документы на прицеп (СТС) — для проверки, клиенты их не видят. Фото сверим с другими площадками, чтобы не было дублей.
+      </span>
+      {error && (
+        <p role="alert" style={{ margin: 0, color: "#8a2c2c", fontWeight: 700 }}>
+          {error}
+        </p>
+      )}
+    </section>
   );
 }

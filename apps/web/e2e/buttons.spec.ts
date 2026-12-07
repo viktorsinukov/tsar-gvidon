@@ -83,8 +83,8 @@ test.describe("Каждая кнопка работает", () => {
     await expect(owner.getByTestId("photos").locator("img")).toHaveCount(1);
     await owner.getByRole("button", { name: "Удалить фото" }).click();
     await expect(owner.getByTestId("photos").locator("img")).toHaveCount(0);
-    await owner.getByRole("button", { name: /^4\. Правила/ }).click();
-    await expect(owner.getByLabel("Залог, ₽")).toBeVisible();
+    await owner.getByRole("button", { name: /Шаг 4: Правила и видео/ }).click();
+    await expect(owner.getByLabel("Правила бани")).toBeVisible();
 
     // Карточка: «Добавить» и «Убрать» доп
     const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.212" } });

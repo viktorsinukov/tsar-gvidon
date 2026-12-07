@@ -25,3 +25,11 @@ export const MEDIA_LIMITS = {
   imageMaxSide: 2560,
   uploadsPerHour: 100,
 } as const;
+
+/** Видеоинструкция бани: MP4 или MOV (QuickTime) — по сигнатуре «ftyp» в начале файла. */
+export function sniffVideo(head: Uint8Array): "video/mp4" | "video/quicktime" | null {
+  if (head.length < 12) return null;
+  if (head[4] !== 0x66 || head[5] !== 0x74 || head[6] !== 0x79 || head[7] !== 0x70) return null;
+  const brand = String.fromCharCode(head[8] ?? 0, head[9] ?? 0, head[10] ?? 0, head[11] ?? 0);
+  return brand === "qt  " ? "video/quicktime" : "video/mp4";
+}

@@ -110,3 +110,18 @@ test("скидка на доставку чана тем же рейсом: 50 %
   assert.equal(discountDelivery(q as never, 100).deliveryTotal, 0);
   assert.equal(discountDelivery(q as never, 0), q);
 });
+
+test("окна привоза и забора раздельно: привоз 10–20, забор 9–21", async () => {
+  const { inWindow, sanitizeWindows } = await import("../src/index");
+  const ws = sanitizeWindows([
+    { weekday: 1, from: 600, to: 1200, leg: "delivery" },
+    { weekday: 1, from: 540, to: 1260, leg: "pickup" },
+  ]);
+  assert.equal(ws.length, 2);
+  assert.equal(inWindow(ws, 1, 570, "delivery"), false);
+  assert.equal(inWindow(ws, 1, 570, "pickup"), true);
+  assert.equal(inWindow(ws, 1, 1230, "pickup"), true);
+  assert.equal(inWindow(ws, 1, 1230, "delivery"), false);
+  // Старые окна без вида — для обоих плеч
+  assert.equal(inWindow(sanitizeWindows([{ weekday: 1, from: 600, to: 1200 }]), 1, 700, "pickup"), true);
+});
