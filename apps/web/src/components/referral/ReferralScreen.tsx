@@ -63,6 +63,7 @@ export async function ReferralScreen({ userId, partner }: { userId: string; part
       </section>
 
       {s.invited.length > 0 && (
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm" data-testid="referral-table">
           <thead className="text-ink/60">
             <tr>
@@ -81,6 +82,7 @@ export async function ReferralScreen({ userId, partner }: { userId: string; part
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       <section className="text-sm text-ink/70">

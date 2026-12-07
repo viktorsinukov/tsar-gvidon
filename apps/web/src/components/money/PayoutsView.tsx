@@ -74,6 +74,8 @@ export async function PayoutsView({ userId, sp, lead }: { userId: string; sp: Pa
         </div>
       </section>
 
+      <div className="overflow-x-auto">
+
       <table className="mb-10 w-full text-left text-sm" data-testid="ledger-rows">
         <thead className="text-ink/60">
           <tr>
@@ -97,6 +99,7 @@ export async function PayoutsView({ userId, sp, lead }: { userId: string; sp: Pa
           ))}
         </tbody>
       </table>
+        </div>
 
       <h2 className="mb-3 text-lg font-semibold text-navy">История выплат</h2>
       {payouts.length === 0 ? (

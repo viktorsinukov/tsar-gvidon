@@ -33,6 +33,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
           </a>
         ))}
       </nav>
+      <div className="overflow-x-auto">
       <table className="w-full text-left text-sm" data-testid="admin-orders">
         <thead className="text-ink/60">
           <tr>
@@ -61,6 +62,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
           })}
         </tbody>
       </table>
+        </div>
     </>
   );
 }

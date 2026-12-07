@@ -55,6 +55,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
         ))}
       </ul>
       <h2 className="mb-3 text-xl font-semibold text-navy">По дням</h2>
+      <div className="overflow-x-auto">
       <table className="w-full max-w-xl text-left text-sm">
         <thead className="text-ink/60">
           <tr>
@@ -75,6 +76,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
           ))}
         </tbody>
       </table>
+        </div>
       <p className="mt-6 text-xs text-ink/60">Просмотры считаются без cookies и идентификаторов: только количество за сутки, без ботов и предзагрузок.</p>
     </>
   );
