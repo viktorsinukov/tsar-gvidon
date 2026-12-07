@@ -149,6 +149,24 @@ jobs:
         run: pnpm --filter @gvidon/web exec playwright install --with-deps chromium
       - name: Сквозные тесты
         run: pnpm --filter @gvidon/web e2e
+      - name: Демо-версия (Codespaces) собирается и открывается
+        # После сквозных тестов: демо-данные дописываются в ту же базу, сайт запускается в демо-режиме.
+        env:
+          DEMO_MODE: "1"
+          SMS_PROVIDER: file
+          SMS_FILE_PATH: /tmp/gvidon-demo-sms.log
+          APP_ORIGIN: http://localhost:3100
+        run: |
+          pnpm --filter @gvidon/web demo:seed
+          pnpm --filter @gvidon/web demo:seed | grep -q "уже есть"
+          cd apps/web
+          pnpm exec next start -p 3100 > /tmp/demo.log 2>&1 &
+          for _ in $(seq 1 30); do curl -sf http://localhost:3100/api/health >/dev/null && break; sleep 1; done
+          curl -sf http://localhost:3100/demo -o /tmp/demo.html || { cat /tmp/demo.log; exit 1; }
+          grep -q 'data-testid="demo-accounts"' /tmp/demo.html
+          grep -q 'data-testid="demo-totp"' /tmp/demo.html
+          curl -sf http://localhost:3100/ | grep -q 'data-testid="demo-banner"'
+          kill %1 || true
       - name: Отчёт о падении
         if: failure()
         uses: actions/upload-artifact@v4

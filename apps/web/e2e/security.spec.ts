@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Безопасность", () => {
+  test("демо-страница с кодами закрыта вне демо-режима", async ({ page, request }) => {
+    expect((await request.get("/demo")).status()).toBe(404);
+    await page.goto("/");
+    await expect(page.getByTestId("demo-banner")).toHaveCount(0);
+  });
+
   test("заголовки безопасности на страницах", async ({ request }) => {
     const res = await request.get("/");
     const h = res.headers();
