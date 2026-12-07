@@ -1,15 +1,32 @@
 import "server-only";
 import { headers } from "next/headers";
 import { prisma } from "@gvidon/db";
-import { buildFunnel, isHumanAgent, mskDay, type ViewMetric } from "@gvidon/shared";
+import { buildFunnel, citySlug, isHumanAgent, mskDay, nearestCity, type ViewMetric } from "@gvidon/shared";
 
 /**
  * Воронка без слежки (ТЗ 11): счётчик за московские сутки, без cookies, IP и идентификаторов.
  * Предзагрузки страниц и боты не считаются. Сбой счётчика не мешает странице.
  */
-export async function track(metric: ViewMetric): Promise<void> {
+async function countable(): Promise<boolean> {
   const h = await headers();
-  if (h.get("next-router-prefetch") || h.get("purpose") === "prefetch" || !isHumanAgent(h.get("user-agent"))) return;
+  return !(h.get("next-router-prefetch") || h.get("purpose") === "prefetch" || !isHumanAgent(h.get("user-agent")));
+}
+
+/** Спрос: город (ближайший к адресу поиска) × дата доставки; отдельно — поиски без свободных бань. */
+export async function trackDemand(point: { lat: number; lng: number } | null, deliveryAt: Date, found: number): Promise<void> {
+  if (!point || !(await countable())) return;
+  const city = nearestCity(point);
+  if (!city) return;
+  const day = mskDay(new Date());
+  const wanted = mskDay(deliveryAt);
+  const empty = found === 0 ? 1 : 0;
+  await prisma.$executeRaw`
+    INSERT INTO demand_stats (day, city, wanted, searches, empty) VALUES (${day}::date, ${citySlug(city.name)}, ${wanted}::date, 1, ${empty})
+    ON CONFLICT (day, city, wanted) DO UPDATE SET searches = demand_stats.searches + 1, empty = demand_stats.empty + ${empty}`.catch(() => undefined);
+}
+
+export async function track(metric: ViewMetric): Promise<void> {
+  if (!(await countable())) return;
   const day = mskDay(new Date());
   await prisma.$executeRaw`
     INSERT INTO daily_metrics (day, metric, value) VALUES (${day}::date, ${metric}, 1)

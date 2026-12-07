@@ -883,3 +883,16 @@ model PushSubscription {
   @@index([userId])
   @@map("push_subscriptions")
 }
+
+/// Спрос по городам и датам (платная услуга «Анализ спроса»): только счётчики за сутки, без cookies и персональных данных.
+model DemandStat {
+  day      DateTime @db.Date // когда искали (МСК)
+  city     String // slug города справочника
+  wanted   DateTime @db.Date // на какую дату хотели баню (МСК)
+  searches Int      @default(0)
+  empty    Int      @default(0) // поиски без единой свободной бани
+
+  @@id([day, city, wanted])
+  @@index([city, wanted])
+  @@map("demand_stats")
+}
