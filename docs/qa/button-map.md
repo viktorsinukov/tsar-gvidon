@@ -2,7 +2,7 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **99**, нажимаются в тестах: **93**, исключения с причиной: **6**, без теста: **0**.
+Всего кнопок: **112**, нажимаются в тестах: **102**, исключения с причиной: **6**, без теста: **4**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
@@ -24,11 +24,22 @@
 | /admin/payouts | Сформировать реестр | — | money.spec.ts |
 | /admin/requests | … показать | — | leads.spec.ts, requests.spec.ts |
 | /admin/reviews | Вернуть / Скрыть | — | owner.spec.ts, rental.spec.ts |
-| /baths/[id] | Добавить … | — | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts |
-| /baths/[id] | Убрать … | — | buttons.spec.ts |
+| /baths/[id] | {c.name} | открыть / переключить на экране | booking.spec.ts, cart.spec.ts, driver.spec.ts |
+| /baths/[id] | {fmt(v)} | открыть / переключить на экране | **нет теста** |
+| /baths/[id] | {t.label} | открыть / переключить на экране | **нет теста** |
+| /baths/[id] | ✓ В корзине — убрать / Заказать · … | обработчик toggleAlso | cart.spec.ts |
+| /baths/[id] | ✓ Заявка добавлена — отменить / Оставить заявку на банщика | открыть / переключить на экране | cart.spec.ts |
+| /baths/[id] | Добавить … | — | booking.spec.ts, buttons.spec.ts, cart.spec.ts, driver.spec.ts, owner.spec.ts |
+| /baths/[id] | Добавить … | открыть / переключить на экране | booking.spec.ts, buttons.spec.ts, cart.spec.ts, driver.spec.ts, owner.spec.ts |
+| /baths/[id] | Посчитать с доставкой | отправка формы | cart.spec.ts |
+| /baths/[id] | Убрать … | — | buttons.spec.ts, cart.spec.ts |
+| /baths/[id] | Убрать … | открыть / переключить на экране | buttons.spec.ts, cart.spec.ts |
 | /become-driver | Стать водителем | отправка формы | driver.spec.ts |
 | /become-owner | Подключиться | отправка формы | owner.spec.ts |
-| /checkout | Отправить заявку | обработчик submit | booking.spec.ts, requests.spec.ts |
+| /checkout | {name} | открыть / переключить на экране | **нет теста** |
+| /checkout | 🎁 Списать бонусы — на балансе · бонусы за друзей, вывести нельзя — только оплатить заказ | открыть / переключить на экране | **нет теста** |
+| /checkout | Дальше — оплата / Дальше — вход по SMS | — | booking.spec.ts, cart.spec.ts |
+| /checkout | Оплатить | обработчик submit | booking.spec.ts, cart.spec.ts |
 | /login | Изменить номер | — | buttons.spec.ts |
 | /login | Повторно через … с / Отправить код ещё раз | — | auth.spec.ts, buttons.spec.ts |
 | /login | Получить код / Войти | отправка формы | auth.spec.ts, buttons.spec.ts, content.spec.ts, security.spec.ts |
@@ -39,22 +50,22 @@
 | /owner/baths/[id] | Отправить на модерацию | обработчик submit | owner.spec.ts |
 | /owner/baths/[id] | Сохранить | отправка формы | ical.spec.ts, notify.spec.ts, owner.spec.ts |
 | /owner/baths/[id] | Удалить фото | обработчик remove | buttons.spec.ts |
-| /owner/calendar | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts |
+| /owner/calendar | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, cart.spec.ts, driver.spec.ts, owner.spec.ts |
 | /owner/calendar | Предыдущий месяц | обработчик shift | buttons.spec.ts |
 | /owner/calendar | Следующий месяц | обработчик shift | buttons.spec.ts |
 | /owner/calendar | Снять | — | owner.spec.ts |
 | /owner/extras | Добавить доп | отправка формы | owner.spec.ts |
-| /owner/extras | Скрыть / Показать | — | money.spec.ts, owner.spec.ts, rental.spec.ts |
+| /owner/extras | Скрыть / Показать | — | buttons.spec.ts, money.spec.ts, owner.spec.ts, rental.spec.ts |
 | /owner/extras | Удалить | — | account.spec.ts, buttons.spec.ts |
 | /owner/orders/[id] | Отклонить | открыть / переключить на экране | buttons.spec.ts, owner.spec.ts |
 | /owner/orders/[id] | Отклонить заявку | обработчик act | buttons.spec.ts |
 | /owner/orders/[id] | Принять | обработчик act | booking.spec.ts, driver.spec.ts |
 | /owner/reviews | Ответить | отправка формы | rental.spec.ts |
-| /owner/services | Оставить заявку | — | money.spec.ts |
+| /owner/services | Оставить заявку | — | cart.spec.ts, money.spec.ts |
 | /owner/services | Отключить / Подключить …: … | — | demand.spec.ts, ical.spec.ts, money.spec.ts, owner.spec.ts, telegram.spec.ts |
 | /owner/services | Перейти на « » Приоритет / Старт | — | money.spec.ts |
 | /owner/services | Поднять: … | — | money.spec.ts |
-| /search | Применить | отправка формы | buttons.spec.ts |
+| /search | Показать | отправка формы | buttons.spec.ts, money.spec.ts, owner.spec.ts |
 | компонент account/DeleteAccount.tsx | Удалить аккаунт | — | account.spec.ts |
 | компонент account/DeleteAccount.tsx | Удалить навсегда | — | account.spec.ts |
 | компонент account/PushToggle.tsx | Включить уведомления | — | push.spec.ts |
@@ -69,9 +80,9 @@
 | компонент drivers/LogisticsPanel.tsx | Повезу сам | — | buttons.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Принять | — | booking.spec.ts, driver.spec.ts |
 | компонент drivers/ProfileForm.tsx | Сохранить | отправка формы | ical.spec.ts, notify.spec.ts, owner.spec.ts |
-| компонент drivers/VehicleForm.tsx | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts |
+| компонент drivers/VehicleForm.tsx | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, cart.spec.ts, driver.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Обновить | отправка формы | buttons.spec.ts |
-| компонент money/PayoutsView.tsx | Показать | отправка формы | money.spec.ts, owner.spec.ts |
+| компонент money/PayoutsView.tsx | Показать | отправка формы | buttons.spec.ts, money.spec.ts, owner.spec.ts |
 | компонент orders/ActsPanel.tsx | Выехал к клиенту | — | driver.spec.ts, rental.spec.ts |
 | компонент orders/ActsPanel.tsx | Не согласен | — | rental.spec.ts |
 | компонент orders/ActsPanel.tsx | Оспорить акт | — | rental.spec.ts |
@@ -96,12 +107,14 @@
 | компонент referral/QrMaterials.tsx | {k.title} | открыть / переключить на экране | qr.spec.ts |
 | компонент referral/QrMaterials.tsx | Распечатать | печать | Печать системным диалогом; макеты проверяются в qr.spec |
 | компонент referral/QrMaterials.tsx | Скачать PNG | обработчик downloadStory | qr.spec.ts |
-| компонент RequestForm.tsx | Отправить заявку | отправка формы | booking.spec.ts, requests.spec.ts |
-| компонент search/HeroSearch.tsx | {c.name} | обработчик pick | booking.spec.ts, driver.spec.ts |
+| компонент RequestForm.tsx | Отправить заявку | отправка формы | requests.spec.ts |
+| компонент search/HeroSearch.tsx | {c.name} | обработчик pick | booking.spec.ts, cart.spec.ts, driver.spec.ts |
 | компонент search/HeroSearch.tsx | Найти баню | отправка формы | booking.spec.ts, content.spec.ts, requests.spec.ts |
 | компонент search/HeroSearch.tsx | Определить моё местоположение | — | Геолокация браузера — в безголовом браузере недоступна; адрес вводится вручную в тестах |
 | компонент search/HeroSearch.tsx | С доставкой | открыть / переключить на экране | content.spec.ts |
 | компонент search/HeroSearch.tsx | Самовывоз | открыть / переключить на экране | content.spec.ts |
-| компонент search/SearchForm.tsx | {c.name} | обработчик pick | booking.spec.ts, driver.spec.ts |
+| компонент search/SearchForm.tsx | {c.name} | обработчик pick | booking.spec.ts, cart.spec.ts, driver.spec.ts |
 | компонент search/SearchForm.tsx | Найти баню | отправка формы | booking.spec.ts, content.spec.ts, requests.spec.ts |
 | компонент search/SearchForm.tsx | Определить моё местоположение | — | Геолокация браузера — в безголовом браузере недоступна; адрес вводится вручную в тестах |
+| компонент search/SearchTopBar.tsx | {c.name} | открыть / переключить на экране | booking.spec.ts, cart.spec.ts, driver.spec.ts |
+| компонент search/SearchTopBar.tsx | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, content.spec.ts, driver.spec.ts, requests.spec.ts |

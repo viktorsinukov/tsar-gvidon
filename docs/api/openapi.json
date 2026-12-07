@@ -857,6 +857,189 @@
         }
       }
     },
+    "/api/checkout": {
+      "post": {
+        "summary": "Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер. Тестовый режим: платёжный сервис ещё не подключён — деньги не списываются, заказ и оплата записываются как настоящие.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "bathId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "deliveryAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "pickupAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "selfPickup": {
+                    "type": "boolean"
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 300
+                          },
+                          "lat": {
+                            "type": "number"
+                          },
+                          "lng": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "lat",
+                          "lng"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "extras": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "qty": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "qty"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "also": {
+                    "default": [],
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "bather": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "hours": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12
+                          },
+                          "adults": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12
+                          },
+                          "kids": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10
+                          }
+                        },
+                        "required": [
+                          "hours",
+                          "adults",
+                          "kids"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "comment": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "card",
+                      "sbp",
+                      "certificate",
+                      "invoice"
+                    ]
+                  },
+                  "useBonus": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "bathId",
+                  "deliveryAt",
+                  "pickupAt",
+                  "selfPickup",
+                  "address",
+                  "extras",
+                  "also",
+                  "bather",
+                  "comment",
+                  "method",
+                  "useBonus",
+                  "consent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
     "/api/cities": {
       "get": {
         "summary": "Подсказки адреса по справочнику городов (до подключения геокодера Яндекс Карт).",
@@ -2671,12 +2854,27 @@
                               "type": "string"
                             },
                             "additionalProperties": {
-                              "maxItems": 30,
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "maxLength": 40
-                              }
+                              "anyOf": [
+                                {
+                                  "maxItems": 30,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 40
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string",
+                                    "maxLength": 40
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                  }
+                                }
+                              ]
                             }
                           }
                         },
@@ -2708,19 +2906,35 @@
                         "type": "object",
                         "properties": {
                           "kit": {
-                            "maxItems": 20,
+                            "maxItems": 30,
                             "type": "array",
                             "items": {
                               "type": "object",
                               "properties": {
                                 "item": {
                                   "type": "string",
-                                  "maxLength": 30
+                                  "maxLength": 40
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "maxLength": 60
                                 },
                                 "qty": {
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "maximum": 100
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "string",
+                                      "maxLength": 20
+                                    }
+                                  ]
+                                },
+                                "note": {
+                                  "type": "string",
+                                  "maxLength": 80
                                 }
                               },
                               "required": [
