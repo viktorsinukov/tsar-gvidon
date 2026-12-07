@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { LEGAL_DOCS } from "@/content/legal";
+import { Logo } from "./Logo";
 
 export function SiteFooter() {
   return (
     <footer className="mt-16 bg-navy text-paper/80">
       <div className="mx-auto flex max-w-6xl flex-wrap gap-x-8 gap-y-3 px-6 py-8 text-sm">
-        <span className="font-display text-paper">Царь Гвидон</span>
+        <span className="w-full">
+          <Logo size={36} />
+        </span>
         <Link href="/arenda-bani" className="hover:text-gold-soft">
           Аренда бани по городам
         </Link>

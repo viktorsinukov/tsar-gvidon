@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
+import { Manrope, Monomakh } from "next/font/google";
 import { headers } from "next/headers";
 import { CookieConsent } from "@/components/CookieConsent";
 import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
 
 const manrope = Manrope({ subsets: ["latin", "cyrillic"], variable: "--font-manrope", display: "swap" });
+// Заголовочный шрифт в духе древнерусского полуустава (как в прототипе главной).
+const monomakh = Monomakh({ weight: "400", subsets: ["latin", "cyrillic"], variable: "--font-monomakh", display: "swap" });
 
 export function generateMetadata(): Metadata {
   // До запуска сайт закрыт от поисковиков; открывается переменной SITE_INDEXABLE=1.
@@ -26,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Чтение заголовков делает страницы динамическими: каждая получает свой nonce для CSP.
   const nonce = (await headers()).get("x-nonce") ?? "";
   return (
-    <html lang="ru" className={manrope.variable}>
+    <html lang="ru" className={`${manrope.variable} ${monomakh.variable}`}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         {process.env.DEMO_MODE === "1" && (
           <a href="/demo" className="block bg-gold px-4 py-1 text-center text-sm font-medium text-navy" data-testid="demo-banner">

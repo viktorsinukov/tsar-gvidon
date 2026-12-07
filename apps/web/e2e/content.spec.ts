@@ -2,6 +2,15 @@ import { expect, test } from "@playwright/test";
 import { lastCode, randomPhone } from "./helpers";
 
 test.describe("Публичные тексты: как это работает, вопросы, владельцам, гиды", () => {
+  test("на главной логотип и иллюстрация с царём у бани загружаются", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Царь Гвидон — на главную" }).first()).toBeVisible();
+    const hero = page.getByTestId("hero-image");
+    await expect(hero).toBeVisible();
+    await expect(hero).toHaveAttribute("alt", /бани-бочки/);
+    expect(await hero.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  });
+
   test("страницы открываются без ошибок, FAQ размечен для поисковиков, ссылки ведут куда надо", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (m) => {
