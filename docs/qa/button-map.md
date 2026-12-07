@@ -2,7 +2,7 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **92**, нажимаются в тестах: **87**, исключения с причиной: **5**, без теста: **0**.
+Всего кнопок: **94**, нажимаются в тестах: **89**, исключения с причиной: **5**, без теста: **0**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
@@ -16,18 +16,19 @@
 | /admin/drivers | {approveLabel} | — | driver.spec.ts |
 | /admin/drivers | Вернуть | — | rental.spec.ts |
 | /admin/drivers | Заблокировать | — | buttons.spec.ts |
-| /admin/leads | … показать | — | leads.spec.ts |
-| /admin/leads | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts |
+| /admin/leads | … показать | — | leads.spec.ts, requests.spec.ts |
+| /admin/leads | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, requests.spec.ts |
 | /admin/moderation/[id] | Опубликовать | обработчик decide | owner.spec.ts |
 | /admin/moderation/[id] | Отклонить | обработчик decide | buttons.spec.ts, owner.spec.ts |
 | /admin/payouts | Отметить выплаченной | — | money.spec.ts |
 | /admin/payouts | Сформировать реестр | — | money.spec.ts |
+| /admin/requests | … показать | — | leads.spec.ts, requests.spec.ts |
 | /admin/reviews | Вернуть / Скрыть | — | owner.spec.ts, rental.spec.ts |
 | /baths/[id] | Добавить … | — | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts |
 | /baths/[id] | Убрать … | — | buttons.spec.ts |
 | /become-driver | Стать водителем | отправка формы | driver.spec.ts |
 | /become-owner | Подключиться | отправка формы | owner.spec.ts |
-| /checkout | Отправить заявку | обработчик submit | booking.spec.ts |
+| /checkout | Отправить заявку | обработчик submit | booking.spec.ts, requests.spec.ts |
 | /login | Изменить номер | — | buttons.spec.ts |
 | /login | Повторно через … с / Отправить код ещё раз | — | auth.spec.ts, buttons.spec.ts |
 | /login | Получить код / Войти | отправка формы | auth.spec.ts, buttons.spec.ts, content.spec.ts, security.spec.ts |
@@ -61,7 +62,7 @@
 | компонент CookieConsent.tsx | Разрешить аналитику | обработчик save | buttons.spec.ts |
 | компонент CookieConsent.tsx | Только необходимые | обработчик save | rental.spec.ts |
 | компонент drivers/FeedActions.tsx | Взять | — | breach.spec.ts, driver.spec.ts |
-| компонент drivers/FeedActions.tsx | Отправить | — | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts, rental.spec.ts |
+| компонент drivers/FeedActions.tsx | Отправить | — | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts, rental.spec.ts, requests.spec.ts |
 | компонент drivers/FeedActions.tsx | Предложить цену | — | driver.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Найти водителя портала | — | buttons.spec.ts, driver.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Отклонить | — | buttons.spec.ts, owner.spec.ts |
@@ -84,7 +85,7 @@
 | компонент orders/BreachActions.tsx | Отказаться и принять штраф | — | breach.spec.ts |
 | компонент orders/BreachActions.tsx | Отказаться от заказа | — | breach.spec.ts, buttons.spec.ts |
 | компонент orders/BreachActions.tsx | Отказаться от рейса | — | breach.spec.ts |
-| компонент orders/Chat.tsx | Отправить | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts, rental.spec.ts |
+| компонент orders/Chat.tsx | Отправить | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts, rental.spec.ts, requests.spec.ts |
 | компонент orders/ReviewForm.tsx | … из 5 | открыть / переключить на экране | rental.spec.ts |
 | компонент orders/ReviewForm.tsx | Оставить отзыв | отправка формы | rental.spec.ts |
 | компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | demand.spec.ts, ical.spec.ts, money.spec.ts, notify.spec.ts, owner.spec.ts, telegram.spec.ts |
@@ -95,6 +96,7 @@
 | компонент referral/QrMaterials.tsx | {k.title} | открыть / переключить на экране | qr.spec.ts |
 | компонент referral/QrMaterials.tsx | Распечатать | печать | Печать системным диалогом; макеты проверяются в qr.spec |
 | компонент referral/QrMaterials.tsx | Скачать PNG | обработчик downloadStory | qr.spec.ts |
+| компонент RequestForm.tsx | Отправить заявку | отправка формы | booking.spec.ts, requests.spec.ts |
 | компонент search/SearchForm.tsx | {c.name} | обработчик pick | booking.spec.ts, driver.spec.ts |
-| компонент search/SearchForm.tsx | Найти баню | отправка формы | booking.spec.ts |
+| компонент search/SearchForm.tsx | Найти баню | отправка формы | booking.spec.ts, requests.spec.ts |
 | компонент search/SearchForm.tsx | Определить моё местоположение | — | Геолокация браузера — в безголовом браузере недоступна; адрес вводится вручную в тестах |
