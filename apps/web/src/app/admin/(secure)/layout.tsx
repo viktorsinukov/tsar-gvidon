@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="bg-navy text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-6 py-3">
           <span className="font-display text-lg">Гвидон · админка</span>
-          <nav className="flex gap-4 text-sm">
+          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className="btn inline-flex items-center hover:text-gold-soft">
                 {n.label}

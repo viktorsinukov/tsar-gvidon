@@ -66,7 +66,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
         <div className="flex snap-x gap-3 overflow-x-auto" data-testid="bath-photos">
           {bath.photos.map((id, i) => (
             // eslint-disable-next-line @next/next/no-img-element -- фото отдаёт API с проверкой статуса бани
-            <img key={id} src={`/api/media/${id}`} alt={`${bath.title}, фото ${i + 1}`} className="h-72 w-[28rem] max-w-[85vw] shrink-0 snap-start rounded-2xl object-cover" />
+            <img key={id} src={`/api/media/${id}?w=1280`} alt={`${bath.title}, фото ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} decoding="async" className="h-72 w-[28rem] max-w-[85vw] shrink-0 snap-start rounded-2xl object-cover" />
           ))}
         </div>
 

@@ -24,6 +24,7 @@ export default async function ModerationQueue() {
       {baths.length === 0 ? (
         <p className="text-ink/70">Очередь пуста.</p>
       ) : (
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm" data-testid="moderation-queue">
           <thead className="text-ink/60">
             <tr>
@@ -51,6 +52,7 @@ export default async function ModerationQueue() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </>
   );

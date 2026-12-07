@@ -36,6 +36,7 @@ export default async function AdminPayouts({ searchParams }: { searchParams: Pro
         </a>
         <span className="ml-auto font-semibold">Итого к выплате: {rub(total)}</span>
       </div>
+      <div className="overflow-x-auto">
       <table className="w-full text-left text-sm" data-testid="payouts">
         <thead className="text-ink/60">
           <tr>
@@ -63,6 +64,7 @@ export default async function AdminPayouts({ searchParams }: { searchParams: Pro
           })}
         </tbody>
       </table>
+        </div>
     </>
   );
 }

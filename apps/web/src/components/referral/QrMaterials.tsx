@@ -79,6 +79,8 @@ export function QrMaterials({ url, qrSvg, qrPng, partner }: { url: string; qrSvg
         )}
       </div>
 
+      {/* На узком экране макет прокручивается внутри рамки; при печати — как есть */}
+      <div className="overflow-x-auto print:overflow-visible">
       <div className="print-area" data-testid="qr-preview">
         {kind === "sign" && (
           <div className="flex flex-col items-center justify-between rounded-lg border border-navy/20 bg-white p-8 text-center" style={{ width: "148mm", height: "210mm" }}>
@@ -130,6 +132,7 @@ export function QrMaterials({ url, qrSvg, qrPng, partner }: { url: string; qrSvg
             <p className="font-mono text-[10px] text-gold">{short}</p>
           </div>
         )}
+      </div>
       </div>
     </div>
   );
