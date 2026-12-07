@@ -69,6 +69,9 @@ export default async function AccountPage() {
         )}
       </section>
       <PushToggle publicKey={pushPublicKey()} />
+      <Link href="/account/notifications" className="btn mt-4 inline-flex items-center rounded-full border border-navy/30 px-5 text-navy" data-testid="notify-settings-link">
+        Настройки уведомлений
+      </Link>
       <DeleteAccount />
     </main>
   );

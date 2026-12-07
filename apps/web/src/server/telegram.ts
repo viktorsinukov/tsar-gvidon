@@ -4,6 +4,7 @@ import { appendFile } from "node:fs/promises";
 import { prisma } from "@gvidon/db";
 import { BUSY_OPTIONS, busyRange, formatRub, parseCallback, parseCommand } from "@gvidon/shared";
 import { env } from "./env";
+import { wants } from "./notifyPrefs";
 import { confirmOrder, rejectOrder } from "./orders";
 
 /**
@@ -150,7 +151,7 @@ export async function notifyNewOrder(orderId: string): Promise<void> {
   const o = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true, number: true, deliveryAt: true, pickupAt: true, orderTotal: true, selfPickup: true, bath: { select: { title: true, ownerId: true } } } });
   if (!o) return;
   const chat = await prisma.telegramChat.findUnique({ where: { userId: o.bath.ownerId } });
-  if (!chat) return;
+  if (!chat || !(await wants(o.bath.ownerId, "new_order", "telegram"))) return;
   const when = (d: Date) => d.toLocaleString("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const text = `Новая заявка №${o.number} на «${o.bath.title}»\n${when(o.deliveryAt)} — ${when(o.pickupAt)}${o.selfPickup ? ", самовывоз" : ", с доставкой"}\nСумма: ${formatRub(o.orderTotal)}\n\nОтветьте в течение 10 минут.`;
   await send(chat.chatId, text, [

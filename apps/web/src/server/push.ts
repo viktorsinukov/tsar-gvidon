@@ -3,6 +3,8 @@ import { appendFile } from "node:fs/promises";
 import { prisma } from "@gvidon/db";
 import { allowedPushEndpoint, encryptPayload, vapidAuthorization } from "@gvidon/shared/server";
 import { env } from "./env";
+import { wants } from "./notifyPrefs";
+import type { NotifyEvent } from "@gvidon/shared";
 
 /**
  * Пуш-уведомления в браузере (Web Push). Без сторонних сервисов: сообщение шифруется ключом подписки (RFC 8291),
@@ -42,8 +44,9 @@ async function deliver(sub: { id: string; endpoint: string; p256dh: string; auth
 }
 
 /** Уведомить пользователя на всех его устройствах. Ошибки не мешают основному действию. */
-export async function notifyUser(userId: string, msg: PushMessage): Promise<void> {
+export async function notifyUser(userId: string, msg: PushMessage, event?: NotifyEvent): Promise<void> {
   if (!pushEnabled()) return;
+  if (event && !(await wants(userId, event, "push"))) return;
   const subs = await prisma.pushSubscription.findMany({ where: { userId, failures: { lt: 5 } }, take: 10 });
   await Promise.all(subs.map((s) => deliver(s, msg).catch(() => undefined)));
 }
