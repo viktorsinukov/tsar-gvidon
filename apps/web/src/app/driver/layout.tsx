@@ -1,26 +1,18 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@gvidon/db";
-import { requireDriver } from "@/server/drivers";
+import { CabinetShell } from "@/components/cabinet/CabinetShell";
+import { OnLineToggle } from "@/components/drivers/FeedActions";
+import { feed, myTrips, requireDriver } from "@/server/drivers";
 import { currentSession } from "@/server/session";
 
 export const dynamic = "force-dynamic";
 
-const NAV = [
-  { href: "/driver", label: "Лента" },
-  { href: "/driver/trips", label: "Мои рейсы" },
-  { href: "/driver/calendar", label: "Календарь" },
-  { href: "/driver/vehicles", label: "Транспорт" },
-  { href: "/driver/profile", label: "Документы" },
-  { href: "/driver/payouts", label: "Выплаты" },
-  { href: "/driver/referral", label: "Пригласить" },
-];
-
 const STATUS: Record<string, string> = {
   pending: "Документы на проверке. Загрузите права, селфи с правами и справку — модератор проверит их и транспорт.",
-  rejected: "Проверка не пройдена — исправьте документы по замечанию модератора на странице «Документы».",
+  rejected: "Проверка не пройдена — исправьте документы по замечанию модератора на странице «Профиль и транспорт».",
 };
 
+/** Кабинет водителя по прототипам 8.x: колонка разделов, «на линии», приёмка ближайшего забора. */
 export default async function DriverLayout({ children }: { children: React.ReactNode }) {
   const session = await currentSession();
   if (!session) redirect("/login?next=/driver");
@@ -35,33 +27,39 @@ export default async function DriverLayout({ children }: { children: React.React
       </main>
     );
   }
+  const [user, profile, items, trips] = await Promise.all([
+    prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
+    prisma.driverProfile.findUniqueOrThrow({ where: { userId: session.userId }, select: { cityName: true, radiusKm: true } }),
+    feed(session.userId),
+    myTrips(session.userId),
+  ]);
+  const active = trips.filter((t) => t.status === "assigned");
+  const pickup = active.find((t) => t.leg === "pickup");
   return (
-    <div className="min-h-dvh">
-      <header className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-6 py-3">
-          <Link href="/driver" className="font-display text-lg">
-            Гвидон · водитель
-          </Link>
-          <nav className="flex flex-wrap gap-4 text-sm">
-            {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className="btn inline-flex items-center hover:text-gold-soft">
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <Link href="/account" className="ml-auto text-sm text-paper/80 hover:text-gold-soft">
-            Профиль
-          </Link>
-        </div>
-      </header>
-      {STATUS[driver.status] && (
-        <div className="bg-amber-50 text-amber-900">
-          <p className="mx-auto max-w-6xl px-6 py-2 text-sm" data-testid="driver-status">
+    <CabinetShell
+      who={`Водитель · ${user?.name ?? ""}`}
+      label="Кабинет водителя"
+      nav={[
+        { href: "/driver/profile", label: "Профиль и транспорт" },
+        { href: "/driver", label: "Лента заказов", count: items.length || null, testId: "nav-feed" },
+        { href: "/driver/trips", label: "Мои рейсы", count: active.length || null },
+        ...(pickup ? [{ href: `/driver/trips/${pickup.orderId}`, label: `Забор ${pickup.number} · приёмка` }] : []),
+        { href: "/driver/calendar", label: "Календарь и маршруты" },
+        { href: "/driver/payouts", label: "Выплаты" },
+        { href: "/driver/referral", label: "🎁 Пригласи клиента" },
+        { href: "/legal/rules-driver", label: "Правила для водителей" },
+      ]}
+      footer={<OnLineToggle onLine={driver.onLine} verified={driver.status === "verified"} area={`${profile.cityName}, ${profile.radiusKm} км`} />}
+      bottom={[{ href: "/account/chats?support=1", label: "Поддержка 24/7" }]}
+      banner={
+        STATUS[driver.status] ? (
+          <p className="card" style={{ background: "#fbf3e2", borderColor: "#e8d2a6", color: "#7a5a1c", fontWeight: 600 }} data-testid="driver-status">
             {STATUS[driver.status]}
           </p>
-        </div>
-      )}
-      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
-    </div>
+        ) : undefined
+      }
+    >
+      {children}
+    </CabinetShell>
   );
 }

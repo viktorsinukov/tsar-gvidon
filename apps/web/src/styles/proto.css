@@ -1617,3 +1617,4 @@
   .cab .grid2,.cab .grid3,.cab .grid4{grid-template-columns:1fr}
 }
 .cab .brand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px}
+@media (max-width: 720px){.cab .feed-head{display:none !important}}

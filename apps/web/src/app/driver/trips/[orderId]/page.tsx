@@ -34,19 +34,19 @@ export default async function DriverTrip({ params }: { params: Promise<{ orderId
   const legs = loaded.driverLegs;
   const baseText = bath?.baseAddress ?? "стоянка владельца";
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
-      <Link href="/driver/trips" className="text-sm text-navy underline">
+    <>
+      <Link href="/driver/trips" style={{ fontSize: "14px" }}>
         ← Мои рейсы
       </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl text-navy">
-          №{order.number} · {order.bath.title}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
+        <h1 className="ch">
+          {legs.includes("pickup") && !legs.includes("delivery") ? "Забор" : "Рейс"} {order.number} · {order.bath.title}
         </h1>
-        <span className="rounded-full bg-paper px-3 py-1 text-sm" data-testid="order-status">
+        <span className="pill navy" data-testid="order-status">
           {STATUS_TEXT[order.status]}
         </span>
       </div>
-      <section className="flex flex-col gap-2 rounded-2xl bg-paper p-4 text-sm">
+      <section className="card" style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "15px" }}>
         {legs.includes("delivery") && (
           <p>
             <b>Доставка</b> {dt(order.deliveryAt)}: {baseText} → {order.addressText}
@@ -63,7 +63,8 @@ export default async function DriverTrip({ params }: { params: Promise<{ orderId
         </p>
         {base && addr && (
           <a
-            className="btn inline-flex w-fit items-center rounded-full bg-navy px-5 text-paper"
+            className="pbtn dark"
+            style={{ width: "fit-content" }}
             href={legs.includes("delivery") && ["confirmed", "in_transit"].includes(order.status) ? navigatorUrl(base, addr) : navigatorUrl(addr, base)}
             target="_blank"
             rel="noopener noreferrer"
@@ -78,13 +79,21 @@ export default async function DriverTrip({ params }: { params: Promise<{ orderId
         .map((t) => {
           const at = t.leg === "delivery" ? order.deliveryAt : order.pickupAt;
           return (
-            <div key={t.id} className="flex flex-col gap-1">
-              <p className="text-sm text-ink/70">{t.leg === "delivery" ? "Доставка" : "Забор"}</p>
+            <div key={t.id} id="withdraw" className="card" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              <p className="muted" style={{ margin: 0 }}>{t.leg === "delivery" ? "Доставка" : "Забор"}: не успеваете — откажитесь заранее, рейс вернётся в ленту.</p>
               <DriverWithdraw tripId={t.id} paid={at.getTime() - Date.now() < DRIVER_FREE_WITHDRAW_HOURS * 3_600_000} />
             </div>
           );
         })}
-      {active || order.status === "completed" ? <ActsPanel orderId={order.id} as="driver" status={order.status} rights={actRights(order, d.session.userId)} kit={kit} acts={acts} /> : null}
-    </div>
+      {active || order.status === "completed" ? (
+        <section id="acts" className="card">
+          <h2>Акты: выдача и приёмка бани</h2>
+          <p className="muted" style={{ marginTop: 0, fontSize: "13px" }}>
+            Замечания с фото уйдут владельцу. Решение по залогу принимает владелец — водитель залог не удерживает и денег с клиента не берёт. Клиента нет на месте — фото и геометка, на возражения у клиента 24 часа.
+          </p>
+          <ActsPanel orderId={order.id} as="driver" status={order.status} rights={actRights(order, d.session.userId)} kit={kit} acts={acts} />
+        </section>
+      ) : null}
+    </>
   );
 }

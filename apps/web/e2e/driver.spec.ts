@@ -147,8 +147,21 @@ test.describe("Этап 7: кабинет водителя", () => {
     // Мои рейсы: два рейса, телефон клиента скрыт до 3 ч до доставки, «В навигатор»
     await driver.goto("/driver/trips");
     await expect(driver.getByTestId("my-trip").filter({ hasText: title })).toHaveCount(2);
+    // Прототип 8.5: лист погрузки владельца у ближайшей доставки, время выезда, «В навигатор»
+    await expect(driver.getByTestId("trip-panel")).toContainText("лист погрузки");
+    await expect(driver.getByTestId("driver-packing")).toContainText("Огнетушитель");
+    await driver.getByRole("link", { name: /^Лист погрузки: рейс/ }).last().click();
+    await expect(driver.getByTestId("trip-panel")).toContainText("что забрать");
+    await expect(driver.getByRole("navigation", { name: "Кабинет водителя" }).getByRole("link", { name: /^Забор \d+ · приёмка$/ })).toBeVisible();
     await driver.goto("/driver/calendar");
     await expect(driver.getByTestId("driver-calendar")).toContainText(title);
+    await expect(driver.getByTestId("driver-day")).toContainText("маршрут");
+    await expect(driver.getByTestId("day-navigator")).toHaveAttribute("href", /yandex\.ru\/maps\/\?rtext=/);
+    await driver.getByRole("link", { name: "Следующий месяц" }).click();
+    await driver.getByRole("link", { name: "Предыдущий месяц" }).click();
+    await driver.goto("/driver/profile");
+    await driver.getByRole("link", { name: "Транспорт: авто и прицеп" }).click();
+    await expect(driver.getByTestId("vehicle").first()).toBeVisible();
     await driver.goto(`/driver/trips/${orderId}`);
     await expect(driver.getByTestId("client-phone")).toContainText("откроется за 3 часа");
     await expect(driver.getByTestId("navigator")).toHaveAttribute("href", /yandex\.ru\/maps\/\?rtext=/);
