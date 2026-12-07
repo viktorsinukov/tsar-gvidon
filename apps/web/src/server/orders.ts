@@ -404,6 +404,11 @@ export async function move(orderId: string, from: OrderStatus[], to: OrderStatus
   const moved = await prisma.order.updateMany({ where: { id: orderId, status: { in: from } }, data: { status: to, version: { increment: 1 }, ...data } });
   if (moved.count === 0) return false;
   await prisma.orderEvent.create({ data: { orderId, actorId, type: to, toStatus: to, data: eventData as Prisma.InputJsonValue } });
+  // Банщик к заказу: заявка открывается после подтверждения бани и закрывается при отмене или срыве.
+  if (to === "confirmed" || to === "cancelled" || to === "breached") {
+    const m = await import("./bathers");
+    await (to === "confirmed" ? m.openRequestForOrder(orderId) : m.cancelRequestForOrder(orderId)).catch((e: unknown) => console.error("bather request", e));
+  }
   return true;
 }
 

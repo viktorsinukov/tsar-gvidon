@@ -8,7 +8,7 @@ import { clientIp, hashIp } from "@/server/crypto";
 
 const Body = z
   .object({
-    role: z.enum(["owner", "driver"]),
+    role: z.enum(["owner", "driver", "bather"]),
     holder: z.string().trim().min(3).max(120),
     account: z.string().regex(/^\d{20}$/),
     bik: z.string().regex(/^\d{9}$/),

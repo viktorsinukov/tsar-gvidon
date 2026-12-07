@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@gvidon/db";
 import { maskPhone } from "@gvidon/shared";
-import { CabinetShell } from "@/components/cabinet/CabinetShell";
 import { rub } from "@/lib/format";
 import { myCertificates } from "@/server/certificates";
-import { CLIENT_BOTTOM, clientNav } from "@/server/clientNav";
 import { currentSession } from "@/server/session";
 import { ClaimForm, GiftedActions } from "./CertActions";
 
@@ -21,7 +19,7 @@ const day = (d: Date) => `${msk(d).getUTCDate()} ${MON[msk(d).getUTCMonth()]}`;
 export default async function CertificatesPage() {
   const s = await currentSession();
   if (!s) redirect("/login?next=/account/certificates");
-  const [{ mine, gifted }, nav, me] = await Promise.all([myCertificates(s.userId), clientNav(s.userId), prisma.user.findUnique({ where: { id: s.userId }, select: { phone: true } })]);
+  const [{ mine, gifted }, me] = await Promise.all([myCertificates(s.userId), prisma.user.findUnique({ where: { id: s.userId }, select: { phone: true } })]);
   const phone = me?.phone ? maskPhone(me.phone) : "";
   const groups = [...new Set(mine.flatMap((c) => c.txs.map((t) => t.groupId).filter((x): x is string => !!x)))];
   const orderNums = new Map(
@@ -34,7 +32,7 @@ export default async function CertificatesPage() {
   );
 
   return (
-    <CabinetShell who={nav.who} nav={nav.nav} active="/account/certificates" bottom={CLIENT_BOTTOM} label="Кабинет клиента">
+    <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
         <h1 className="ch">Сертификаты</h1>
         <a className="pbtn" href="/sertifikaty">
@@ -167,6 +165,6 @@ export default async function CertificatesPage() {
           )}
         </div>
       </div>
-    </CabinetShell>
+    </>
   );
 }

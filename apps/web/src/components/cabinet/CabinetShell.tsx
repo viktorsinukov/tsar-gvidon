@@ -12,7 +12,7 @@ export interface CabNavItem {
  * Каркас кабинета по прототипам: тёмно-синяя колонка слева (название, кто вошёл, разделы, кнопки внизу)
  * и рабочая область справа. На телефоне колонка становится строкой разделов сверху.
  */
-export function CabinetShell({ title = "Царь Гвидон", who, nav, active, bottom, children, label, banner }: { title?: string; who: string; nav: CabNavItem[]; active?: string; bottom?: { href: string; label: string; accent?: boolean }[]; children: ReactNode; label: string; banner?: ReactNode }) {
+export function CabinetShell({ title = "Царь Гвидон", who, nav, active, bottom, children, label, banner, footer }: { title?: string; who: string; nav: CabNavItem[]; active?: string; bottom?: { href: string; label: string; accent?: boolean }[]; children: ReactNode; label: string; banner?: ReactNode; footer?: ReactNode }) {
   return (
     <div className="cab">
       <nav className="cnav" aria-label={label}>
@@ -24,6 +24,7 @@ export function CabinetShell({ title = "Царь Гвидон", who, nav, active
         </span>
         <CabNavLinks nav={nav} active={active} />
         <span className="cnav-spacer" style={{ flex: 1 }} />
+        {footer}
         {(bottom ?? []).map((b) => (
           <a key={b.href} href={b.href} className={b.accent ? "add" : undefined} style={b.accent ? undefined : { justifyContent: "center" }}>
             {b.label}

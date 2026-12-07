@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api } from "@/components/ui";
 
 /** «Изменить реквизиты»: получатель, расчётный счёт, БИК, банк. Номер счёта после сохранения не показываем целиком. */
-export function PayoutDetailsForm({ role, hasDetails }: { role: "owner" | "driver"; hasDetails: boolean }) {
+export function PayoutDetailsForm({ role, hasDetails }: { role: "owner" | "driver" | "bather"; hasDetails: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [d, setD] = useState({ holder: "", account: "", bik: "", bank: "" });

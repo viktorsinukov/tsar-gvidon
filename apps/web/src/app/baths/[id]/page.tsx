@@ -301,7 +301,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
 
               <div className="box">
                 <h2 className="h2">Правила владельца</h2>
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }} data-testid="owner-rules">
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }} id="rules" data-testid="owner-rules">
                   <div className="row">
                     <span>Доставка</span>
                     <strong style={{ textAlign: "right" }}>{deliveryRule}</strong>

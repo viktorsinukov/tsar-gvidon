@@ -52,6 +52,7 @@ model User {
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt     DateTime?  @map("deleted_at") @db.Timestamptz(3)
   notifyOff     String[]   @default([]) @map("notify_off") // отключённые уведомления «событие:канал»
+  defaultAddress String?   @map("default_address") // «Адрес по умолчанию» в профиле клиента (прототип 7.4)
 
   roles         UserRole[]
   staffRoles    StaffMember[]
@@ -60,6 +61,7 @@ model User {
   consents      Consent[]
   partner       PartnerProfile?
   driver        DriverProfile?
+  bather        BatherProfile?
   vehicles      Vehicle[]
   baths         Bath[]
   extras        OwnerExtra[]
@@ -583,6 +585,7 @@ model ReferralVisit {
 model ChatThread {
   id        String        @id @default(uuid()) @db.Uuid
   orderId   String?       @map("order_id") @db.Uuid
+  requestId String?       @map("request_id") @db.Uuid // переписка клиента с банщиком по заявке
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   members   ChatMember[]
   messages  ChatMessage[]
@@ -1121,4 +1124,108 @@ model ReviewGift {
 
   @@index([clientId, ownerId])
   @@map("review_gifts")
+}
+
+/// Банщик (прототипы 10.x): анкета мастера. Квалификацию платформа не проверяет — её подтверждают отзывы.
+model BatherProfile {
+  userId          String             @id @map("user_id") @db.Uuid
+  title           String             @default("Банщик-пармейстер")
+  cityName        String             @map("city_name")
+  baseLat         Float              @map("base_lat")
+  baseLng         Float              @map("base_lng")
+  radiusKm        Int                @default(40) @map("radius_km")
+  experienceYears Int                @default(1) @map("experience_years")
+  about           String?
+  services        Json               @default("[]") // [{ title, priceFrom }] — цены «от», рубли
+  brings          String[]           @default([])
+  days            Int[]              @default([1, 2, 3, 4, 5, 6, 7])
+  fromMinute      Int                @default(600) @map("from_minute")
+  toMinute        Int                @default(1320) @map("to_minute")
+  onLine          Boolean            @default(true) @map("on_line")
+  status          VerificationStatus @default(verified)
+  payoutDetailsEnc Bytes?            @map("payout_details_enc")
+  noShowCount     Int                @default(0) @map("no_show_count")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, onLine])
+  @@map("bather_profiles")
+}
+
+enum BatherRequestStatus {
+  open      // ждём предложения мастеров
+  accepted  // клиент выбрал мастера и оплатил
+  done      // парение состоялось
+  closed    // никого не выбрали / срок вышел
+  cancelled // заказ бани отменён
+}
+
+/// Заявка на банщика к заказу бани (из корзины «3 ч · 4 взрослых»). Создаётся, когда владелец подтвердил баню.
+model BatherRequest {
+  id             String              @id @default(uuid()) @db.Uuid
+  orderId        String              @unique @map("order_id") @db.Uuid
+  clientId       String              @map("client_id") @db.Uuid
+  hours          Int
+  adults         Int
+  kids           Int                 @default(0)
+  at             DateTime            @db.Timestamptz(3) // начало парения
+  place          String              // населённый пункт без точного адреса
+  lat            Float?
+  lng            Float?
+  status         BatherRequestStatus @default(open)
+  acceptedOfferId String?            @map("accepted_offer_id") @db.Uuid
+  healthEnc      Bytes?              @map("health_enc")   // анкета здоровья гостей, зашифрована; удаляется после визита
+  healthConsentAt DateTime?          @map("health_consent_at") @db.Timestamptz(3)
+  expiresAt      DateTime            @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  offers         BatherOffer[]
+
+  @@index([status, at])
+  @@index([clientId])
+  @@map("bather_requests")
+}
+
+enum BatherOfferStatus {
+  pending
+  accepted
+  rejected
+  withdrawn
+}
+
+/// Предложение мастера: своя цена за всё с выездом, что входит, сообщение.
+model BatherOffer {
+  id        String            @id @default(uuid()) @db.Uuid
+  requestId String            @map("request_id") @db.Uuid
+  batherId  String            @map("bather_id") @db.Uuid
+  price     Int               // копейки, клиент платит эту сумму; мастеру — за вычетом комиссии
+  includes  String[]          @default([])
+  message   String?
+  status    BatherOfferStatus @default(pending)
+  paymentId String?           @map("payment_id") @db.Uuid
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  request   BatherRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  review    BatherReview?
+
+  @@unique([requestId, batherId])
+  @@index([batherId, status])
+  @@map("bather_offers")
+}
+
+/// Отзыв клиента о мастере — после состоявшегося парения, один на предложение.
+model BatherReview {
+  id        String      @id @default(uuid()) @db.Uuid
+  offerId   String      @unique @map("offer_id") @db.Uuid
+  batherId  String      @map("bather_id") @db.Uuid
+  clientId  String      @map("client_id") @db.Uuid
+  rating    Int
+  text      String?
+  reply     String?
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  offer     BatherOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([batherId, createdAt])
+  @@map("bather_reviews")
 }

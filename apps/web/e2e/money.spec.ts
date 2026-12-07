@@ -170,7 +170,7 @@ test.describe("Реферальная программа", () => {
     const fake = await fakeCtx.newPage();
     await login(fake, randomPhone());
     await expect(fake).toHaveURL(/\/account$/);
-    await expect(fake.getByTestId("bonus-balance")).toContainText(/^Бонусы:\s0\s₽/);
+    await expect(fake.getByTestId("bonus-balance")).toHaveText(/^0\s₽$/);
 
     await fakeCtx.close();
     await ctx.close();

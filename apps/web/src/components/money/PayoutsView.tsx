@@ -22,7 +22,7 @@ function plural(n: number, one: string, few: string, many: string) {
  * Выплаты партнёра (прототипы «5.5 Выплаты» владельца и «8.x Выплаты» водителя, ТЗ 4.7):
  * ближайшая выплата, начислено и удержано за период, выплачено за год, таблица по заказам, реквизиты, акт сверки.
  */
-export async function PayoutsView({ userId, sp, lead, role }: { userId: string; sp: PayoutParams; lead: string; role: "owner" | "driver" }) {
+export async function PayoutsView({ userId, sp, lead, role }: { userId: string; sp: PayoutParams; lead: string; role: "owner" | "driver" | "bather" }) {
   const now = new Date();
   const current = periodOf(now);
   const from = sp.from && DATE.test(sp.from) ? msk(sp.from) : new Date(current.start.getTime() - 28 * 86_400_000);

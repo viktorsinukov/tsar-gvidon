@@ -31,16 +31,18 @@ export async function threadsFor(userId: string, role: ChatRole): Promise<Thread
   const memberRoles = role === "bather" ? ["bather"] : role === "driver" ? ["driver"] : [role];
   const threads = await prisma.chatThread.findMany({
     where: { OR: [{ id: support }, { members: { some: { userId, role: { in: memberRoles } } } }] },
-    select: { id: true, orderId: true, members: { select: { userId: true, role: true } }, messages: { orderBy: { createdAt: "desc" }, take: 1, select: { text: true, createdAt: true } } },
+    select: { id: true, orderId: true, requestId: true, members: { select: { userId: true, role: true } }, messages: { orderBy: { createdAt: "desc" }, take: 1, select: { text: true, createdAt: true } } },
   });
-  const orderIds = threads.map((t) => t.orderId).filter((x): x is string => !!x);
+  const requests = await prisma.batherRequest.findMany({ where: { id: { in: threads.map((t) => t.requestId).filter((x): x is string => !!x) } }, select: { id: true, orderId: true } });
+  const orderIds = [...threads.map((t) => t.orderId), ...requests.map((r) => r.orderId)].filter((x): x is string => !!x);
   const orders = await prisma.order.findMany({ where: { id: { in: orderIds } }, select: { id: true, number: true, deliveryAt: true, pickupAt: true, status: true, bath: { select: { title: true } } } });
   const others = await prisma.user.findMany({ where: { id: { in: [...new Set(threads.flatMap((t) => t.members.map((m) => m.userId)))] } }, select: { id: true, name: true } });
   const nameOf = (id: string) => (others.find((u) => u.id === id)?.name ?? "").split(/\s+/)[0] || "";
   const items = threads.map((t) => {
     const last = t.messages[0];
     if (t.id === support) return { id: t.id, title: "Поддержка «Царь Гвидон»", sub: last?.text ?? "", head: "Поддержка «Царь Гвидон»", note: "отвечаем 9:00–23:00", at: (last?.createdAt ?? new Date(0)).toISOString() };
-    const o = orders.find((x) => x.id === t.orderId);
+    const reqOrder = t.requestId ? requests.find((r) => r.id === t.requestId)?.orderId : null;
+    const o = orders.find((x) => x.id === (t.orderId ?? reqOrder));
     const other = t.members.find((m) => m.userId !== userId);
     const who = other?.role === "client" ? "Клиент" : other?.role === "owner" ? "Владелец" : other?.role === "bather" ? `Банщик ${nameOf(other.userId)}`.trim() : other?.role === "driver" ? `Водитель ${nameOf(other.userId)}`.trim() : "Собеседник";
     const title = o ? `${who} · заказ ${o.number}` : who;
