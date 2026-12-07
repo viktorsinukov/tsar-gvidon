@@ -1,4 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import hero from "@/assets/hero-tsar.webp";
 import { SearchForm } from "@/components/search/SearchForm";
 
 const STEPS = [
@@ -11,15 +14,31 @@ export default function HomePage() {
   return (
     <main>
       <section className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 pb-12 pt-16">
-          <div className="flex items-center justify-between">
-            <p className="text-sm uppercase tracking-[0.2em] text-gold-soft">Царь Гвидон</p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 pb-12 pt-8">
+          <div className="flex items-center justify-between gap-4">
+            <Link href="/" aria-label="Царь Гвидон — на главную">
+              <Logo />
+            </Link>
             <Link href="/account" className="btn inline-flex items-center rounded-full border border-paper/30 px-4 text-sm">
               Войти
             </Link>
           </div>
-          <h1 className="font-display text-4xl leading-tight sm:text-6xl">Баня приедет к вам</h1>
-          <p className="max-w-xl text-lg text-paper/80">Бочки, квадро, бани на колёсах, чаны и купели с доставкой. Итоговая цена с доставкой — сразу, залог отдельно.</p>
+          <div className="grid items-center gap-8 pt-6 lg:grid-cols-[1fr_1.05fr]">
+            <div className="flex flex-col gap-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Аренда бань-бочек и чанов с доставкой</p>
+              <h1 className="font-display text-4xl leading-tight sm:text-6xl">Баня приедет к вам</h1>
+              <p className="max-w-xl text-lg text-paper/80">Бочки, квадро, бани на колёсах, чаны и купели с доставкой. Итоговая цена с доставкой — сразу, залог отдельно.</p>
+            </div>
+            <Image
+              src={hero}
+              alt="Царь в банной шапке-короне с веником выходит из бани-бочки на прицепе у озера на закате"
+              priority
+              placeholder="blur"
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="h-auto w-full rounded-3xl shadow-2xl ring-1 ring-gold/40"
+              data-testid="hero-image"
+            />
+          </div>
           <SearchForm />
         </div>
       </section>

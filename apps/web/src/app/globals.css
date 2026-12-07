@@ -8,7 +8,7 @@
   --color-paper: #f7f2e8;
   --color-ink: #1d2733;
   --font-sans: var(--font-manrope), system-ui, sans-serif;
-  --font-display: "Monomakh", Georgia, serif;
+  --font-display: var(--font-monomakh), "Monomakh", Georgia, serif;
 }
 
 html {
