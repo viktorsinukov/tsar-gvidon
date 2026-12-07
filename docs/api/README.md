@@ -4,7 +4,7 @@
 
 Сессия — cookie `__Host-gv_session`; изменяющие запросы — только с Origin сайта; ошибки — `{ "error": "код" }`; чужие объекты — 404.
 
-Всего операций: **78**.
+Всего операций: **81**.
 
 | Метод | Путь | Доступ | Что делает |
 |---|---|---|---|
@@ -22,6 +22,8 @@
 | POST | `/api/admin/payouts/{id}/paid` | сотрудник с 2FA из разрешённой сети (finance или admin) | Отметить выплату перечисленной (до интеграции с банком). После отметки выплата неизменяема. |
 | GET | `/api/admin/payouts/csv` | сотрудник с 2FA из разрешённой сети (finance или admin) | Выгрузка реестра выплат за период для бухгалтерии (CSV, разделитель «;», UTF-8 с BOM для Excel). |
 | POST | `/api/admin/payouts` | сотрудник с 2FA из разрешённой сети (finance или admin) | Сформировать реестр выплат за закрытый период (финансист или администратор). |
+| POST | `/api/admin/requests/{id}/reveal` | сотрудник с 2FA из разрешённой сети (support или admin) | Полный номер для звонка по заявке — каждое открытие записывается в журнал. |
+| PATCH | `/api/admin/requests/{id}` | сотрудник с 2FA из разрешённой сети (support или admin) | Статус и заметка по заявке на сертификат или корпоратив. |
 | POST | `/api/admin/reviews/{id}` | сотрудник с 2FA из разрешённой сети (moderator, support или admin) | Модерация отзыва: скрыть или вернуть (ТЗ 11). |
 | POST | `/api/admin/vehicles/{id}` | сотрудник с 2FA из разрешённой сети (moderator или admin) | Проверка транспорта: СТС обязательно, для машины — срок ОСАГО. |
 | POST | `/api/auth/logout` | открыто | Выход: сессия отзывается, cookie удаляется. |
@@ -81,6 +83,7 @@
 | DELETE | `/api/owner/telegram` | владелец | Ссылка для привязки Telegram (одноразовая, 15 минут). */ export async function POST() { const o = await requireOwner(); if (!o) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore }); if (!telegramEnabled()) return NextResponse.json({ error: "disabled" }, { status: 409, headers: noStore }); return NextResponse.json({ ok: true, url: await createLinkUrl(o.session.userId) }, { headers: noStore }); } /** Отключить уведомления в Telegram. |
 | POST | `/api/push/subscribe` | вошедший пользователь | Подписаться на пуш-уведомления в этом браузере. |
 | DELETE | `/api/push/subscribe` | вошедший пользователь | Подписаться на пуш-уведомления в этом браузере. */ export async function POST(req: Request) { const s = await currentSession(); if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore }); if (!pushEnabled()) return NextResponse.json({ error: "disabled" }, { status: 409, headers: noStore }); const parsed = await parseJson(req, Body); if ("response" in parsed) return parsed.response; const ok = await saveSubscription(s.userId, { endpoint: parsed.data.endpoint, p256dh: parsed.data.keys.p256dh, auth: parsed.data.keys.auth }); if (!ok) return NextResponse.json({ error: "bad_subscription" }, { status: 422, headers: noStore }); return NextResponse.json({ ok: true }, { status: 201, headers: noStore }); } const Del = z.object({ endpoint: z.string().url().max(1000) }).strict(); /** Отписать этот браузер. |
+| POST | `/api/requests` | открыто | Заявка на сертификат или корпоратив. Без входа: с согласием на обработку персональных данных. |
 | POST | `/api/reviews/{id}/reply` | владелец | Ответ владельца на отзыв — один раз. |
 | POST | `/api/telegram/webhook` | секрет вебхука Telegram | Вебхук Telegram: принимает только запросы с секретом X-Telegram-Bot-Api-Secret-Token. Чужим — 404. |
 | POST | `/api/trips/{id}/offer` | водитель | «Предложить цену» — встречная цена за плечо (до комиссии 10 %). |

@@ -561,6 +561,84 @@
         }
       }
     },
+    "/api/admin/requests/{id}/reveal": {
+      "post": {
+        "summary": "Полный номер для звонка по заявке — каждое открытие записывается в журнал.",
+        "description": "Доступ: сотрудник с 2FA из разрешённой сети (support или admin).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          }
+        }
+      }
+    },
+    "/api/admin/requests/{id}": {
+      "patch": {
+        "summary": "Статус и заметка по заявке на сертификат или корпоратив.",
+        "description": "Доступ: сотрудник с 2FA из разрешённой сети (support или admin).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "in_work",
+                      "done",
+                      "rejected"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
     "/api/admin/reviews/{id}": {
       "post": {
         "summary": "Модерация отзыва: скрыть или вернуть (ТЗ 11).",
@@ -3576,6 +3654,82 @@
           },
           "422": {
             "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/requests": {
+      "post": {
+        "summary": "Заявка на сертификат или корпоратив. Без входа: с согласием на обработку персональных данных.",
+        "description": "Доступ: открыто.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "certificate",
+                      "corporate"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 32
+                  },
+                  "city": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "eventDate": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "guests": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name",
+                  "phone",
+                  "consent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          },
+          "429": {
+            "description": "Слишком часто"
           }
         }
       }
