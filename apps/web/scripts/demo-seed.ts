@@ -77,13 +77,24 @@ async function bath(ownerId: string, b: BathSeed) {
       material: "кедр",
       weightKg: 1200,
       description: b.description,
-      checklist: { main: ["dressing_room", "steam_room", "terrace"], stove: ["wood_stove", "stones", "chimney"], power: ["lighting", "sockets", "cable_220"], safety: ["extinguisher", "first_aid"] },
+      checklist: {
+        main: { steam_dressing: "", site_size: "3 × 6 м", access: "легковая с прицепом" },
+        stove: { stove: "дровяная", hot_tank: "50 л", stones: "габбро-диабаз", warmup: "≈ 1 час", thermometer: "", sand_timer: "" },
+        power: { led: "", battery_light: "аккумулятор", needs_220: "для зарядки", extension: "25 м" },
+        water: { bucket: "окатиться холодной", drain: "", plunge_near: "за доп. плату" },
+        comfort: { benches: "2 яруса", bench_outside: "", table_hangers: "", music: "Bluetooth", porch: "" },
+        safety: { extinguisher: "", stove_guard: "", first_aid: "" },
+      },
       kit: [
-        { item: "brooms", qty: 2 },
-        { item: "hats", qty: 4 },
-        { item: "firewood", qty: 1 },
-        { item: "ladles", qty: 1 },
+        { item: "brooms", qty: "1 шт", note: "запаренный, можно заменить на дубовый" },
+        { item: "firewood", qty: "2 мешка", note: "хватит на ≈ 5 часов парения" },
+        { item: "kindling", qty: "1 пачка", note: "лучина, брикеты для розжига" },
+        { item: "hats", qty: "4 шт", note: "войлок" },
+        { item: "mats", qty: "4 шт", note: "лён" },
+        { item: "oils", qty: "3 вида", note: "эвкалипт, пихта, мята" },
+        { item: "ladles", qty: "1 + 1", note: "дерево" },
       ],
+      reviewGift: "discount10",
       priceDay1: rub(b.prices[0]),
       priceDay2: rub(b.prices[1]),
       priceDay3plus: rub(b.prices[2]),
@@ -162,6 +173,10 @@ async function main() {
   ] as const)
     await prisma.partnerProfile.upsert({ where: { userId: u.id }, create: { userId: u.id, legalForm: "self_employed", inn, status: "verified", offerVersion: "2026-12-06", offerAcceptedAt: new Date() }, update: {} });
 
+  // Иван — тариф «Бренд» и услуга «Показ допов»: чан виден под баней с кнопкой «Заказать»
+  await prisma.partnerProfile.update({ where: { userId: ivan.id }, data: { tariff: "brand" } });
+  await prisma.ownerService.upsert({ where: { ownerId_code: { ownerId: ivan.id, code: "show_extras" } }, create: { ownerId: ivan.id, code: "show_extras" }, update: { active: true } });
+
   const istra = findCity("Истра")!;
   await prisma.driverProfile.upsert({
     where: { userId: petr.id },
@@ -177,6 +192,7 @@ async function main() {
   const baths: [string, BathSeed][] = [
     [ivan.id, { title: "Кедровая бочка «Сказка»", type: "barrel", city: "Истра", capacity: 4, prices: [9000, 8000, 7000], deposit: 10000, description: "Уютная бочка из кедра на 4 человека: парилка, предбанник и терраса. Привезём, подключим и заберём.", colors: ["#15263b", "#2f5d50"] }],
     [ivan.id, { title: "Квадро «Богатырь»", type: "quadro", city: "Звенигород", capacity: 8, prices: [14000, 12500, 11000], deposit: 15000, description: "Просторная квадро-баня для компании до 8 человек, с панорамным окном и комнатой отдыха.", colors: ["#2b1d0e", "#c9962f"] }],
+    [ivan.id, { title: "Банный чан на прицепе", type: "hot_tub", city: "Истра", capacity: 6, prices: [2000, 2000, 1800], deposit: 5000, description: "Чан на дровах под открытым небом — привезём вместе с баней одним рейсом.", colors: ["#0e3b3b", "#2f5d50"] }],
     [ivan.id, { title: "Баня на колёсах «Гвидон»", type: "on_wheels", city: "Одинцово", capacity: 6, prices: [12000, 11000, 10000], deposit: 12000, description: "Полноценная баня на собственном прицепе: ставим даже на неровную площадку.", colors: ["#3b2414", "#8a5a2b"] }],
     [olga.id, { title: "Чан «Южный»", type: "hot_tub", city: "Краснодар", capacity: 6, prices: [8000, 7500, 7000], deposit: 8000, description: "Горячий чан на дровах под открытым небом. Есть самовывоз.", colors: ["#0e3b3b", "#1f6f6f"] }],
     [olga.id, { title: "Бочка «Морской бриз»", type: "barrel", city: "Сочи", capacity: 4, prices: [10000, 9000, 8000], deposit: 10000, description: "Бочка с видом на горы: привезём на виллу или базу отдыха.", colors: ["#123a5a", "#4a8fb5"] }],
@@ -187,16 +203,24 @@ async function main() {
 
   await prisma.ownerExtra.createMany({
     data: [
-      { ownerId: ivan.id, category: "brooms", title: "Берёзовый веник", price: rub(500) },
-      { ownerId: ivan.id, category: "brooms", title: "Дубовый веник", price: rub(600) },
-      { ownerId: ivan.id, category: "tub", title: "Чан в дополнение", price: rub(5000) },
-      { ownerId: ivan.id, category: "textile", title: "Комплект полотенец", price: rub(800) },
-      { ownerId: olga.id, category: "herbs_oils", title: "Травяной сбор для пара", price: rub(400) },
-      { ownerId: olga.id, category: "tea", title: "Чай из самовара", price: rub(700) },
+      { ownerId: ivan.id, category: "brooms", title: "Берёзовый", note: "классика, мягкий", price: rub(500) },
+      { ownerId: ivan.id, category: "brooms", title: "Дубовый", note: "плотный, держит жар", price: rub(600) },
+      { ownerId: ivan.id, category: "brooms", title: "Эвкалиптовый", note: "для дыхания", price: rub(700) },
+      { ownerId: ivan.id, category: "brooms", title: "Можжевеловый", note: "колючий, для опытных", price: rub(800) },
+      { ownerId: ivan.id, category: "herbs_oils", title: "Набор масел, 3 вида", note: "эвкалипт, пихта, мята", price: rub(800) },
+      { ownerId: ivan.id, category: "herbs_oils", title: "Запарка из трав", note: "чабрец, мята, ромашка", price: rub(300) },
+      { ownerId: ivan.id, category: "textile", title: "Банный комплект", note: "простыня, полотенце, шапка, тапочки", price: rub(600) },
+      { ownerId: ivan.id, category: "textile", title: "Халат", note: "на человека", price: rub(300) },
+      { ownerId: ivan.id, category: "tub", title: "Травяной сбор в чан", note: "ромашка, мята, чабрец", price: rub(1000) },
+      { ownerId: ivan.id, category: "firewood_site", title: "Растопим к приезду", note: "баня горячая к нужному времени", price: rub(1000) },
+      { ownerId: ivan.id, category: "firewood_site", title: "Шатёр-навес 3 × 3 м", note: "с установкой", price: rub(2500) },
+      { ownerId: ivan.id, category: "tea", title: "Самовар или термос с чаем", note: "на компанию", price: rub(1000) },
+      { ownerId: olga.id, category: "herbs_oils", title: "Травяной сбор для пара", note: "мешочек", price: rub(400) },
+      { ownerId: olga.id, category: "tea", title: "Чай из самовара", note: "на компанию", price: rub(700) },
     ],
   });
 
-  const [skazka, bogatyr, , yuzhny] = created;
+  const [skazka, bogatyr, , , yuzhny] = created;
   await order(anna.id, ivan.id, skazka!.id, skazka!.title, { status: "completed", daysFromNow: -20, rent: 9000, review: { rating: 5, text: "Привезли вовремя, баня жаркая и чистая. Обязательно закажем ещё!", reply: "Спасибо, ждём снова!" } });
   await order(petr.id, ivan.id, skazka!.id, skazka!.title, { status: "completed", daysFromNow: -12, rent: 9000, review: { rating: 4, text: "Хорошая бочка, только веников бы побольше." } });
   await order(anna.id, ivan.id, bogatyr!.id, bogatyr!.title, { status: "completed", daysFromNow: -8, rent: 14000, review: { rating: 5, text: "Отмечали день рождения — места хватило всем." } });
