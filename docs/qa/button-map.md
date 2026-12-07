@@ -2,7 +2,7 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **99**, нажимаются в тестах: **92**, исключения с причиной: **6**, без теста: **1**.
+Всего кнопок: **99**, нажимаются в тестах: **93**, исключения с причиной: **6**, без теста: **0**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
@@ -100,7 +100,7 @@
 | компонент search/HeroSearch.tsx | {c.name} | обработчик pick | booking.spec.ts, driver.spec.ts |
 | компонент search/HeroSearch.tsx | Найти баню | отправка формы | booking.spec.ts, content.spec.ts, requests.spec.ts |
 | компонент search/HeroSearch.tsx | Определить моё местоположение | — | Геолокация браузера — в безголовом браузере недоступна; адрес вводится вручную в тестах |
-| компонент search/HeroSearch.tsx | С доставкой | открыть / переключить на экране | **нет теста** |
+| компонент search/HeroSearch.tsx | С доставкой | открыть / переключить на экране | content.spec.ts |
 | компонент search/HeroSearch.tsx | Самовывоз | открыть / переключить на экране | content.spec.ts |
 | компонент search/SearchForm.tsx | {c.name} | обработчик pick | booking.spec.ts, driver.spec.ts |
 | компонент search/SearchForm.tsx | Найти баню | отправка формы | booking.spec.ts, content.spec.ts, requests.spec.ts |
