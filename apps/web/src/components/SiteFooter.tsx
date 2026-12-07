@@ -1,37 +1,24 @@
-import Link from "next/link";
-import { LEGAL_DOCS } from "@/content/legal";
-import { Logo } from "./Logo";
-
+/** Подвал по прототипу: название, ссылки на документы и контакты, правообладатель. */
 export function SiteFooter() {
+  const link = { color: "#c9b9a3" } as const;
   return (
-    <footer className="mt-16 bg-navy text-paper/80">
-      <div className="mx-auto flex max-w-6xl flex-wrap gap-x-8 gap-y-3 px-6 py-8 text-sm">
-        <span className="w-full">
-          <Logo size={36} />
+    <footer style={{ background: "#15263b", color: "#c9b9a3", fontSize: "14px" }}>
+      <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "32px 24px", display: "flex", flexWrap: "wrap", gap: "24px", justifyContent: "space-between", alignItems: "center" }}>
+        <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "22px", color: "#f3e9d8" }}>Царь Гвидон</span>
+        <span>
+          <a href="/legal/offer-client" style={link}>
+            Оферта
+          </a>
+          {" · "}
+          <a href="/legal/privacy" style={link}>
+            Политика персональных данных
+          </a>
+          {" · "}
+          <a href="/kontakty" style={link}>
+            Контакты
+          </a>
         </span>
-        <Link href="/arenda-bani" className="hover:text-gold-soft">
-          Аренда бани по городам
-        </Link>
-        <Link href="/kak-eto-rabotaet" className="hover:text-gold-soft">
-          Как это работает
-        </Link>
-        <Link href="/voprosy" className="hover:text-gold-soft">
-          Вопросы
-        </Link>
-        <Link href="/gidy" className="hover:text-gold-soft">
-          Гиды
-        </Link>
-        <Link href="/vladeltsam" className="hover:text-gold-soft">
-          Владельцам бань
-        </Link>
-        <Link href="/become-driver" className="hover:text-gold-soft">
-          Водителям
-        </Link>
-        {LEGAL_DOCS.map((d) => (
-          <Link key={d.slug} href={`/legal/${d.slug}`} className="hover:text-gold-soft">
-            {d.title}
-          </Link>
-        ))}
+        <span>© 2026 ООО «Царь Гвидон»</span>
       </div>
     </footer>
   );

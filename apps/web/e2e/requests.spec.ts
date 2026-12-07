@@ -2,18 +2,27 @@ import { expect, test } from "@playwright/test";
 import { call, randomPhone, sqlValue, staffIp, staffWith2FA } from "./helpers";
 
 test.describe("Меню главной, сертификаты и корпоративы", () => {
-  test("пункты меню ведут на свои страницы, «Найти баню» — к форме поиска", async ({ page }) => {
+  test("пункты меню и кнопки главной ведут на свои страницы и блоки", async ({ page }) => {
     await page.goto("/");
-    const menu = page.getByRole("navigation", { name: "Главное меню" }).first();
-    await menu.getByRole("link", { name: "Сертификаты" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Подарите баню, которая приедет сама");
-    await page.getByRole("navigation", { name: "Главное меню" }).getByRole("link", { name: "Корпоративы" }).click();
+    const menu = () => page.getByRole("navigation", { name: "Основное меню" });
+    await menu().getByRole("link", { name: "Корпоративы" }).click();
+    await expect(page.locator("#corp")).toBeInViewport();
+    await menu().getByRole("link", { name: "Владельцам бань" }).click();
+    await expect(page.locator("#owners")).toBeInViewport();
+    await page.getByRole("link", { name: "Подобрать для компании" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Баня на корпоратив");
-    await page.getByRole("navigation", { name: "Главное меню" }).getByRole("link", { name: "Владельцам бань" }).click();
-    await expect(page).toHaveURL(/\/vladeltsam$/);
-    await page.getByRole("navigation", { name: "Главное меню" }).getByRole("link", { name: "Найти баню" }).click();
-    await expect(page).toHaveURL(/\/#poisk$/);
-    await expect(page.locator("#poisk")).toBeInViewport();
+    await page.goto("/");
+    await page.getByRole("link", { name: "Разместить баню" }).click();
+    await expect(page).toHaveURL(/\/become-owner|\/login/);
+    await page.goto("/");
+    await menu().getByRole("link", { name: "Сертификаты" }).click();
+    await expect(page).toHaveURL(/\/sertifikaty$/);
+    await page.goto("/");
+    await menu().getByRole("link", { name: "Найти баню" }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await page.goto("/");
+    await page.getByRole("link", { name: "Контакты" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Контакты");
   });
 
   test("заявка на корпоратив: телефон шифруется, поддержка видит, открывает номер и меняет статус", async ({ browser }) => {

@@ -2,7 +2,7 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **94**, нажимаются в тестах: **89**, исключения с причиной: **5**, без теста: **0**.
+Всего кнопок: **99**, нажимаются в тестах: **93**, исключения с причиной: **6**, без теста: **0**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
@@ -17,7 +17,7 @@
 | /admin/drivers | Вернуть | — | rental.spec.ts |
 | /admin/drivers | Заблокировать | — | buttons.spec.ts |
 | /admin/leads | … показать | — | leads.spec.ts, requests.spec.ts |
-| /admin/leads | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, requests.spec.ts |
+| /admin/leads | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, content.spec.ts, driver.spec.ts, requests.spec.ts |
 | /admin/moderation/[id] | Опубликовать | обработчик decide | owner.spec.ts |
 | /admin/moderation/[id] | Отклонить | обработчик decide | buttons.spec.ts, owner.spec.ts |
 | /admin/payouts | Отметить выплаченной | — | money.spec.ts |
@@ -97,6 +97,11 @@
 | компонент referral/QrMaterials.tsx | Распечатать | печать | Печать системным диалогом; макеты проверяются в qr.spec |
 | компонент referral/QrMaterials.tsx | Скачать PNG | обработчик downloadStory | qr.spec.ts |
 | компонент RequestForm.tsx | Отправить заявку | отправка формы | booking.spec.ts, requests.spec.ts |
+| компонент search/HeroSearch.tsx | {c.name} | обработчик pick | booking.spec.ts, driver.spec.ts |
+| компонент search/HeroSearch.tsx | Найти баню | отправка формы | booking.spec.ts, content.spec.ts, requests.spec.ts |
+| компонент search/HeroSearch.tsx | Определить моё местоположение | — | Геолокация браузера — в безголовом браузере недоступна; адрес вводится вручную в тестах |
+| компонент search/HeroSearch.tsx | С доставкой | открыть / переключить на экране | content.spec.ts |
+| компонент search/HeroSearch.tsx | Самовывоз | открыть / переключить на экране | content.spec.ts |
 | компонент search/SearchForm.tsx | {c.name} | обработчик pick | booking.spec.ts, driver.spec.ts |
-| компонент search/SearchForm.tsx | Найти баню | отправка формы | booking.spec.ts, requests.spec.ts |
+| компонент search/SearchForm.tsx | Найти баню | отправка формы | booking.spec.ts, content.spec.ts, requests.spec.ts |
 | компонент search/SearchForm.tsx | Определить моё местоположение | — | Геолокация браузера — в безголовом браузере недоступна; адрес вводится вручную в тестах |

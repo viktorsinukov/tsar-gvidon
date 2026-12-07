@@ -1,81 +1,70 @@
-import Image from "next/image";
-import Link from "next/link";
-import { SiteMenu } from "@/components/SiteMenu";
-import hero from "@/assets/hero-tsar.webp";
-import { SearchForm } from "@/components/search/SearchForm";
+/* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=), иллюстрация — со srcset */
+import { Fragment, type CSSProperties } from "react";
+import { BATH_TYPES, findCity } from "@gvidon/shared";
+import { SiteHeader } from "@/components/brand/SiteHeader";
+import { HeroSearch } from "@/components/search/HeroSearch";
+import { rub } from "@/lib/format";
+import { dateToMsk, toParams } from "@/lib/search";
+import { searchBaths } from "@/server/catalog";
+import { ratingOf } from "@/server/reviews";
 
-const STEPS = [
-  { t: "Выберите баню", d: "Укажите адрес и даты — покажем только свободные бани с итоговой ценой и доставкой." },
-  { t: "Отправьте заявку", d: "Владелец подтвердит её за 10 минут. Отмена больше чем за 12 часов — бесплатно." },
-  { t: "Парьтесь", d: "Баню привезут, подключат и заберут. Залог вернётся после сдачи." },
-];
+export const dynamic = "force-dynamic";
 
-export default function HomePage() {
+/** Ближайшие выходные по Москве: суббота 12:00 → воскресенье 14:00 (если уже суббота — следующие). */
+function nextWeekend(now = new Date()): { from: Date; to: Date } {
+  const msk = new Date(now.getTime() + 3 * 3_600_000);
+  const add = ((6 - msk.getUTCDay() + 7) % 7) || 7;
+  const sat = Date.UTC(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate() + add, 12 - 3);
+  return { from: new Date(sat), to: new Date(sat + 26 * 3_600_000) };
+}
+
+const plural = (n: number, one: string, few: string, many: string) => {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+};
+
+/** Карточки «Свободны на выходных рядом с …»: опубликованные бани, которые свободны и доезжают до города. */
+async function weekendCards(cityName: string) {
+  const city = findCity(cityName);
+  if (!city) return [];
+  const { from, to } = nextWeekend();
+  const res = await searchBaths({ point: { lat: city.lat, lng: city.lng }, deliveryAt: from, pickupAt: to, selfPickup: false, sort: "distance" });
+  if (!Array.isArray(res)) return [];
+  const top = res.slice(0, 4);
+  const ratings = await ratingOf(top.map((r) => r.id));
+  const q = { addr: `${city.name}, ${city.region}`, lat: city.lat, lng: city.lng, from: dateToMsk(from), to: dateToMsk(to), self: false };
+  return top.map((r) => {
+    const rt = ratings.get(r.id);
+    const days = r.quote.rental.units;
+    const hourly = r.quote.rental.mode === "hourly";
+    const t = r as typeof r & { tariff?: string };
+    const badge = t.tariff === "brand" ? "Царь Гвидон" : r.type === "hot_tub" ? "Есть купель" : null;
+    return {
+      id: r.id,
+      href: `/baths/${r.id}?${toParams(q)}`,
+      photo: r.photoId ? `/api/media/${r.photoId}?w=640` : null,
+      badge,
+      badgeBg: badge === "Царь Гвидон" ? "#c9962f" : "#efdcae",
+      type: BATH_TYPES[r.type as keyof typeof BATH_TYPES] ?? r.type,
+      rating: rt ? `★ ${rt.avg.toFixed(1).replace(".", ",")} · ${rt.count} ${plural(rt.count, "отзыв", "отзыва", "отзывов")}` : "новая",
+      name: r.title,
+      meta: [r.capacity ? `до ${r.capacity} ${plural(r.capacity, "человека", "человек", "человек")}` : null, r.distanceKm !== null ? `${Math.round(r.distanceKm)} км от вас` : null].filter(Boolean).join(" · "),
+      total: rub(r.quote.orderTotal),
+      per: hourly ? `за ${days} ч с доставкой` : `за ${days} ${plural(days, "день", "дня", "дней")} с доставкой`,
+    };
+  });
+}
+
+/** Главная по утверждённому прототипу «1. Главная — компьютер». */
+export default async function HomePage() {
+  const nearCity = "Истрой";
+  const cards = await weekendCards("Истра");
+  const istra = findCity("Истра");
+  const allHref = istra ? `/search?${toParams({ addr: `${istra.name}, ${istra.region}`, lat: istra.lat, lng: istra.lng, ...(() => { const w = nextWeekend(); return { from: dateToMsk(w.from), to: dateToMsk(w.to) }; })(), self: false })}` : "/search";
   return (
-    <main>
-      <section className="relative isolate overflow-hidden bg-navy text-paper">
-        <Image
-          src={hero}
-          alt="Царь в банной шапке-короне с веником выходит из бани-бочки на прицепе у озера на закате"
-          priority
-          placeholder="blur"
-          fill
-          sizes="100vw"
-          className="-z-20 object-cover object-[72%_center]"
-          data-testid="hero-image"
-        />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-navy via-navy/85 to-navy/10 max-md:bg-gradient-to-b max-md:from-navy/90 max-md:via-navy/70 max-md:to-navy/95" />
-        <div className="mx-auto flex min-h-[560px] max-w-6xl flex-col px-6 pb-14 pt-5 md:min-h-[620px]">
-          <SiteMenu />
-          <div className="flex max-w-xl flex-1 flex-col justify-center gap-5 py-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Аренда бань-бочек и чанов с доставкой</p>
-            <h1 className="font-display text-5xl leading-[1.05] drop-shadow sm:text-6xl">Баня приедет к вам</h1>
-            <p className="text-lg text-paper/85">Укажите адрес и даты — покажем свободные бани рядом с итоговой ценой вместе с доставкой. Залог отдельно, он вернётся после сдачи бани.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="poisk" className="scroll-mt-4 bg-navy">
-        <div className="mx-auto max-w-6xl px-6 pb-12 pt-2">
-          <SearchForm />
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-14">
-        <h2 className="font-display mb-8 text-3xl text-navy">Как это работает</h2>
-        <ol className="grid gap-6 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.t} className="rounded-2xl bg-white p-6">
-              <span className="font-display text-4xl text-gold">{i + 1}</span>
-              <h3 className="mt-2 text-lg font-semibold text-navy">{s.t}</h3>
-              <p className="mt-1 text-ink/70">{s.d}</p>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-6 flex flex-wrap gap-4 text-navy">
-          <Link href="/kak-eto-rabotaet" className="underline">
-            Подробнее о том, как всё устроено
-          </Link>
-          <Link href="/voprosy" className="underline">
-            Вопросы и ответы
-          </Link>
-          <Link href="/gidy" className="underline">
-            Гиды: как выбрать баню и подготовить участок
-          </Link>
-        </p>
-      </section>
-
-      <section className="bg-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-12">
-          <div>
-            <h2 className="font-display text-2xl text-navy">У вас есть баня?</h2>
-            <p className="text-ink/70">Заказы, доставка и выплаты — в одном кабинете. Комиссия от 7 %.</p>
-          </div>
-          <Link href="/vladeltsam" className="btn inline-flex items-center rounded-full bg-navy px-6 font-semibold text-paper">
-            Сдавать баню
-          </Link>
-        </div>
-      </section>
+    <main className="p-Main">
+      <div style={{ position: "relative", fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff" }}><SiteHeader overlay /><section style={{ background: "#ffffff", color: "#15263b", padding: "0" }}><div style={{ position: "relative", minHeight: "640px", display: "flex", alignItems: "center", overflow: "hidden", background: "#2a3a3e" }}><div className="hero-wrap" aria-hidden="false"><img src="/img/hero-tsar.webp" srcSet="/img/hero-tsar-1000.webp 1000w, /img/hero-tsar.webp 2000w" sizes="100vw" alt="Царь Гвидон выходит из бани-бочки на прицепе у озера на закате" data-testid="hero-image" fetchPriority="high" /><span className="door-glow"></span><span className="burst" style={{ left: "56%", top: "34%", width: "14%", height: "20.86%", "--dx": "-60px", animationDelay: "0s" } as CSSProperties}></span><span className="burst" style={{ left: "63%", top: "40%", width: "16%", height: "23.84%", "--dx": "20px", animationDelay: "0.05s" } as CSSProperties}></span><span className="burst" style={{ left: "58%", top: "52%", width: "15%", height: "22.35%", "--dx": "-90px", animationDelay: "0.1s" } as CSSProperties}></span><span className="burst" style={{ left: "66%", top: "58%", width: "14%", height: "20.86%", "--dx": "60px", animationDelay: "0.1s" } as CSSProperties}></span><span className="burst" style={{ left: "60%", top: "26%", width: "12%", height: "17.88%", "--dx": "-30px", animationDelay: "0.15s" } as CSSProperties}></span><span className="burst" style={{ left: "70%", top: "46%", width: "12%", height: "17.88%", "--dx": "90px", animationDelay: "0.2s" } as CSSProperties}></span><span className="puff" style={{ left: "55.0%", top: "44.8%", width: "6.0%", height: "8.9%", "--dx": "-131px", "--dy": "-152px", "--t": "5.3s", "--d": "6.0s" } as CSSProperties}></span><span className="puff" style={{ left: "78.6%", top: "46.9%", width: "4.3%", height: "6.3%", "--dx": "83px", "--dy": "-212px", "--t": "5.7s", "--d": "5.8s" } as CSSProperties}></span><span className="puff" style={{ left: "54.2%", top: "58.1%", width: "6.8%", height: "10.2%", "--dx": "-60px", "--dy": "-140px", "--t": "6.7s", "--d": "2.9s" } as CSSProperties}></span><span className="puff" style={{ left: "77.3%", top: "41.6%", width: "4.7%", height: "6.9%", "--dx": "101px", "--dy": "-203px", "--t": "5.9s", "--d": "3.4s" } as CSSProperties}></span><span className="puff" style={{ left: "54.4%", top: "49.9%", width: "6.4%", height: "9.6%", "--dx": "-117px", "--dy": "-207px", "--t": "6.7s", "--d": "6.3s" } as CSSProperties}></span><span className="puff" style={{ left: "76.5%", top: "57.5%", width: "4.2%", height: "6.2%", "--dx": "37px", "--dy": "-141px", "--t": "5.6s", "--d": "6.6s" } as CSSProperties}></span><span className="puff" style={{ left: "55.3%", top: "50.1%", width: "5.8%", height: "8.6%", "--dx": "-82px", "--dy": "-174px", "--t": "5.9s", "--d": "7.3s" } as CSSProperties}></span><span className="puff" style={{ left: "77.8%", top: "47.8%", width: "5.7%", height: "8.5%", "--dx": "97px", "--dy": "-157px", "--t": "7.6s", "--d": "6.9s" } as CSSProperties}></span><span className="puff" style={{ left: "54.9%", top: "71.4%", width: "4.4%", height: "6.5%", "--dx": "-87px", "--dy": "-199px", "--t": "7.3s", "--d": "3.4s" } as CSSProperties}></span><span className="puff" style={{ left: "77.0%", top: "41.3%", width: "6.0%", height: "8.9%", "--dx": "101px", "--dy": "-147px", "--t": "7.4s", "--d": "7.4s" } as CSSProperties}></span><span className="puff" style={{ left: "55.0%", top: "51.2%", width: "5.5%", height: "8.2%", "--dx": "-82px", "--dy": "-212px", "--t": "7.5s", "--d": "8.2s" } as CSSProperties}></span><span className="puff" style={{ left: "76.9%", top: "61.3%", width: "4.2%", height: "6.2%", "--dx": "119px", "--dy": "-181px", "--t": "6.9s", "--d": "8.5s" } as CSSProperties}></span><span className="puff" style={{ left: "56.5%", top: "49.1%", width: "5.2%", height: "7.7%", "--dx": "-55px", "--dy": "-176px", "--t": "5.1s", "--d": "5.3s" } as CSSProperties}></span><span className="puff" style={{ left: "75.7%", top: "43.7%", width: "4.2%", height: "6.2%", "--dx": "66px", "--dy": "-204px", "--t": "7.2s", "--d": "4.9s" } as CSSProperties}></span><span className="puff" style={{ left: "84.0%", top: "16.3%", width: "4.8%", height: "7.2%", "--dx": "-9px", "--dy": "-190px", "--t": "6.8s", "--d": "1.0s" } as CSSProperties}></span><span className="puff" style={{ left: "84.1%", top: "17.4%", width: "3.9%", height: "5.8%", "--dx": "-15px", "--dy": "-212px", "--t": "8.9s", "--d": "1.1s" } as CSSProperties}></span><span className="puff" style={{ left: "83.7%", top: "16.5%", width: "3.4%", height: "5.0%", "--dx": "2px", "--dy": "-185px", "--t": "6.5s", "--d": "2.0s" } as CSSProperties}></span><span className="puff" style={{ left: "84.0%", top: "17.2%", width: "3.3%", height: "4.9%", "--dx": "-20px", "--dy": "-244px", "--t": "8.1s", "--d": "3.6s" } as CSSProperties}></span><span className="puff" style={{ left: "84.2%", top: "16.1%", width: "4.2%", height: "6.3%", "--dx": "39px", "--dy": "-189px", "--t": "7.2s", "--d": "2.8s" } as CSSProperties}></span><span className="puff" style={{ left: "84.1%", top: "16.1%", width: "3.2%", height: "4.8%", "--dx": "-52px", "--dy": "-234px", "--t": "7.3s", "--d": "0.8s" } as CSSProperties}></span></div><div style={{ position: "absolute", inset: "0", background: "linear-gradient(90deg, rgba(12,22,36,.82) 0%, rgba(12,22,36,.66) 30%, rgba(12,22,36,.28) 52%, rgba(12,22,36,0) 66%)" }} aria-hidden="true"></div><div style={{ position: "absolute", inset: "0 0 auto 0", height: "140px", background: "linear-gradient(180deg, rgba(12,22,36,.55), rgba(12,22,36,0))" }} aria-hidden="true"></div><div style={{ position: "absolute", inset: "auto 0 0 0", height: "120px", background: "linear-gradient(0deg, rgba(12,22,36,.35), rgba(12,22,36,0))" }} aria-hidden="true"></div><div style={{ position: "relative", width: "100%", maxWidth: "1240px", margin: "0 auto", padding: "128px 24px 72px" }}><div style={{ maxWidth: "580px", display: "flex", flexDirection: "column", gap: "20px" }}><span style={{ fontSize: "12px", fontWeight: "800", letterSpacing: ".14em", color: "#f0c46a", textShadow: "0 1px 2px rgba(0,0,0,.5)" }}>АРЕНДА БАНЬ-БОЧЕК И ЧАНОВ ПО ВСЕЙ РОССИИ</span><h1 style={{ margin: "0", fontFamily: "var(--font-monomakh), serif", fontWeight: "400", fontSize: "72px", lineHeight: "72px", color: "#ffffff", textShadow: "0 2px 18px rgba(0,0,0,.45)" }}>Баня приедет к вам</h1><p style={{ margin: "0", fontSize: "19px", lineHeight: "29px", color: "#f6eedf", maxWidth: "520px", textShadow: "0 1px 6px rgba(0,0,0,.5)" }}>Укажите адрес и даты — покажем свободные бани рядом с итоговой ценой вместе с доставкой. Залог хранится у нас и возвращается в течение суток.</p></div></div></div><HeroSearch /></section>{cards.length > 0 && (<section style={{ maxWidth: "1240px", margin: "0 auto", padding: "64px 24px 0" }}><div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "12px", marginBottom: "24px" }}><h2 style={{ margin: "0", fontSize: "28px", lineHeight: "34px", fontWeight: "800" }}>Свободны на выходных рядом с {nearCity}</h2><a href={allHref} style={{ fontWeight: "700", fontSize: "15px" }}>Все бани на карте →</a></div><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(260px, 100%), 1fr))", gap: "24px" }}>{cards.map((c) => (<Fragment key={c.id}><a href={c.href} className="card" data-testid="home-card">{c.photo ? <div style={{ position: "relative", height: "180px", background: "#ebdfca" }}><img src={c.photo} alt={c.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />{c.badge && <span className="badge" style={{ position: "absolute", top: "12px", left: "12px", background: c.badgeBg, color: "#15263b" }}>{c.badge}</span>}</div> : <div className="ph" style={{ height: "180px" }}><span>Фото бани</span>{c.badge && <span className="badge" style={{ position: "absolute", top: "12px", left: "12px", background: c.badgeBg, color: "#15263b" }}>{c.badge}</span>}</div>}<div style={{ padding: "16px 18px 18px", display: "flex", flexDirection: "column", gap: "8px" }}><div style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "13px", color: "#5a4a3c", fontWeight: "600" }}><span>{c.type}</span><span>{c.rating}</span></div><h3 style={{ margin: "0", fontSize: "18px", lineHeight: "24px", fontWeight: "700" }}>{c.name}</h3><span style={{ fontSize: "14px", color: "#5a4a3c" }}>{c.meta}</span><div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: "6px" }}><span style={{ fontSize: "22px", fontWeight: "800", fontVariantNumeric: "tabular-nums" }}>{c.total}</span><span style={{ fontSize: "13px", color: "#5a4a3c" }}>{c.per}</span></div></div></a></Fragment>))}</div></section>)}<section style={{ maxWidth: "1240px", margin: "0 auto", padding: "64px 24px 0" }}><h2 style={{ margin: "0 0 24px", fontSize: "28px", lineHeight: "34px", fontWeight: "800" }}>Как это работает</h2><ol style={{ listStyle: "none", margin: "0", padding: "0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: "24px" }}><li style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "24px", borderRadius: "16px", background: "#f4f5f7" }}><span style={{ fontSize: "32px", fontWeight: "800", color: "#9a5b34" }}>1</span><strong style={{ fontSize: "18px" }}>Адрес и даты</strong><span style={{ fontSize: "15px", lineHeight: "22px", color: "#5a4a3c" }}>Видите только бани, которые свободны и доедут до вас, — сразу с ценой доставки.</span></li><li style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "24px", borderRadius: "16px", background: "#f4f5f7" }}><span style={{ fontSize: "32px", fontWeight: "800", color: "#9a5b34" }}>2</span><strong style={{ fontSize: "18px" }}>Бронь за минуту</strong><span style={{ fontSize: "15px", lineHeight: "22px", color: "#5a4a3c" }}>Оплата картой, залог замораживается. Владелец подтверждает бронь за 10 минут.</span></li><li style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "24px", borderRadius: "16px", background: "#f4f5f7" }}><span style={{ fontSize: "32px", fontWeight: "800", color: "#9a5b34" }}>3</span><strong style={{ fontSize: "18px" }}>Баню привозят</strong><span style={{ fontSize: "15px", lineHeight: "22px", color: "#5a4a3c" }}>При получении делаете фото — это акт приёмки. Паритесь сколько забронировали или продлеваете.</span></li><li style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "24px", borderRadius: "16px", background: "#f4f5f7" }}><span style={{ fontSize: "32px", fontWeight: "800", color: "#9a5b34" }}>4</span><strong style={{ fontSize: "18px" }}>Залог возвращается</strong><span style={{ fontSize: "15px", lineHeight: "22px", color: "#5a4a3c" }}>Сдаёте баню с фото, владелец её забирает, залог вернётся в течение суток.</span></li></ol></section><section style={{ maxWidth: "1240px", margin: "0 auto", padding: "64px 24px 0" }}><div style={{ display: "flex", flexWrap: "wrap", gap: "32px", padding: "40px", borderRadius: "20px", background: "#15263b", color: "#f3e9d8" }}><div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: "12px" }}><h2 style={{ margin: "0", fontSize: "28px", lineHeight: "34px", fontWeight: "800" }}>Почему через нас спокойнее</h2><p style={{ margin: "0", fontSize: "16px", lineHeight: "26px", color: "#e8dcc6" }}>Вы договариваетесь не с незнакомцем из объявления, а с платформой, которая отвечает за сделку.</p></div><ul style={{ flex: "2 1 560px", listStyle: "none", margin: "0", padding: "0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(250px, 100%), 1fr))", gap: "20px 32px", fontSize: "15px", lineHeight: "22px" }}><li style={{ display: "flex", gap: "12px" }}><span style={{ color: "#c9962f", fontWeight: "800" }}>✓</span><span><strong>Залог держим мы</strong> — владелец не может удержать его без акта и вашего согласия.</span></li><li style={{ display: "flex", gap: "12px" }}><span style={{ color: "#c9962f", fontWeight: "800" }}>✓</span><span><strong>Проверенные владельцы</strong> — документы и фото каждой бани проверяем вручную.</span></li><li style={{ display: "flex", gap: "12px" }}><span style={{ color: "#c9962f", fontWeight: "800" }}>✓</span><span><strong>Честные отзывы</strong> — оставить отзыв можно только после реального заказа.</span></li><li style={{ display: "flex", gap: "12px" }}><span style={{ color: "#c9962f", fontWeight: "800" }}>✓</span><span><strong>Замена при срыве</strong> — если владелец подвёл, сразу предложим похожую баню.</span></li></ul></div></section><section style={{ maxWidth: "1240px", margin: "0 auto", padding: "64px 24px 0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: "24px" }}><div id="cert" style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "32px", borderRadius: "20px", background: "#efdcae" }}><span className="badge" style={{ background: "#15263b", color: "#f3e9d8", alignSelf: "flex-start" }}>Подарок</span><h2 style={{ margin: "0", fontSize: "28px", lineHeight: "34px", fontWeight: "800" }}>Баня в подарок</h2><p style={{ margin: "0", fontSize: "16px", lineHeight: "26px", color: "#5a4a3c" }}>Сертификат на сутки аренды — 9 000 ₽. Укажите телефон получателя — подарок закрепится за номером, даже если у него ещё нет профиля.</p><a href="/sertifikaty" className="btn-line" style={{ alignSelf: "flex-start" }}>Подарить сертификат</a></div><div id="corp" style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "32px", borderRadius: "20px", background: "#f4f5f7" }}><span className="badge" style={{ background: "#3e6a4a", color: "#f4f5f7", alignSelf: "flex-start" }}>Для компаний</span><h2 style={{ margin: "0", fontSize: "28px", lineHeight: "34px", fontWeight: "800" }}>Несколько бань на праздник</h2><p style={{ margin: "0", fontSize: "16px", lineHeight: "26px", color: "#5a4a3c" }}>Подберём бани и чаны на корпоратив или турбазу у разных владельцев, выставим один счёт для юрлица.</p><a href="/korporativy" className="btn-line" style={{ alignSelf: "flex-start" }}>Подобрать для компании</a></div></section><section style={{ maxWidth: "1240px", margin: "0 auto", padding: "64px 24px 0" }}><h2 style={{ margin: "0 0 16px", fontSize: "28px", lineHeight: "34px", fontWeight: "800" }}>Вопросы и ответы</h2><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: "12px" }}><details style={{ padding: "18px 20px", borderRadius: "12px", background: "#f4f5f7" }}><summary style={{ fontWeight: "700", fontSize: "16px", cursor: "pointer" }}>Когда вернётся залог?</summary><p style={{ margin: "10px 0 0", color: "#5a4a3c", lineHeight: "24px" }}>В течение суток после того, как владелец заберёт баню и подтвердит акт.</p></details><details style={{ padding: "18px 20px", borderRadius: "12px", background: "#f4f5f7" }}><summary style={{ fontWeight: "700", fontSize: "16px", cursor: "pointer" }}>Что, если баню не привезут?</summary><p style={{ margin: "10px 0 0", color: "#5a4a3c", lineHeight: "24px" }}>Предложим похожую баню другого владельца или вернём деньги полностью.</p></details><details style={{ padding: "18px 20px", borderRadius: "12px", background: "#f4f5f7" }}><summary style={{ fontWeight: "700", fontSize: "16px", cursor: "pointer" }}>Можно ли продлить аренду?</summary><p style={{ margin: "10px 0 0", color: "#5a4a3c", lineHeight: "24px" }}>Да, в приложении на час или сутки, если баня не занята следующим клиентом.</p></details><details style={{ padding: "18px 20px", borderRadius: "12px", background: "#f4f5f7" }}><summary style={{ fontWeight: "700", fontSize: "16px", cursor: "pointer" }}>Нужна ли машина?</summary><p style={{ margin: "10px 0 0", color: "#5a4a3c", lineHeight: "24px" }}>Нет, баню привезёт владелец. Для самовывоза нужен фаркоп и права нужной категории.</p></details></div></section><section id="owners" style={{ maxWidth: "1240px", margin: "0 auto", padding: "64px 24px" }}><div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "24px", padding: "32px 40px", borderRadius: "20px", border: "2px solid #c9962f", background: "#f4f5f7" }}><div style={{ flex: "1 1 420px", display: "flex", flexDirection: "column", gap: "8px" }}><h2 style={{ margin: "0", fontSize: "28px", lineHeight: "34px", fontWeight: "800" }}>Сдаёте баню или чан?</h2><p style={{ margin: "0", fontSize: "16px", lineHeight: "26px", color: "#5a4a3c" }}>Разместите бесплатно. Комиссия 10 % только с оплаченных заказов, выплаты каждые 14 дней.</p></div><a href="/become-owner" className="btn-gold">Разместить баню</a></div></section></div>
     </main>
   );
 }

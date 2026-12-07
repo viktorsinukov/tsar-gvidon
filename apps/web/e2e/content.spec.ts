@@ -9,6 +9,20 @@ test.describe("Публичные тексты: как это работает, 
     await expect(hero).toBeVisible();
     await expect(hero).toHaveAttribute("alt", /бани-бочки/);
     expect(await hero.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    // Блоки прототипа «1. Главная» на месте
+    for (const h of ["Баня приедет к вам", "Как это работает", "Почему через нас спокойнее", "Баня в подарок", "Несколько бань на праздник", "Вопросы и ответы", "Сдаёте баню или чан?"]) {
+      await expect(page.getByRole("heading", { name: h })).toBeVisible();
+    }
+    await page.getByText("Когда вернётся залог?").click();
+    await expect(page.getByText(/В течение суток после того, как владелец заберёт баню/)).toBeVisible();
+    // Вкладка «Самовывоз» меняет подписи и ищет без адреса
+    await page.getByRole("radio", { name: "Самовывоз" }).click();
+    await expect(page.getByLabel("Заберу")).toBeVisible();
+    await page.getByRole("radio", { name: "С доставкой" }).click();
+    await expect(page.getByLabel("Куда привезти")).toBeVisible();
+    await page.getByRole("radio", { name: "Самовывоз" }).click();
+    await page.getByRole("button", { name: "Найти баню" }).click();
+    await expect(page).toHaveURL(/\/search\?.*self=1/);
   });
 
   test("страницы открываются без ошибок, FAQ размечен для поисковиков, ссылки ведут куда надо", async ({ page }) => {
@@ -17,9 +31,7 @@ test.describe("Публичные тексты: как это работает, 
       if (m.type() === "error") errors.push(m.text());
     });
 
-    await page.goto("/");
-    await page.getByRole("link", { name: "Подробнее о том, как всё устроено" }).click();
-    await expect(page).toHaveURL(/\/kak-eto-rabotaet$/);
+    await page.goto("/kak-eto-rabotaet");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Как это работает");
     await expect(page.getByTestId("how-steps").locator("li")).toHaveCount(5);
     await expect(page.getByText("в течение 10 минут")).toBeVisible();
