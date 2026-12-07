@@ -64,6 +64,7 @@ model User {
   baths         Bath[]
   extras        OwnerExtra[]
   brandStock    OwnerBrandStock[]
+  ownDrivers    OwnerDriver[]
   ordersAsClient Order[]   @relation("OrderClient")
   telegram      TelegramChat?
   pushSubscriptions PushSubscription[]
@@ -191,6 +192,10 @@ model PartnerProfile {
   offerVersion   String?            @map("offer_version")
   offerAcceptedAt DateTime?         @map("offer_accepted_at") @db.Timestamptz(3)
   brandRequestedAt DateTime?        @map("brand_requested_at") @db.Timestamptz(3)
+  // Доставки и маршруты (прототип 5.4): скидка на чан тем же рейсом, куда везём баню после аренды
+  tubDiscountPct Int                @default(0) @map("tub_discount_pct")
+  returnTo       String             @default("base") @map("return_to") // base | home
+  returnAddress  String?            @map("return_address")
   ratingSum      Int                @default(0) @map("rating_sum")
   ratingCount    Int                @default(0) @map("rating_count")
   breachCount    Int                @default(0) @map("breach_count")
@@ -417,6 +422,7 @@ model Order {
   acts          Act[]
   review        Review?
   trips         Trip[]
+  packing       OrderPacking?
 
   @@index([clientId, createdAt])
   @@index([bathId, deliveryAt])
@@ -1069,4 +1075,32 @@ model OwnerBrandStock {
   @@unique([ownerId, itemCode])
   @@index([ownerId, status])
   @@map("owner_brand_stock")
+}
+
+/// Свои водители владельца (прототип 5.4): получают задачи без комиссии и штрафов платформы.
+model OwnerDriver {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @map("owner_id") @db.Uuid
+  name        String
+  phoneEnc    Bytes    @map("phone_enc")
+  phoneMasked String   @map("phone_masked") // «+7 916 •••-••-21»
+  onDuty      Boolean  @default(true) @map("on_duty")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@map("owner_drivers")
+}
+
+/// Лист сборки и «кто везёт» по заказу (прототип 5.3 «Заявки»). Видит только владелец.
+model OrderPacking {
+  orderId   String   @id @map("order_id") @db.Uuid
+  checked   String[] @default([])
+  ready     Boolean  @default(false)
+  deliveryBy String  @default("self") @map("delivery_by") // self | portal | id своего водителя
+  pickupBy  String   @default("self") @map("pickup_by")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_packing")
 }

@@ -11,6 +11,7 @@ import {
   filterContacts,
   formatRub,
   maskPhone,
+  discountDelivery,
   quoteBath,
   type Quote,
 } from "@gvidon/shared";
@@ -131,6 +132,8 @@ function linesFor(priced: PricedOk, bather: BatherWish | null): Prisma.OrderLine
   return lines;
 }
 
+const TUB_TYPES = new Set(["hot_tub", "plunge_pool"]);
+
 /** Корзина целиком: основная баня и «ещё у этого владельца» — проверка и расчёт на сервере. */
 export async function priceCart(input: CartInput): Promise<{ main: PricedOk; also: PricedOk[] } | { error: CreateError }> {
   const main = await priceOrder(input);
@@ -143,6 +146,12 @@ export async function priceCart(input: CartInput): Promise<{ main: PricedOk; als
     if (p.bath.ownerId !== main.bath.ownerId) return { error: "bath_not_found" };
     if (!p.quote.ok) return { error: p.quote.reason };
     if (p.bath.busy.some((b) => new Date(b.from) < input.pickupAt && new Date(b.to) > input.deliveryAt)) return { error: "dates_taken" };
+    // Чан или купель тем же рейсом — скидка владельца на доставку второго предмета (прототип 5.4).
+    if (TUB_TYPES.has(p.bath.type) && !input.selfPickup) {
+      const pct = (await prisma.partnerProfile.findUnique({ where: { userId: p.bath.ownerId }, select: { tubDiscountPct: true } }))?.tubDiscountPct ?? 0;
+      also.push({ ...(p as PricedOk), quote: discountDelivery(p.quote, pct) });
+      continue;
+    }
     also.push(p as PricedOk);
   }
   return { main: main as PricedOk, also };

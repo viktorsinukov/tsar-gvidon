@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=) */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BATH_TYPES, CHECKLIST, DEFAULT_SETTINGS, QUOTE_FAILURE_TEXT, formatHHMM, quoteBath, type ChecklistGroup } from "@gvidon/shared";
+import { BATH_TYPES, CHECKLIST, DEFAULT_SETTINGS, QUOTE_FAILURE_TEXT, formatHHMM, discountDelivery, quoteBath, type ChecklistGroup } from "@gvidon/shared";
 import { prisma } from "@gvidon/db";
 import { rub } from "@/lib/format";
 import { mskToDate, parseQuery, toParams } from "@/lib/search";
@@ -77,14 +77,17 @@ export default async function BathPage({ params, searchParams }: { params: Promi
     ? await prisma.bath.findMany({ where: { ownerId: bath.ownerId, status: "published", id: { not: bath.id } }, select: { id: true }, orderBy: [{ type: "asc" }, { createdAt: "asc" }], take: 4 })
     : [];
   const alsoOptions: AlsoOption[] = [];
+  const tubPct = others.length ? ((await prisma.partnerProfile.findUnique({ where: { userId: bath.ownerId }, select: { tubDiscountPct: true } }))?.tubDiscountPct ?? 0) : 0;
   if (offer && deliveryAt && pickupAt) {
     for (const o of others) {
       const b = await publicBath(o.id);
       if (!b) continue;
       if (b.busy.some((x) => new Date(x.from) < pickupAt && new Date(x.to) > deliveryAt)) continue;
       if (!q.self && point && !(await inDeliveryZone(b.id, point))) continue;
-      const qt = quoteBath(b.pricing, { deliveryAt, pickupAt, selfPickup: q.self, straightKm: q.self ? null : straightKmFor(b, point) });
-      if (!qt.ok) continue;
+      const raw = quoteBath(b.pricing, { deliveryAt, pickupAt, selfPickup: q.self, straightKm: q.self ? null : straightKmFor(b, point) });
+      if (!raw.ok) continue;
+      // Чан или купель тем же рейсом — скидка владельца на доставку (как в корзине на сервере)
+      const qt = (b.type === "hot_tub" || b.type === "plunge_pool") && !q.self ? discountDelivery(raw, tubPct) : raw;
       const u = qt.rental.units;
       alsoOptions.push({
         id: b.id,

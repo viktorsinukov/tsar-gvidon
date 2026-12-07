@@ -120,3 +120,17 @@ export const QUOTE_FAILURE_TEXT: Record<QuoteFailure, string> = {
   self_pickup_unavailable: "Самовывоз недоступен",
   outside_windows: "Владелец не возит в это время",
 };
+
+/**
+ * Чан или купель тем же рейсом, что и баня (прототип 5.4 «Доставки и маршруты»):
+ * владелец даёт скидку на доставку второго предмета — 0, 25, 50 или 100 %.
+ */
+export function discountDelivery(q: Extract<Quote, { ok: true }>, pct: number): Extract<Quote, { ok: true }> {
+  const p = Math.min(100, Math.max(0, Math.round(pct)));
+  if (p === 0) return q;
+  const k = (v: Kopecks) => Math.round((v * (100 - p)) / 100);
+  const delivery = q.delivery ? { ...q.delivery, total: k(q.delivery.total) } : null;
+  const pickup = q.pickup ? { ...q.pickup, total: k(q.pickup.total) } : null;
+  const deliveryTotal = (delivery?.total ?? 0) + (pickup?.total ?? 0);
+  return { ...q, delivery, pickup, deliveryTotal, orderTotal: q.rental.total + deliveryTotal + q.extrasTotal };
+}

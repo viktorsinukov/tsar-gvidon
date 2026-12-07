@@ -100,3 +100,13 @@ test("адреса страниц городов уникальны и чита�
   assert.equal(cityBySlug("istra")?.name, "Истра");
   assert.equal(cityBySlug("../etc"), null);
 });
+
+test("скидка на доставку чана тем же рейсом: 50 % и бесплатно", async () => {
+  const { discountDelivery } = await import("../src/index");
+  const q = { ok: true as const, rental: { mode: "daily" as const, units: 1, unitPrice: 200000, total: 200000 }, delivery: { km: 21, chargedKm: 11, night: false, total: 110000, at: new Date() }, pickup: { km: 21, chargedKm: 11, night: false, total: 110000, at: new Date() }, deliveryTotal: 220000, extrasTotal: 0, orderTotal: 420000, deposit: 0 };
+  const half = discountDelivery(q as never, 50);
+  assert.equal(half.deliveryTotal, 110000);
+  assert.equal(half.orderTotal, 310000);
+  assert.equal(discountDelivery(q as never, 100).deliveryTotal, 0);
+  assert.equal(discountDelivery(q as never, 0), q);
+});

@@ -13,7 +13,7 @@ export function TelegramCard({ linked, enabled }: { linked: boolean; enabled: bo
 
   if (!enabled) return null;
   return (
-    <section className="mt-8 flex flex-col gap-3 rounded-2xl border border-navy/10 bg-white p-5" data-testid="telegram-card">
+    <section id="telegram" className="mt-8 flex flex-col gap-3 rounded-2xl border border-navy/10 bg-white p-5" data-testid="telegram-card">
       <h2 className="text-lg font-semibold text-navy">Уведомления в Telegram</h2>
       {linked ? (
         <>

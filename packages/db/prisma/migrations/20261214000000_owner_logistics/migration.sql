@@ -1,0 +1,30 @@
+-- Доставки и маршруты, лист сборки (прототипы 5.3 и 5.4)
+ALTER TABLE "partner_profiles" ADD COLUMN "tub_discount_pct" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN "return_to" TEXT NOT NULL DEFAULT 'base',
+  ADD COLUMN "return_address" TEXT,
+  ADD CONSTRAINT "partner_profiles_tub_discount_check" CHECK ("tub_discount_pct" IN (0, 25, 50, 100)),
+  ADD CONSTRAINT "partner_profiles_return_to_check" CHECK ("return_to" IN ('base', 'home'));
+
+CREATE TABLE "owner_drivers" (
+    "id" UUID NOT NULL,
+    "owner_id" UUID NOT NULL,
+    "name" TEXT NOT NULL,
+    "phone_enc" BYTEA NOT NULL,
+    "phone_masked" TEXT NOT NULL,
+    "on_duty" BOOLEAN NOT NULL DEFAULT true,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "owner_drivers_pkey" PRIMARY KEY ("id")
+);
+CREATE INDEX "owner_drivers_owner_id_idx" ON "owner_drivers"("owner_id");
+ALTER TABLE "owner_drivers" ADD CONSTRAINT "owner_drivers_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+CREATE TABLE "order_packing" (
+    "order_id" UUID NOT NULL,
+    "checked" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "ready" BOOLEAN NOT NULL DEFAULT false,
+    "delivery_by" TEXT NOT NULL DEFAULT 'self',
+    "pickup_by" TEXT NOT NULL DEFAULT 'self',
+    "updated_at" TIMESTAMPTZ(3) NOT NULL,
+    CONSTRAINT "order_packing_pkey" PRIMARY KEY ("order_id")
+);
+ALTER TABLE "order_packing" ADD CONSTRAINT "order_packing_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;

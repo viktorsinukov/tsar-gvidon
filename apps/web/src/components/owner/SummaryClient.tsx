@@ -12,7 +12,7 @@ function left(until: string, now: number) {
 }
 
 /** Карточка «Новая бронь» со счётчиком на ответ и кнопками «Подтвердить» / «Отклонить» (прототип 5.0). */
-export function NewBookingCard({ id, number, title, details, until }: { id: string; number: number; title: string; details: string; until: string }) {
+export function NewBookingCard({ id, number, title, details, until, footer }: { id: string; number: number; title: string; details: string; until: string; footer?: string }) {
   const router = useRouter();
   const [now, setNow] = useState(() => Date.now());
   const [rejecting, setRejecting] = useState(false);
@@ -35,7 +35,7 @@ export function NewBookingCard({ id, number, title, details, until }: { id: stri
   return (
     <section style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px", padding: "18px 20px", borderRadius: "14px", background: "#efdcae", border: "2px solid #c9962f" }} aria-label="Новая заявка" data-testid="new-booking">
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: "84px" }}>
-        <span style={{ fontSize: "28px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }} suppressHydrationWarning>
+        <span style={{ fontSize: "28px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }} suppressHydrationWarning data-testid="countdown">
           {left(until, now)}
         </span>
         <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: ".1em", color: "#7b3f22" }}>НА ОТВЕТ</span>
@@ -45,6 +45,7 @@ export function NewBookingCard({ id, number, title, details, until }: { id: stri
           Новая бронь: {title} <span style={{ fontWeight: 600, fontSize: "13px", color: "#5a4a3c" }}>№{number}</span>
         </strong>
         <span style={{ fontSize: "14px", color: "#5a4a3c" }}>{details}</span>
+        {footer && <span style={{ fontSize: "14px", fontWeight: 700 }}>{footer}</span>}
       </a>
       <button type="button" disabled={busy} onClick={() => void act("confirm")} style={{ minHeight: "48px", padding: "0 22px", border: 0, borderRadius: "12px", background: "#15263b", color: "#f3e9d8", font: "800 15px var(--font-manrope)", cursor: "pointer" }}>
         Подтвердить

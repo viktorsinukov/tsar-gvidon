@@ -144,6 +144,7 @@ test.describe("Этап 2: владелец заводит баню, модер�
     await createDraft(page, "Квадро в лесу");
 
     await page.getByRole("link", { name: "Календарь" }).click();
+    await page.getByRole("button", { name: "Отметить «занято»" }).click();
     const d = new Date(Date.now() + 40 * 86_400_000);
     const day = (n: number) => new Date(d.getTime() + n * 86_400_000).toISOString().slice(0, 10);
     await page.getByLabel("С", { exact: true }).fill(day(0));
@@ -167,7 +168,7 @@ test.describe("Этап 2: владелец заводит баню, модер�
     await page.getByTestId("calendar-blocks").getByRole("button", { name: "Снять" }).first().click();
     await expect(page.getByTestId("calendar-blocks").locator("li")).toHaveCount(1);
 
-    await page.getByRole("link", { name: "Допы" }).click();
+    await page.goto("/owner/extras");
     await page.getByLabel("Категория").selectOption("brooms");
     await page.getByLabel("Название допа").fill("Берёзовый веник");
     await page.getByLabel("Цена, ₽").fill("500");
