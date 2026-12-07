@@ -9,6 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 const Body = z.object({ text: z.string().trim().min(1).max(2000) }).strict();
 const MAX_PER_MINUTE = 20;
 
+/** Сообщения чата заказа. */
 export async function GET(_req: Request, { params }: Ctx) {
   const session = await currentSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });
@@ -17,6 +18,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json({ items }, { headers: noStore });
 }
 
+/** Написать в чат заказа. До 3 часов до доставки телефоны и ссылки скрываются; лимит частоты. */
 export async function POST(req: Request, { params }: Ctx) {
   const session = await currentSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });

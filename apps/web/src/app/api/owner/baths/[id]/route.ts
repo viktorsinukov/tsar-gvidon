@@ -63,6 +63,7 @@ const Body = z.discriminatedUnion("step", [
 
 type Ctx = { params: Promise<{ id: string }> };
 
+/** Карточка своей бани со всеми шагами и списком незаполненного. */
 export async function GET(_req: Request, { params }: Ctx) {
   const owner = await requireOwner();
   if (!owner) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });

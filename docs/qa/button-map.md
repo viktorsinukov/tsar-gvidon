@@ -2,12 +2,13 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **91**, нажимаются в тестах: **86**, исключения с причиной: **5**, без теста: **0**.
+Всего кнопок: **92**, нажимаются в тестах: **87**, исключения с причиной: **5**, без теста: **0**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
 | /account | {LABELS[r]??r} | обработчик switchRole | buttons.spec.ts |
 | /account | Выйти | обработчик logout | auth.spec.ts |
+| /account/notifications | Сохранить настройки | отправка формы | notify.spec.ts |
 | /account/orders/[id] | Да, отменить | обработчик cancel | booking.spec.ts |
 | /account/orders/[id] | Нет | — | telegram.spec.ts |
 | /account/orders/[id] | Отменить заказ | — | booking.spec.ts |
@@ -35,7 +36,7 @@
 | /owner/baths | Создать черновик | отправка формы | buttons.spec.ts, owner.spec.ts |
 | /owner/baths/[id] | {s.label} | открыть / переключить на экране | buttons.spec.ts, owner.spec.ts |
 | /owner/baths/[id] | Отправить на модерацию | обработчик submit | owner.spec.ts |
-| /owner/baths/[id] | Сохранить | отправка формы | ical.spec.ts, owner.spec.ts |
+| /owner/baths/[id] | Сохранить | отправка формы | ical.spec.ts, notify.spec.ts, owner.spec.ts |
 | /owner/baths/[id] | Удалить фото | обработчик remove | buttons.spec.ts |
 | /owner/calendar | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts |
 | /owner/calendar | Предыдущий месяц | обработчик shift | buttons.spec.ts |
@@ -66,7 +67,7 @@
 | компонент drivers/LogisticsPanel.tsx | Отклонить | — | buttons.spec.ts, owner.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Повезу сам | — | buttons.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Принять | — | booking.spec.ts, driver.spec.ts |
-| компонент drivers/ProfileForm.tsx | Сохранить | отправка формы | ical.spec.ts, owner.spec.ts |
+| компонент drivers/ProfileForm.tsx | Сохранить | отправка формы | ical.spec.ts, notify.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Обновить | отправка формы | buttons.spec.ts |
 | компонент money/PayoutsView.tsx | Показать | отправка формы | money.spec.ts, owner.spec.ts |
@@ -86,7 +87,7 @@
 | компонент orders/Chat.tsx | Отправить | отправка формы | booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts, rental.spec.ts |
 | компонент orders/ReviewForm.tsx | … из 5 | открыть / переключить на экране | rental.spec.ts |
 | компонент orders/ReviewForm.tsx | Оставить отзыв | отправка формы | rental.spec.ts |
-| компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | demand.spec.ts, ical.spec.ts, money.spec.ts, owner.spec.ts, telegram.spec.ts |
+| компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | demand.spec.ts, ical.spec.ts, money.spec.ts, notify.spec.ts, owner.spec.ts, telegram.spec.ts |
 | компонент owner/IcalPanel.tsx | Скопировано / Копировать | — | Буфер обмена; ссылка проверяется по тексту |
 | компонент owner/TelegramCard.tsx | Отключить | — | demand.spec.ts, money.spec.ts |
 | компонент owner/TelegramCard.tsx | Подключить Telegram | — | telegram.spec.ts |

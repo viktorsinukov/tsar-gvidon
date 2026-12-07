@@ -8,6 +8,7 @@ import { currentSession } from "@/server/session";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+/** Акты заказа с фото — сторонам заказа и назначенному водителю. */
 export async function GET(_req: Request, { params }: Ctx) {
   const s = await currentSession();
   if (!s) return unauthorized();

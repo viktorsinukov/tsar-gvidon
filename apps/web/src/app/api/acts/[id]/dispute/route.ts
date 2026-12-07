@@ -8,6 +8,7 @@ import { audit } from "@/server/staff";
 
 const Body = z.object({ reason: z.string().trim().min(5).max(1000) }).strict();
 
+/** Клиент не согласен с актом забора — спор рассматривает поддержка по фото. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const s = await currentSession();
   if (!s) return unauthorized();

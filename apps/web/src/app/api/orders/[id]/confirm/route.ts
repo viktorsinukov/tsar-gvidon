@@ -6,6 +6,7 @@ import { confirmOrder } from "@/server/orders";
 import { requireOwner } from "@/server/owner";
 import { audit } from "@/server/staff";
 
+/** Владелец подтверждает заявку (в течение 10 минут). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const owner = await requireOwner();
   if (!owner) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });

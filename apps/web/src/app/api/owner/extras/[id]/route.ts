@@ -9,6 +9,7 @@ const Body = z
   .object({ title: z.string().trim().min(2).max(80).optional(), price: z.number().int().min(0).max(100_000).optional(), active: z.boolean().optional() })
   .strict();
 
+/** Изменить свой доп: название, цена, включён ли. */
 export async function PATCH(req: Request, { params }: Ctx) {
   const owner = await requireOwner();
   if (!owner) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
@@ -24,6 +25,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json({ ok: true }, { headers: noStore });
 }
 
+/** Удалить свой доп. */
 export async function DELETE(_req: Request, { params }: Ctx) {
   const owner = await requireOwner();
   if (!owner) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
