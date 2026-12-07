@@ -77,6 +77,8 @@ jobs:
         run: pnpm typecheck
       - name: Линтер (включая правила безопасности)
         run: pnpm lint
+      - name: Карта кнопок — у каждой кнопки есть сквозной тест
+        run: pnpm --filter @gvidon/web button-map --check
       - name: Юнит-тесты правил расчёта
         run: pnpm test
       - name: Сборка сайта
