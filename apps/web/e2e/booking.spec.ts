@@ -12,8 +12,8 @@ test.describe("Этап 3: клиент находит и бронирует б�
     await client.goto("/");
     await client.getByLabel("Куда привезти").fill("Звени");
     await client.getByRole("option").getByRole("button", { name: /Звенигород/ }).click();
-    await client.getByLabel("Привезти").fill(mskLocal(5, 12));
-    await client.getByLabel("Забрать").fill(mskLocal(6, 12));
+    await client.getByLabel("Привезти", { exact: true }).fill(mskLocal(5, 12));
+    await client.getByLabel("Забрать", { exact: true }).fill(mskLocal(6, 12));
     await client.getByRole("button", { name: "Найти баню" }).click();
 
     await expect(client).toHaveURL(/\/search\?/);
