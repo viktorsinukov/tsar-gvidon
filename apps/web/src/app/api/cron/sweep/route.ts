@@ -6,6 +6,7 @@ import { purgeExpired } from "@/server/account";
 import { syncDue } from "@/server/ical";
 import { chargeSubscriptions } from "@/server/ledger";
 import { sweepExpired } from "@/server/orders";
+import { sweepCertificates } from "@/server/certificates";
 
 export const runtime = "nodejs";
 
@@ -29,5 +30,6 @@ export async function GET(req: Request) {
   // Сроки хранения — раз в 15 минут достаточно.
   const purged = new Date().getUTCMinutes() % 15 === 0 || new URL(req.url).searchParams.get("purge") === "1" ? await purgeExpired() : null;
   const calendars = await syncDue();
-  return NextResponse.json({ ok: true, processed, accepted, charged, osago, purged, calendars }, { headers: { "Cache-Control": "no-store" } });
+  const certificates = await sweepCertificates();
+  return NextResponse.json({ ok: true, processed, accepted, charged, osago, purged, calendars, certificates }, { headers: { "Cache-Control": "no-store" } });
 }

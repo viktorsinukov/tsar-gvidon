@@ -4,6 +4,7 @@ import { canReportNoDelivery, DEFAULT_SETTINGS, driverPenalty, driverWithdrawOut
 import { searchBaths, type SearchResult } from "./catalog";
 import { orderPoint } from "./drivers";
 import { settleBreach, writeEntries } from "./ledger";
+import { refundOrder } from "./payments";
 import { cancelTrips, createOrder, move, orderFor, systemMessage, type CreateError } from "./orders";
 import { smsSender } from "./sms";
 
@@ -31,6 +32,7 @@ export async function ownerWithdraw(orderId: string, ownerId: string, reason: st
   if (!(await move(orderId, ["confirmed"], "breached", ownerId, { cancelReason: reason }, { by: "owner", reason }))) return "wrong_status";
   await freeOrder(orderId);
   await settleBreach(orderId, ownerId, l.order.orderTotal);
+  await refundOrder(orderId, l.order.orderTotal);
   await systemMessage(orderId, `Владелец отказался от заказа: ${reason}. Подберите замену на странице заказа.`);
   await notifyClient(l.order.client.phone, l.order.number, "владелец отказался от заказа.");
   return true;
@@ -54,6 +56,7 @@ export async function reportNoDelivery(orderId: string, clientId: string): Promi
     await settleBreach(orderId, order.bath.ownerId, order.orderTotal);
   }
   await freeOrder(orderId);
+  await refundOrder(orderId, order.orderTotal);
   await systemMessage(orderId, "Клиент сообщил, что баню не привезли. Заказ сорван — подберите замену на странице заказа.");
   await notifyClient(order.client.phone, order.number, "баню не привезли, заказ отмечен сорванным.");
   return true;

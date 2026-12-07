@@ -18,6 +18,18 @@ export function randomPhone(): string {
   return "9" + Math.floor(100_000_000 + Math.random() * 899_999_999).toString();
 }
 
+/** Последнее SMS на номер, подходящее под шаблон (ждёт до 5 секунд). */
+export async function lastSms(phone10: string, re: RegExp): Promise<string> {
+  const normalized = "+7" + phone10;
+  for (let i = 0; i < 20; i++) {
+    const text = await readFile(SMS_FILE, "utf8").catch(() => "");
+    const mine = text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as { phone: string; text: string }).filter((l) => l.phone === normalized && re.test(l.text)).at(-1);
+    if (mine) return mine.text;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no SMS matching ${re} for ${normalized}`);
+}
+
 /** Последний код, «отправленный» на номер (тестовый SMS-адаптер пишет в файл). */
 export async function lastCode(phone10: string): Promise<string> {
   const normalized = "+7" + phone10;

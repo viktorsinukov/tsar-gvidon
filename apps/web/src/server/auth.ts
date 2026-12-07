@@ -98,12 +98,14 @@ export async function verifyCode(rawPhone: string, code: string, consent: boolea
   if (existing) {
     if (existing.status !== "active") return { ok: false, error: "invalid_code" };
     await audit(existing.id, "auth.login", ipHash);
+    await import("./certificates").then((m) => m.bindForUser(existing.id, phone)).catch(() => undefined);
     return { ok: true, userId: existing.id, isNew: false };
   }
 
   const user = await createUser(phone, ipHash);
   await attachReferral(user.id);
   await linkLeadOnRegister(user.id, phone).catch(() => undefined);
+  await import("./certificates").then((m) => m.bindForUser(user.id, phone)).catch(() => undefined);
   await audit(user.id, "auth.register", ipHash);
   return { ok: true, userId: user.id, isNew: true };
 }

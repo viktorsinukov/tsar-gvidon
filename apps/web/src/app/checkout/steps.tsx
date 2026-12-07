@@ -57,20 +57,23 @@ const PAYS = [
 ] as const;
 
 /** Шаг 3: способ оплаты, бонусы, согласие и «Оплатить». */
-export function PayStep({ payload, total, bonusBalance, backHref }: { payload: Record<string, unknown>; total: number; bonusBalance: number; backHref: string }) {
+export function PayStep({ payload, total, bonusBalance, backHref, certs }: { payload: Record<string, unknown>; total: number; bonusBalance: number; backHref: string; certs: { id: string; code: string; balance: number }[] }) {
   const router = useRouter();
-  const [method, setMethod] = useState<(typeof PAYS)[number][0]>("card");
+  const [method, setMethod] = useState<(typeof PAYS)[number][0] | "certificate">(certs.length ? "certificate" : "card");
+  const [certId, setCertId] = useState<string | null>(certs[0]?.id ?? null);
   const [bonus, setBonus] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bonusUse = bonus ? Math.min(bonusBalance, total) : 0;
-  const pay = total - bonusUse;
+  const cert = certs.find((c) => c.id === certId) ?? null;
+  const certUse = method === "certificate" && cert ? Math.min(cert.balance, total - bonusUse) : 0;
+  const pay = total - bonusUse - certUse;
 
   async function submit() {
     setBusy(true);
     setError(null);
-    const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, method, useBonus: bonus, consent }) });
+    const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, method, useBonus: bonus, consent, certId: method === "certificate" ? certId : null }) });
     const d = (await r.json().catch(() => ({}))) as { groupId?: string; error?: string };
     setBusy(false);
     if (!r.ok || !d.groupId) return setError(ERRORS[d.error ?? ""] ?? "Не удалось оформить заказ.");
@@ -82,13 +85,42 @@ export function PayStep({ payload, total, bonusBalance, backHref }: { payload: R
       <section className="card">
         <h2 className="h2">Способ оплаты</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "10px" }} role="radiogroup" aria-label="Способ оплаты">
-          {PAYS.map(([id, name, note]) => (
+          {[...PAYS.slice(0, 2), ...(certs.length ? ([["certificate", "Сертификат", "«Царь Гвидон»"]] as const) : []), PAYS[2]].map(([id, name, note]) => (
             <button key={id} type="button" role="radio" aria-checked={method === id} onClick={() => setMethod(id)} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "2px", padding: "14px", borderRadius: "12px", border: `2px solid ${method === id ? "#c9962f" : "#e2e5ea"}`, background: "#ffffff", font: "800 15px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}>
               {name}
               <span style={{ fontSize: "12px", fontWeight: 500, color: "#5a4a3c" }}>{note}</span>
             </button>
           ))}
         </div>
+        {method === "certificate" && cert && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1.5px solid #c9962f" }} data-testid="cert-pay">
+            {certs.length > 1 ? (
+              <select aria-label="Сертификат" value={certId ?? ""} onChange={(e) => setCertId(e.target.value)} style={{ minHeight: "40px", borderRadius: "8px", border: "1.5px solid #e2e5ea", font: "700 14px var(--font-manrope)" }}>
+                {certs.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} · остаток {rub(c.balance)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <strong>
+                Сертификат {cert.code} · остаток {rub(cert.balance)}
+              </strong>
+            )}
+            <div className="row">
+              <span>Спишем с сертификата</span>
+              <strong>−{rub(certUse)}</strong>
+            </div>
+            <div className="row">
+              <span>{pay > 0 ? "Доплатить картой" : "Доплата не нужна"}</span>
+              <strong>{rub(pay)}</strong>
+            </div>
+            <div className="row">
+              <span>Останется на сертификате</span>
+              <strong>{rub(cert.balance - certUse)}</strong>
+            </div>
+          </div>
+        )}
         {bonusBalance > 0 && (
           <button
             type="button"
@@ -106,7 +138,9 @@ export function PayStep({ payload, total, bonusBalance, backHref }: { payload: R
             </span>
           </button>
         )}
-        <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Залог всегда замораживаем на карте. Сертификат можно применить, если он есть в кабинете.</span>
+        <span style={{ fontSize: "13px", color: "#5a4a3c" }}>
+          Другой сертификат? Введите код в разделе <a href="/account/certificates">мои сертификаты</a>. Залог всегда замораживаем на карте.
+        </span>
       </section>
       <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "14px", lineHeight: "20px" }}>
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: "20px", height: "20px", accentColor: "#15263b", marginTop: "1px" }} />

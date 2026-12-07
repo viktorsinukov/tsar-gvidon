@@ -1559,3 +1559,60 @@
 .p-Search .pin.gold{background:#c9962f}
 /* Выпадающие фильтры выдачи: закрытые не занимают места (иначе страница шире экрана на телефоне) */
 .p-Search details:not([open]) > .chip-pop{display:none}
+
+/* .cab — общий стиль кабинетов */
+.cab{margin:0;background:#ffffff;font-family:var(--font-manrope),sans-serif;color:#15263b;display:flex;min-height:100dvh}
+.cab a{color:#15263b}
+.cab .nav a{display:flex;align-items:center;min-height:42px;padding:0 14px;border-radius:10px;color:#e8dcc6;text-decoration:none;font:600 15px var(--font-manrope)}
+.cab .nav a.on{background:#2b4468;color:#f3e9d8}
+.cab .nav a.add{border:1.5px solid #c9962f;justify-content:center;color:#f3e9d8}
+.cab .card{padding:20px;border-radius:14px;background:#f4f5f7;display:flex;flex-direction:column;gap:12px}
+.cab .card h2{margin:0;font-size:19px;font-weight:800}
+.cab .kpi{flex:1 1 180px;padding:16px 18px;border-radius:14px;background:#f4f5f7;display:flex;flex-direction:column;gap:4px}
+.cab .kpi span{font:800 11px var(--font-manrope);letter-spacing:.12em;color:#5a4a3c}
+.cab .kpi strong{font:800 24px var(--font-manrope);font-variant-numeric:tabular-nums}
+.cab .kpi small{color:#5a4a3c;font-size:13px}
+.cab .tag{font:800 11px var(--font-manrope);letter-spacing:.12em;color:#7b3f22}
+.cab .muted{color:#5a4a3c}
+.cab .pbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#c9962f;color:#15263b;font:800 14px var(--font-manrope);text-decoration:none}
+.cab .pbtn.dark{background:#15263b;color:#f3e9d8}
+.cab .pbtn.line{background:transparent;border:1.5px solid #15263b;color:#15263b;font-weight:700}
+.cab table.t{width:100%;border-collapse:collapse;font-size:14px}
+.cab table.t th{text-align:left;font:800 11px var(--font-manrope);letter-spacing:.1em;color:#5a4a3c;padding:8px 10px;border-bottom:1.5px solid #e2e5ea}
+.cab table.t td{padding:11px 10px;border-bottom:1px solid #e2e5ea;vertical-align:top}
+.cab table.t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cab .pill{display:inline-block;padding:3px 9px;border-radius:999px;font:700 12px var(--font-manrope);background:#e2e5ea}
+.cab .pill.ok{background:#e5f4e4;color:#2f5a3a}
+.cab .pill.wait{background:#f9eeda;color:#7b5a12}
+.cab .pill.bad{background:#fbebeb;color:#8a2c2c}
+.cab .pill.navy{background:#15263b;color:#f3e9d8}
+.cab .ph{background:repeating-linear-gradient(135deg,#e2e5ea 0 8px,#eceef2 8px 16px);display:flex;align-items:center;justify-content:center;font:800 11px var(--font-manrope);letter-spacing:.1em;color:#5a4a3c;border-radius:10px}
+.cab .f{display:flex;flex-direction:column;gap:4px;font:800 11px var(--font-manrope);letter-spacing:.12em;color:#5a4a3c}
+.cab .f input, .cab .f select, .cab .f textarea{height:44px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1.5px solid #e2e5ea;background:#ffffff;font:600 15px var(--font-manrope);color:#15263b;letter-spacing:0}
+.cab .chk{display:flex;align-items:center;gap:8px;font:600 14px var(--font-manrope);color:#15263b;letter-spacing:0}
+.cab .chk input{width:18px;height:18px;accent-color:#15263b;margin:0}
+.cab .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cab .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cab .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cab .cnav a{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 14px;border-radius:10px;color:#e8dcc6;text-decoration:none;font:600 15px var(--font-manrope)}
+.cab .cnav a.on{background:#2b4468;color:#f3e9d8}
+.cab .step{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:#ffffff;font-size:13px;line-height:18px}
+.cab .bubble{max-width:62%;padding:10px 14px;font-size:14px;line-height:20px}
+.cab .in{align-self:flex-start;border-radius:12px 12px 12px 4px;background:#ffffff}
+.cab .out{align-self:flex-end;border-radius:12px 12px 4px 12px;background:#15263b;color:#f3e9d8}
+.cab .sys{align-self:center;padding:6px 12px;border-radius:8px;font-size:12px}
+
+/* Общий каркас кабинетов (клиент, владелец, водитель, банщик) — по прототипам 5.x, 7.x, 8.x, 10.x */
+.cab .cnav{flex:0 0 248px;background:#15263b;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;align-self:flex-start;min-height:100dvh;box-sizing:border-box}
+.cab .cnav a.add{border:1.5px solid #c9962f;justify-content:center;color:#f3e9d8}
+.cab .cmain{flex:1;min-width:0;padding:24px 32px 40px;display:flex;flex-direction:column;gap:18px}
+.cab h1.ch{margin:0;font-size:28px;font-weight:800}
+@media (max-width: 860px){
+  .cab{flex-direction:column}
+  .cab .cnav{flex:0 0 auto;min-height:0;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
+  .cab .cnav .cnav-brand{flex:1 1 100%}
+  .cab .cnav .cnav-spacer{display:none}
+  .cab .cnav a{min-height:40px}
+  .cab .cmain{padding:16px}
+  .cab .grid2,.cab .grid3,.cab .grid4{grid-template-columns:1fr}
+}

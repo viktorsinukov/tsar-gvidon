@@ -16,6 +16,7 @@ import {
 } from "@gvidon/shared";
 import { checkLeadTime, inDeliveryZone, publicBath, straightKmFor } from "./catalog";
 import { settleBreach, settleCancellation } from "./ledger";
+import { refundOrder } from "./payments";
 import { wants } from "./notifyPrefs";
 import { notifyUser } from "./push";
 import { smsSender } from "./sms";
@@ -256,6 +257,7 @@ export async function sweepExpired(): Promise<number> {
       prisma.orderEvent.create({ data: { orderId: o.id, type: "confirm_timeout", fromStatus: "awaiting_confirmation", toStatus: "breached" } }),
     ]);
     await settleBreach(o.id, o.bath.ownerId, o.orderTotal); // штраф 15 % (ТЗ 4.6)
+    await refundOrder(o.id, o.orderTotal);
     await systemMessage(o.id, "Владелец не подтвердил заявку за 10 минут. Даты освобождены — подберите другую баню.");
     const client = await prisma.user.findUnique({ where: { id: o.clientId }, select: { phone: true } });
     if (client) await smsSender().send(client.phone, `Заявка №${o.number}: владелец не ответил вовремя. Подберите другую баню на сайте.`).catch(() => undefined);
@@ -372,6 +374,7 @@ export async function rejectOrder(orderId: string, ownerId: string, reason: stri
   if (!l || l.as !== "owner") return "not_found";
   if (!(await move(orderId, ["awaiting_confirmation"], "cancelled", ownerId, { cancelReason: reason }, { by: "owner" }))) return "wrong_status";
   await prisma.calendarBlock.deleteMany({ where: { orderId } });
+  await refundOrder(orderId, l.order.orderTotal);
   await systemMessage(orderId, `Владелец отклонил заявку: ${reason}`);
   if (await wants(l.order.clientId, "order_status", "sms")) await smsSender().send(l.order.client.phone, `Заявка №${l.order.number} отклонена владельцем. Подберите другую баню на сайте.`).catch(() => undefined);
   await notifyUser(l.order.clientId, { title: `Заявка №${l.order.number} отклонена`, body: "Подберите другую баню на те же даты", url: "/" }, "order_status");
@@ -392,6 +395,7 @@ export async function cancelOrder(orderId: string, clientId: string, reason: str
   await prisma.calendarBlock.deleteMany({ where: { orderId } });
   await cancelTrips(orderId);
   if (retained > 0) await settleCancellation(orderId, l.order.bath.ownerId, retained);
+  await refundOrder(orderId, l.order.orderTotal - retained);
   await systemMessage(orderId, `Клиент отменил заказ${band === "free" ? " без удержания" : `, удержание ${formatRub(retained)}`}.`);
   return { band, retained };
 }

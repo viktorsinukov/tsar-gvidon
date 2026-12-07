@@ -3,7 +3,8 @@ import { z } from "zod";
 import { isValidPoint } from "@gvidon/shared";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore, parseJson } from "@/server/http";
-import { placeCart, type CreateError } from "@/server/orders";
+import { placeCart, priceCart, type CreateError } from "@/server/orders";
+import { spendable } from "@/server/certificates";
 import { bonusBalance } from "@/server/referral";
 import { currentSession } from "@/server/session";
 import { audit } from "@/server/staff";
@@ -25,6 +26,7 @@ const Body = z
     comment: z.string().trim().max(1000).default(""),
     method: z.enum(["card", "sbp", "certificate", "invoice"]),
     useBonus: z.boolean().default(false),
+    certId: z.string().uuid().nullable().default(null),
     consent: z.literal(true),
   })
   .strict();
@@ -52,16 +54,21 @@ export async function POST(req: Request) {
     also: d.also,
     bather: d.bather,
   };
-  // Бонусы: списываем сколько есть, но не больше суммы заказа — точную сумму проверит транзакция.
+  // Бонусы и сертификат: списываем сколько есть, но не больше суммы заказа — точную сумму проверит транзакция.
   let bonus = 0;
-  if (d.useBonus) {
-    const { priceCart } = await import("@/server/orders");
+  let cert = 0;
+  if (d.useBonus || d.method === "certificate") {
     const cart = await priceCart(input);
     if ("error" in cart) return NextResponse.json({ error: cart.error }, { status: STATUS[cart.error] ?? 422, headers: noStore });
     const total = [cart.main, ...cart.also].reduce((s, p) => s + p.quote.orderTotal, 0);
-    bonus = Math.min(await bonusBalance(session.userId), total);
+    if (d.useBonus) bonus = Math.min(await bonusBalance(session.userId), total);
+    if (d.method === "certificate") {
+      const c = (await spendable(session.userId)).find((x) => x.id === d.certId);
+      if (!c) return NextResponse.json({ error: "bad_payment" }, { status: 422, headers: noStore });
+      cert = Math.min(c.balance, total - bonus);
+    }
   }
-  const r = await placeCart(session.userId, input, { method: d.method, bonus, cert: 0, certId: null });
+  const r = await placeCart(session.userId, input, { method: d.method, bonus, cert, certId: d.certId });
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: STATUS[r.error] ?? 422, headers: noStore });
   await audit(session.userId, "checkout.paid", hashIp(clientIp(req.headers)), { orders: r.ids.length, method: d.method, provider: "test" }, { type: "order_group", id: r.groupId });
   return NextResponse.json({ ok: true, groupId: r.groupId, ids: r.ids }, { status: 201, headers: noStore });

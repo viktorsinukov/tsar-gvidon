@@ -956,6 +956,7 @@ enum PaymentStatus {
 model Payment {
   id          String        @id @default(uuid()) @db.Uuid
   clientId    String        @map("client_id") @db.Uuid
+  purpose     String        @default("booking") // booking | certificate | bather
   provider    String        @default("test")
   method      PaymentMethod
   status      PaymentStatus @default(paid)
@@ -969,4 +970,75 @@ model Payment {
 
   @@index([clientId, createdAt])
   @@map("payments")
+}
+
+enum CertificateStatus {
+  scheduled // оплачен, SMS получателю уйдёт в выбранное время
+  sent      // SMS отправлено, ждёт получателя
+  active    // получатель вошёл по своему номеру — сертификат в его кабинете
+  refunded
+  expired
+}
+
+/// Подарочный сертификат (прототипы «1с. Подарить сертификат» и «7.5 Клиент: сертификаты»). Привязан к номеру получателя.
+model GiftCertificate {
+  id                 String            @id @default(uuid()) @db.Uuid
+  code               String            @unique // GVD-XXXX-XX
+  cardToken          String            @unique @map("card_token") // ссылка на открытку
+  amount             Int
+  balance            Int
+  buyerId            String            @map("buyer_id") @db.Uuid
+  fromName           String            @map("from_name")
+  recipientName      String            @map("recipient_name")
+  recipientPhoneHash String            @map("recipient_phone_hash")
+  recipientPhoneEnc  Bytes             @map("recipient_phone_enc")
+  recipientLast4     String            @map("recipient_last4")
+  recipientUserId    String?           @map("recipient_user_id") @db.Uuid
+  emailEnc           Bytes?            @map("email_enc")
+  emailTo            String            @default("recipient") @map("email_to") // recipient | buyer
+  message            String?
+  sendAt             DateTime          @map("send_at") @db.Timestamptz(3)
+  sentAt             DateTime?         @map("sent_at") @db.Timestamptz(3)
+  activatedAt        DateTime?         @map("activated_at") @db.Timestamptz(3)
+  expiresAt          DateTime          @map("expires_at") @db.Timestamptz(3)
+  status             CertificateStatus @default(scheduled)
+  paymentId          String?           @map("payment_id") @db.Uuid
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  txs                CertificateTx[]
+
+  @@index([recipientPhoneHash])
+  @@index([recipientUserId])
+  @@index([buyerId, createdAt])
+  @@index([status, sendAt])
+  @@map("gift_certificates")
+}
+
+/// Движение денег по сертификату: выпуск, списание на заказ, возврат.
+model CertificateTx {
+  id            String          @id @default(uuid()) @db.Uuid
+  certificateId String          @map("certificate_id") @db.Uuid
+  amount        Int             // + выпуск/возврат, − списание
+  kind          String          // issue | spend | refund
+  groupId       String?         @map("group_id") @db.Uuid
+  note          String?
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  certificate   GiftCertificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+
+  @@index([certificateId, createdAt])
+  @@map("certificate_txs")
+}
+
+/// Активация сертификата по коду с открытки другим номером: подтверждение SMS-кодом на привязанный номер.
+model CertificateClaim {
+  id            String   @id @default(uuid()) @db.Uuid
+  certificateId String   @map("certificate_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  codeHash      String   @map("code_hash")
+  attempts      Int      @default(0)
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([certificateId, createdAt])
+  @@map("certificate_claims")
 }

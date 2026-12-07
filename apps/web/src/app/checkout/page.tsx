@@ -9,6 +9,7 @@ import { rub } from "@/lib/format";
 import { mskToDate, parseQuery, toParams } from "@/lib/search";
 import { track } from "@/server/metrics";
 import { priceCart, priceOrder } from "@/server/orders";
+import { spendable } from "@/server/certificates";
 import { bonusBalance } from "@/server/referral";
 import { ratingOf } from "@/server/reviews";
 import { currentSession } from "@/server/session";
@@ -94,6 +95,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const sched = cancellationSchedule(deliveryAt, total);
   const c = DEFAULT_SETTINGS.cancellation;
   const bonus = session ? await bonusBalance(session.userId) : 0;
+  const certs = session ? await spendable(session.userId) : [];
   const site = bath.checklist.main?.site_size;
   const access = bath.checklist.main?.access;
 
@@ -310,7 +312,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                     )}
                   </div>
                 </section>
-                <PayStep payload={payload} total={total} bonusBalance={bonus} backHref={self({}, 1)} />
+                <PayStep payload={payload} total={total} bonusBalance={bonus} backHref={self({}, 1)} certs={certs.map((c) => ({ id: c.id, code: c.code, balance: c.balance }))} />
               </>
             )}
           </div>
