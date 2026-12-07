@@ -897,3 +897,38 @@ model DemandStat {
   @@index([city, wanted])
   @@map("demand_stats")
 }
+
+enum ServiceRequestKind {
+  certificate
+  corporate
+}
+
+enum ServiceRequestStatus {
+  new
+  in_work
+  done
+  rejected
+}
+
+/// Заявки на подарочные сертификаты и корпоративы с публичных страниц. Телефон зашифрован; поддержка перезванивает вручную.
+model ServiceRequest {
+  id         String               @id @default(uuid()) @db.Uuid
+  kind       ServiceRequestKind
+  name       String
+  phoneEnc   Bytes                @map("phone_enc")
+  phoneLast4 String               @map("phone_last4")
+  city       String?
+  eventDate  String?              @map("event_date")
+  guests     Int?
+  comment    String?
+  status     ServiceRequestStatus @default(new)
+  note       String?
+  ipHash     String               @map("ip_hash")
+  consentVersion String           @map("consent_version")
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("service_requests")
+}

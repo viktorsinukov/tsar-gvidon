@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { SiteMenu } from "@/components/SiteMenu";
 import hero from "@/assets/hero-tsar.webp";
 import { SearchForm } from "@/components/search/SearchForm";
 
@@ -13,32 +13,30 @@ const STEPS = [
 export default function HomePage() {
   return (
     <main>
-      <section className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 pb-12 pt-8">
-          <div className="flex items-center justify-between gap-4">
-            <Link href="/" aria-label="Царь Гвидон — на главную">
-              <Logo />
-            </Link>
-            <Link href="/account" className="btn inline-flex items-center rounded-full border border-paper/30 px-4 text-sm">
-              Войти
-            </Link>
+      <section className="relative isolate overflow-hidden bg-navy text-paper">
+        <Image
+          src={hero}
+          alt="Царь в банной шапке-короне с веником выходит из бани-бочки на прицепе у озера на закате"
+          priority
+          placeholder="blur"
+          fill
+          sizes="100vw"
+          className="-z-20 object-cover object-[72%_center]"
+          data-testid="hero-image"
+        />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-navy via-navy/85 to-navy/10 max-md:bg-gradient-to-b max-md:from-navy/90 max-md:via-navy/70 max-md:to-navy/95" />
+        <div className="mx-auto flex min-h-[560px] max-w-6xl flex-col px-6 pb-14 pt-5 md:min-h-[620px]">
+          <SiteMenu />
+          <div className="flex max-w-xl flex-1 flex-col justify-center gap-5 py-10">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Аренда бань-бочек и чанов с доставкой</p>
+            <h1 className="font-display text-5xl leading-[1.05] drop-shadow sm:text-6xl">Баня приедет к вам</h1>
+            <p className="text-lg text-paper/85">Укажите адрес и даты — покажем свободные бани рядом с итоговой ценой вместе с доставкой. Залог отдельно, он вернётся после сдачи бани.</p>
           </div>
-          <div className="grid items-center gap-8 pt-6 lg:grid-cols-[1fr_1.05fr]">
-            <div className="flex flex-col gap-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Аренда бань-бочек и чанов с доставкой</p>
-              <h1 className="font-display text-4xl leading-tight sm:text-6xl">Баня приедет к вам</h1>
-              <p className="max-w-xl text-lg text-paper/80">Бочки, квадро, бани на колёсах, чаны и купели с доставкой. Итоговая цена с доставкой — сразу, залог отдельно.</p>
-            </div>
-            <Image
-              src={hero}
-              alt="Царь в банной шапке-короне с веником выходит из бани-бочки на прицепе у озера на закате"
-              priority
-              placeholder="blur"
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="h-auto w-full rounded-3xl shadow-2xl ring-1 ring-gold/40"
-              data-testid="hero-image"
-            />
-          </div>
+        </div>
+      </section>
+
+      <section id="poisk" className="scroll-mt-4 bg-navy">
+        <div className="mx-auto max-w-6xl px-6 pb-12 pt-2">
           <SearchForm />
         </div>
       </section>
