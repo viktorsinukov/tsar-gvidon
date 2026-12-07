@@ -28,6 +28,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ru" className={manrope.variable}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
+        {process.env.DEMO_MODE === "1" && (
+          <a href="/demo" className="block bg-gold px-4 py-1 text-center text-sm font-medium text-navy" data-testid="demo-banner">
+            Демо-версия: тестовые аккаунты и SMS-коды — здесь
+          </a>
+        )}
         <CookieConsent metrikaId={process.env.YM_COUNTER_ID ?? ""} nonce={nonce} />
         <div className="flex-1">{children}</div>
         <SiteFooter />

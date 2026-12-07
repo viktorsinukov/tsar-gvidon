@@ -16,6 +16,8 @@ const schema = z
     SMS_FILE_PATH: z.string().default("/tmp/gvidon-sms.log"),
     TRUST_PROXY: z.enum(["0", "1"]).default("0"),
     E2E: z.enum(["0", "1"]).default("0"),
+    // Демо-показ (GitHub Codespaces или localhost): SMS не уходят, коды видны на странице /demo. На боевом домене запрещён.
+    DEMO_MODE: z.enum(["0", "1"]).default("0"),
     // Ключи шифрования полей: "1:<base64 32 байта>[,2:<...>]". Сгенерировать: openssl rand -base64 32
     DATA_ENCRYPTION_KEYS: z.string().min(46, "DATA_ENCRYPTION_KEYS: нужен хотя бы один ключ"),
     // Сети, из которых открыта админка (CIDR через запятую). Пусто — открыта отовсюду (только разработка).
@@ -50,8 +52,19 @@ const schema = z
       if (!/^[A-Za-z0-9_-]{86,88}$/.test(env.WEBPUSH_PUBLIC_KEY) || !/^[A-Za-z0-9_-]{42,44}$/.test(env.WEBPUSH_PRIVATE_KEY)) ctx.addIssue({ code: "custom", message: "WEBPUSH_PUBLIC_KEY / WEBPUSH_PRIVATE_KEY: нужны ключи VAPID (base64url)" });
       if (!/^(mailto:|https:\/\/)/.test(env.WEBPUSH_SUBJECT)) ctx.addIssue({ code: "custom", message: "WEBPUSH_SUBJECT: mailto: или https://" });
     }
+    if (env.DEMO_MODE === "1") {
+      const host = (() => {
+        try {
+          return new URL(env.APP_ORIGIN ?? "").hostname;
+        } catch {
+          return "";
+        }
+      })();
+      if (!/(^localhost$|^127\.0\.0\.1$|\.app\.github\.dev$)/.test(host)) ctx.addIssue({ code: "custom", message: "DEMO_MODE разрешён только для localhost и GitHub Codespaces" });
+      if (env.SMS_PROVIDER !== "file") ctx.addIssue({ code: "custom", message: "DEMO_MODE работает только с SMS_PROVIDER=file" });
+    }
     // Тестовая сборка в CI запускается в production-режиме с E2E=1 и тестовым SMS.
-    if (env.NODE_ENV === "production" && env.E2E !== "1") {
+    if (env.NODE_ENV === "production" && env.E2E !== "1" && env.DEMO_MODE !== "1") {
       if (env.SMS_PROVIDER === "console" || env.SMS_PROVIDER === "file") {
         ctx.addIssue({ code: "custom", message: "В боевом режиме нужен настоящий SMS-провайдер" });
       }

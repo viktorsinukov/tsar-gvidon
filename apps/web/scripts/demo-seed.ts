@@ -1,0 +1,215 @@
+/**
+ * Демо-данные для показа сайта (GitHub Codespaces или localhost): владельцы с опубликованными банями,
+ * клиент с заказами и отзывами, проверенный водитель, администратор с 2FA.
+ *   DEMO_MODE=1 pnpm --filter @gvidon/web demo:seed
+ * Работает только в демо-режиме и с локальным хранилищем. Повторный запуск ничего не дублирует.
+ */
+import { createHash, randomUUID } from "node:crypto";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import sharp from "sharp";
+import { prisma, Prisma } from "@gvidon/db";
+import { findCity } from "@gvidon/shared";
+import { encryptField, generateReferralCode, generateTotpSecret, parseKeyring } from "@gvidon/shared/server";
+
+const e = process.env;
+if (e.DEMO_MODE !== "1") {
+  console.error("Только для демо-режима: DEMO_MODE=1");
+  process.exit(2);
+}
+if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(e.S3_ENDPOINT ?? "")) {
+  console.error("Только с локальным хранилищем");
+  process.exit(2);
+}
+
+const s3 = new S3Client({ endpoint: e.S3_ENDPOINT, region: e.S3_REGION ?? "ru-central1", forcePathStyle: true, credentials: { accessKeyId: e.S3_ACCESS_KEY_ID!, secretAccessKey: e.S3_SECRET_ACCESS_KEY! } });
+const ring = parseKeyring(e.DATA_ENCRYPTION_KEYS ?? "");
+const DAY = 86_400_000;
+const rub = (r: number) => r * 100;
+
+async function user(phone: string, name: string, roles: ("client" | "owner" | "driver")[]) {
+  const existing = await prisma.user.findUnique({ where: { phone } });
+  if (existing) return existing;
+  return prisma.user.create({
+    data: {
+      phone,
+      name,
+      referralCode: generateReferralCode(),
+      roles: { create: roles.map((role) => ({ role })) },
+      consents: { create: (["terms", "privacy", "personal_data"] as const).map((kind) => ({ kind, version: "2026-12-05" })) },
+    },
+  });
+}
+
+/** Фото-заглушка: градиент в фирменных цветах с названием бани. */
+async function photo(ownerId: string, bathId: string, title: string, n: number, colors: [string, string]) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="853"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colors[0]}"/><stop offset="1" stop-color="${colors[1]}"/></linearGradient></defs><rect width="1280" height="853" fill="url(#g)"/><text x="640" y="400" font-family="DejaVu Serif, serif" font-size="64" fill="#f5efe3" text-anchor="middle">${title.replace(/[<&]/g, "")}</text><text x="640" y="480" font-family="DejaVu Sans, sans-serif" font-size="32" fill="#c9962f" text-anchor="middle">демо-фото ${n}</text></svg>`;
+  const data = await sharp(Buffer.from(svg)).webp({ quality: 80 }).toBuffer();
+  const id = randomUUID();
+  const key = `bath_photo/${ownerId}/${id}.webp`;
+  await s3.send(new PutObjectCommand({ Bucket: e.S3_BUCKET!, Key: key, Body: data, ContentType: "image/webp" }));
+  await prisma.mediaFile.create({ data: { id, ownerUserId: ownerId, bathId, kind: "bath_photo", storageKey: key, mime: "image/webp", bytes: data.length, sha256: createHash("sha256").update(data).digest("hex"), width: 1280, height: 853, position: n } });
+}
+
+interface BathSeed {
+  title: string;
+  type: "barrel" | "quadro" | "on_wheels" | "hot_tub";
+  city: string;
+  capacity: number;
+  prices: [number, number, number];
+  deposit: number;
+  description: string;
+  colors: [string, string];
+}
+
+async function bath(ownerId: string, b: BathSeed) {
+  const existing = await prisma.bath.findFirst({ where: { ownerId, title: b.title } });
+  if (existing) return existing;
+  const city = findCity(b.city)!;
+  const created = await prisma.bath.create({
+    data: {
+      ownerId,
+      title: b.title,
+      type: b.type,
+      status: "published",
+      year: 2024,
+      capacity: b.capacity,
+      sizeText: b.type === "barrel" ? "Ø 2,2 м × 4 м" : "2,3 × 5 м",
+      material: "кедр",
+      weightKg: 1200,
+      description: b.description,
+      checklist: { main: ["dressing_room", "steam_room", "terrace"], stove: ["wood_stove", "stones", "chimney"], power: ["lighting", "sockets", "cable_220"], safety: ["extinguisher", "first_aid"] },
+      kit: [
+        { item: "brooms", qty: 2 },
+        { item: "hats", qty: 4 },
+        { item: "firewood", qty: 1 },
+        { item: "ladles", qty: 1 },
+      ],
+      priceDay1: rub(b.prices[0]),
+      priceDay2: rub(b.prices[1]),
+      priceDay3plus: rub(b.prices[2]),
+      deposit: rub(b.deposit),
+      cleaningFee: rub(2000),
+      rules: "Не оставляйте печь без присмотра. Курение в бане запрещено. Дрова — только из комплекта.",
+      baseAddress: `${city.name}, стоянка владельца`,
+      zoneRadiusKm: 60,
+      deliveryTariff: { baseFee: 0, freeKm: 10, pricePerKm: rub(45), nightSurcharge: rub(1000) },
+      deliveryWindows: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, from: 9 * 60, to: 21 * 60 })),
+      selfPickup: b.type === "hot_tub",
+      submittedAt: new Date(),
+      publishedAt: new Date(),
+    },
+  });
+  await prisma.$executeRaw`
+    UPDATE baths SET
+      base_point = ST_SetSRID(ST_MakePoint(${city.lng}, ${city.lat}), 4326)::geography,
+      delivery_zone = ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(${city.lng}, ${city.lat}), 4326)::geography, ${60_000})::geometry)::geography
+    WHERE id = ${created.id}::uuid`;
+  for (let i = 1; i <= 3; i++) await photo(ownerId, created.id, b.title, i, b.colors);
+  return created;
+}
+
+async function order(clientId: string, ownerId: string, bathId: string, bathTitle: string, opts: { status: "completed" | "confirmed"; daysFromNow: number; rent: number; review?: { rating: number; text: string; reply?: string } }) {
+  const deliveryAt = new Date(Math.floor((Date.now() + opts.daysFromNow * DAY) / DAY) * DAY + 9 * 3_600_000); // 12:00 МСК
+  const pickupAt = new Date(deliveryAt.getTime() + DAY);
+  const rent = rub(opts.rent);
+  const o = await prisma.order.create({
+    data: {
+      clientId,
+      bathId,
+      status: opts.status,
+      addressText: "Демо-адрес клиента",
+      deliveryAt,
+      pickupAt,
+      rentTotal: rent,
+      deliveryTotal: 0,
+      extrasTotal: 0,
+      orderTotal: rent,
+      deposit: rub(10000),
+      confirmBy: new Date(deliveryAt.getTime() - 2 * DAY),
+      lines: { create: [{ kind: "rent", title: "Аренда, 1 сут.", quantity: 1, unitPrice: rent, total: rent }] },
+      events: { create: [{ actorId: clientId, type: "created", toStatus: "awaiting_confirmation" }, { actorId: ownerId, type: "confirmed", toStatus: "confirmed" }, ...(opts.status === "completed" ? [{ actorId: ownerId, type: "completed", toStatus: "completed" as const }] : [])] },
+    },
+  });
+  await prisma.chatThread.create({
+    data: {
+      orderId: o.id,
+      members: { create: [{ userId: clientId, role: "client" }, { userId: ownerId, role: "owner" }] },
+      messages: { create: [{ text: `Заявка №${o.number} на «${bathTitle}» подтверждена.` }, { authorId: clientId, text: "Здравствуйте! Можно привезти к 12:00?" }, { authorId: ownerId, text: "Да, будем к 12:00. Дрова и веники уже в комплекте." }] },
+    },
+  });
+  if (opts.status === "confirmed") await prisma.calendarBlock.create({ data: { bathId, kind: "service_order", startsAt: deliveryAt, endsAt: pickupAt, orderId: o.id } });
+  if (opts.review) {
+    await prisma.review.create({ data: { orderId: o.id, bathId, clientId, rating: opts.review.rating, text: opts.review.text, reply: opts.review.reply ?? null, repliedAt: opts.review.reply ? new Date() : null } });
+    await prisma.bath.update({ where: { id: bathId }, data: { steamCount: { increment: 1 } } });
+  }
+  return o;
+}
+
+async function main() {
+  if (await prisma.user.findUnique({ where: { phone: "+79000000001" } })) {
+    console.log("Демо-данные уже есть — пропускаю.");
+    return;
+  }
+  const ivan = await user("+79000000001", "Иван Банников", ["client", "owner"]);
+  const olga = await user("+79000000005", "Ольга Парова", ["client", "owner"]);
+  const anna = await user("+79000000002", "Анна Клиентова", ["client"]);
+  const petr = await user("+79000000003", "Пётр Возилов", ["client", "driver"]);
+  const admin = await user("+79000000004", "Администратор", ["client"]);
+
+  for (const [u, inn] of [
+    [ivan, "500100732259"],
+    [olga, "500100732259"],
+  ] as const)
+    await prisma.partnerProfile.upsert({ where: { userId: u.id }, create: { userId: u.id, legalForm: "self_employed", inn, status: "verified", offerVersion: "2026-12-06", offerAcceptedAt: new Date() }, update: {} });
+
+  const istra = findCity("Истра")!;
+  await prisma.driverProfile.upsert({
+    where: { userId: petr.id },
+    create: { userId: petr.id, legalForm: "self_employed", inn: "500100732259", cityName: istra.name, baseLat: istra.lat, baseLng: istra.lng, radiusKm: 80, hasBE: true, experienceYears: 12, rulesAcceptedAt: new Date(), status: "verified", onLine: true },
+    update: {},
+  });
+  const vid = randomUUID();
+  await prisma.vehicle.create({ data: { id: vid, driverId: petr.id, kind: "car", brand: "УАЗ", model: "Патриот", year: 2021, plate: "А777АА50", vinEnc: new Uint8Array(encryptField(ring, "XTT316300M1234567", `vin:${vid}`)), vinLast4: "4567", towbar: true, socket: true, maxTrailerKg: 2500, drive: "awd", osagoUntil: new Date(Date.now() + 200 * DAY), status: "verified" } });
+
+  await prisma.staffMember.upsert({ where: { userId_role: { userId: admin.id, role: "admin" } }, create: { userId: admin.id, role: "admin" }, update: {} });
+  await prisma.staffSecondFactor.upsert({ where: { userId: admin.id }, create: { userId: admin.id, secretEnc: new Uint8Array(encryptField(ring, generateTotpSecret(), `staff_totp:${admin.id}`)), confirmedAt: new Date() }, update: {} });
+
+  const baths: [string, BathSeed][] = [
+    [ivan.id, { title: "Кедровая бочка «Сказка»", type: "barrel", city: "Истра", capacity: 4, prices: [9000, 8000, 7000], deposit: 10000, description: "Уютная бочка из кедра на 4 человека: парилка, предбанник и терраса. Привезём, подключим и заберём.", colors: ["#15263b", "#2f5d50"] }],
+    [ivan.id, { title: "Квадро «Богатырь»", type: "quadro", city: "Звенигород", capacity: 8, prices: [14000, 12500, 11000], deposit: 15000, description: "Просторная квадро-баня для компании до 8 человек, с панорамным окном и комнатой отдыха.", colors: ["#2b1d0e", "#c9962f"] }],
+    [ivan.id, { title: "Баня на колёсах «Гвидон»", type: "on_wheels", city: "Одинцово", capacity: 6, prices: [12000, 11000, 10000], deposit: 12000, description: "Полноценная баня на собственном прицепе: ставим даже на неровную площадку.", colors: ["#3b2414", "#8a5a2b"] }],
+    [olga.id, { title: "Чан «Южный»", type: "hot_tub", city: "Краснодар", capacity: 6, prices: [8000, 7500, 7000], deposit: 8000, description: "Горячий чан на дровах под открытым небом. Есть самовывоз.", colors: ["#0e3b3b", "#1f6f6f"] }],
+    [olga.id, { title: "Бочка «Морской бриз»", type: "barrel", city: "Сочи", capacity: 4, prices: [10000, 9000, 8000], deposit: 10000, description: "Бочка с видом на горы: привезём на виллу или базу отдыха.", colors: ["#123a5a", "#4a8fb5"] }],
+    [olga.id, { title: "Квадро «Казанское»", type: "quadro", city: "Казань", capacity: 8, prices: [13000, 12000, 10500], deposit: 15000, description: "Большая квадро-баня с террасой — для праздников и корпоративов.", colors: ["#2a1530", "#6b3a75"] }],
+  ];
+  const created = [];
+  for (const [ownerId, b] of baths) created.push(await bath(ownerId, b));
+
+  await prisma.ownerExtra.createMany({
+    data: [
+      { ownerId: ivan.id, category: "brooms", title: "Берёзовый веник", price: rub(500) },
+      { ownerId: ivan.id, category: "brooms", title: "Дубовый веник", price: rub(600) },
+      { ownerId: ivan.id, category: "tub", title: "Чан в дополнение", price: rub(5000) },
+      { ownerId: ivan.id, category: "textile", title: "Комплект полотенец", price: rub(800) },
+      { ownerId: olga.id, category: "herbs_oils", title: "Травяной сбор для пара", price: rub(400) },
+      { ownerId: olga.id, category: "tea", title: "Чай из самовара", price: rub(700) },
+    ],
+  });
+
+  const [skazka, bogatyr, , yuzhny] = created;
+  await order(anna.id, ivan.id, skazka!.id, skazka!.title, { status: "completed", daysFromNow: -20, rent: 9000, review: { rating: 5, text: "Привезли вовремя, баня жаркая и чистая. Обязательно закажем ещё!", reply: "Спасибо, ждём снова!" } });
+  await order(petr.id, ivan.id, skazka!.id, skazka!.title, { status: "completed", daysFromNow: -12, rent: 9000, review: { rating: 4, text: "Хорошая бочка, только веников бы побольше." } });
+  await order(anna.id, ivan.id, bogatyr!.id, bogatyr!.title, { status: "completed", daysFromNow: -8, rent: 14000, review: { rating: 5, text: "Отмечали день рождения — места хватило всем." } });
+  await order(anna.id, olga.id, yuzhny!.id, yuzhny!.title, { status: "completed", daysFromNow: -5, rent: 8000, review: { rating: 5, text: "Чан под звёздами — восторг." } });
+  await order(anna.id, ivan.id, bogatyr!.id, bogatyr!.title, { status: "confirmed", daysFromNow: 5, rent: 14000 });
+
+  await prisma.$executeRaw`INSERT INTO ledger_entries (id, recipient_id, order_id, kind, amount, idempotency_key) SELECT gen_random_uuid(), ${ivan.id}::uuid, o.id, 'rent', o.rent_total, 'demo:' || o.id FROM orders o JOIN baths b ON b.id = o.bath_id WHERE b.owner_id = ${ivan.id}::uuid AND o.status = 'completed' ON CONFLICT DO NOTHING`;
+  console.log(`Демо-данные созданы: ${created.length} бань, 5 аккаунтов.`);
+}
+
+main()
+  .catch((err) => {
+    console.error(err instanceof Prisma.PrismaClientKnownRequestError ? `${err.code}: ${err.message}` : err);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

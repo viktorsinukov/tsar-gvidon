@@ -1,0 +1,19 @@
+{
+  // Демо-версия сайта в GitHub Codespaces: база, хранилище и сайт поднимаются сами.
+  // Code → Codespaces → Create codespace, подождать 5–7 минут — сайт откроется во вкладке.
+  "name": "Царь Гвидон — демо",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Сайт", "onAutoForward": "openBrowser" },
+    "5432": { "onAutoForward": "ignore" },
+    "6379": { "onAutoForward": "ignore" },
+    "8333": { "onAutoForward": "ignore" }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh"
+}
