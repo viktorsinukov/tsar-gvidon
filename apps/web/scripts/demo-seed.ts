@@ -87,7 +87,6 @@ async function bath(ownerId: string, b: BathSeed) {
       priceDay1: rub(b.prices[0]),
       priceDay2: rub(b.prices[1]),
       priceDay3plus: rub(b.prices[2]),
-      hourly: null,
       deposit: rub(b.deposit),
       cleaningFee: rub(2000),
       rules: "Не оставляйте печь без присмотра. Курение в бане запрещено. Дрова — только из комплекта.",
