@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { prisma } from "@gvidon/db";
 import { canView } from "@/server/media";
 import { currentSession } from "@/server/session";
@@ -9,6 +10,7 @@ import { MIN_PHOTOS } from "@gvidon/shared";
 
 export const runtime = "nodejs";
 
+const WIDTHS = new Set([320, 640, 1280]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Выдача файла после проверки прав. Чужое — 404 (не раскрываем, что файл существует). */
@@ -26,7 +28,25 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const body = await getObjectStream(media.storageKey);
   if (!body) return notFound();
-  const isPublic = media.kind === "bath_photo";
+  // Кэшировать в общих кэшах можно только фото опубликованной бани (черновик видит лишь владелец).
+  const isPublic = media.kind === "bath_photo" && !!media.bathId && (await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } }))?.status === "published";
+  // Уменьшенная копия для списков и телефонов: ?w=320|640|1280 (оригинал — до 2560 px).
+  const w = Number(new URL(req.url).searchParams.get("w"));
+  if (WIDTHS.has(w) && media.mime.startsWith("image/")) {
+    const original = Buffer.from(await new Response(body).arrayBuffer());
+    const small = await sharp(original, { limitInputPixels: 50_000_000 }).resize({ width: w, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer();
+    return new NextResponse(new Uint8Array(small), {
+      headers: {
+        "Content-Type": "image/webp",
+        "Content-Length": String(small.length),
+        "Content-Disposition": "inline",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Cache-Control": isPublic ? "public, max-age=86400, immutable" : "private, no-store",
+        ETag: `"${media.sha256}-w${w}"`,
+      },
+    });
+  }
   return new NextResponse(body, {
     headers: {
       "Content-Type": media.mime,

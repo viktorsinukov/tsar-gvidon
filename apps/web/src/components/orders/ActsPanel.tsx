@@ -94,7 +94,7 @@ function ActCard({ a, as, busy, onSign, onDispute, onResend }: { a: ActView; as:
       <div className="flex flex-wrap gap-2">
         {a.photos.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element -- фото акта отдаёт API только сторонам заказа
-          <img key={p} src={p} alt={`${STAGE[a.stage]}, фото ${i + 1}`} className="h-24 w-32 rounded-lg object-cover" />
+          <img key={p} src={`${p}?w=320`} alt={`${STAGE[a.stage]}, фото ${i + 1}`} loading="lazy" decoding="async" className="h-24 w-32 rounded-lg object-cover" />
         ))}
       </div>
       {a.kit.length > 0 && <p className="text-sm">Комплект: {a.kit.map((k) => `${k.label} ${k.ok ? "✓" : "✗"}`).join(", ")}</p>}
@@ -251,7 +251,7 @@ function ActForm({ orderId, stage, kit, existing, onDone }: { orderId: string; s
       <div className="flex flex-wrap gap-2" data-testid={`act-photos-${stage}`}>
         {photos.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element -- фото акта отдаёт API только сторонам заказа
-          <img key={p} src={p} alt={`фото ${i + 1}`} className="h-20 w-28 rounded-lg object-cover" />
+          <img key={p} src={`${p}?w=320`} alt={`фото ${i + 1}`} loading="lazy" decoding="async" className="h-20 w-28 rounded-lg object-cover" />
         ))}
       </div>
       <label className="btn inline-flex w-fit cursor-pointer items-center rounded-full border border-navy/30 px-5 text-navy">

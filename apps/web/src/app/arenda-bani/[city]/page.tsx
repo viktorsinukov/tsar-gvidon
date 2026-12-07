@@ -77,7 +77,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               <li key={b.id} className="overflow-hidden rounded-2xl bg-white">
                 {b.media[0] && (
                   // eslint-disable-next-line @next/next/no-img-element -- фото отдаёт API с проверкой статуса бани
-                  <img src={`/api/media/${b.media[0].id}`} alt={b.title} className="h-44 w-full object-cover" />
+                  <img src={`/api/media/${b.media[0].id}?w=640`} alt={b.title} loading="lazy" decoding="async" className="h-44 w-full object-cover" />
                 )}
                 <div className="p-4">
                   <Link href={`/baths/${b.id}?${toParams(q)}`} className="font-semibold text-navy hover:underline">

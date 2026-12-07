@@ -105,7 +105,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   <li key={r.id} className="overflow-hidden rounded-2xl border border-navy/10 bg-white sm:flex">
                     {r.photoId && (
                       // eslint-disable-next-line @next/next/no-img-element -- фото отдаёт API с проверкой статуса бани
-                      <img src={`/api/media/${r.photoId}`} alt={r.title} className="h-48 w-full object-cover sm:h-auto sm:w-64" />
+                      <img src={`/api/media/${r.photoId}?w=640`} alt={r.title} loading="lazy" decoding="async" className="h-48 w-full object-cover sm:h-auto sm:w-64" />
                     )}
                     <div className="flex flex-1 flex-col gap-2 p-4">
                       <div className="flex flex-wrap items-baseline gap-2">

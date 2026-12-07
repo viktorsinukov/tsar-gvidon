@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { call, login, mskLocal, newConfirmedOrder, publishedBath, randomPhone, staffIp, staffWith2FA } from "./helpers";
+import sharp from "sharp";
+import { call, login, mskLocal, newConfirmedOrder, publishedBath, randomPhone, sqlValue, staffIp, staffWith2FA } from "./helpers";
 
 /**
  * Вёрстка на телефоне, планшете и компьютере (ТЗ: 360–1440 px без поломок):
@@ -48,6 +49,30 @@ async function check(page: Page, paths: string[], problems: string[]) {
 }
 
 test.describe("Вёрстка 360–1440 px", () => {
+  test("фото для списков отдаются уменьшенными; черновик не кэшируется общими кэшами", async ({ browser }) => {
+    test.setTimeout(150_000);
+    const { id: bathId, owner } = await publishedBath(browser, `Баня-фото ${Date.now()}`, "198.51.100.222");
+    const photoId = sqlValue(`SELECT id FROM media_files WHERE bath_id = '${bathId}' AND kind = 'bath_photo' LIMIT 1`);
+    const guest = await (await browser.newContext()).newPage();
+    const full = await guest.request.get(`/api/media/${photoId}`);
+    const small = await guest.request.get(`/api/media/${photoId}?w=320`);
+    expect(small.status()).toBe(200);
+    expect(small.headers()["content-type"]).toBe("image/webp");
+    expect(small.headers()["cache-control"]).toContain("public");
+    const meta = await sharp(await small.body()).metadata();
+    expect(meta.width).toBe(320);
+    expect((await small.body()).length).toBeLessThan((await full.body()).length);
+    // Необычная ширина — оригинал
+    expect((await sharp(await (await guest.request.get(`/api/media/${photoId}?w=333`)).body()).metadata()).width).toBe(900);
+    // Фото черновика видит только владелец, и без общего кэша
+    const draft = await call(owner, "POST", "/api/owner/baths", { title: "Черновик фото", type: "barrel" });
+    const buffer = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#123456" } }).jpeg().toBuffer();
+    const up = await owner.request.post("/api/media", { headers: { origin: "http://localhost:3100" }, multipart: { kind: "bath_photo", bathId: draft.data.id as string, file: { name: "d.jpg", mimeType: "image/jpeg", buffer } } });
+    const draftPhoto = ((await up.json()) as { id: string }).id;
+    expect((await guest.request.get(`/api/media/${draftPhoto}?w=320`)).status()).toBe(404);
+    expect((await owner.request.get(`/api/media/${draftPhoto}?w=320`)).headers()["cache-control"]).toContain("no-store");
+  });
+
   test("все экраны без горизонтальной прокрутки", async ({ browser }) => {
     test.setTimeout(600_000);
     const { id: bathId, owner } = await publishedBath(browser, `Баня-вёрстка ${Date.now()}`, "198.51.100.220");

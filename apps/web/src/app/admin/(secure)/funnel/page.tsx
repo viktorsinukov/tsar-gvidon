@@ -33,7 +33,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
       </div>
       <ol className="mb-10 flex flex-col gap-2" data-testid="funnel">
         {r.steps.map((s) => (
-          <li key={s.key} className="grid grid-cols-[14rem_1fr_6rem_6rem] items-center gap-3 text-sm" data-testid={`funnel-${s.key}`}>
+          <li key={s.key} className="grid grid-cols-[minmax(0,9rem)_1fr_3.5rem_3.5rem] items-center gap-2 text-sm sm:grid-cols-[14rem_1fr_6rem_6rem] sm:gap-3" data-testid={`funnel-${s.key}`}>
             <span>{s.label}</span>
             <span className="h-6 rounded bg-paper">
               <span className="block h-6 rounded bg-navy" style={{ width: `${(s.value / max) * 100}%` }} />
