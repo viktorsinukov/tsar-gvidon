@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=), иллюстрация — со srcset */
 import { Fragment, type CSSProperties } from "react";
 import { BATH_TYPES, findCity } from "@gvidon/shared";
 import { SiteHeader } from "@/components/brand/SiteHeader";
