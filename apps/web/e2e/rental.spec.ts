@@ -18,7 +18,7 @@ test.describe("Этап 4: аренда с фото-актами и отзыв",
     await owner.getByRole("button", { name: "Выехал к клиенту" }).click();
     await expect(owner.getByTestId("order-status")).toHaveText("В пути");
     const handover = owner.getByTestId("act-form-handover");
-    await expect(handover.getByLabel("Веники")).toBeChecked();
+    await expect(handover.getByLabel("Веник", { exact: true })).toBeChecked();
     await handover.getByLabel("Замечания").fill("Царапина на правой стенке");
     // Без фото на подпись не отправить
     await handover.getByRole("button", { name: "Отправить клиенту на подпись" }).click();

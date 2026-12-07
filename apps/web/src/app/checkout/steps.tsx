@@ -4,8 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { rub } from "@/lib/format";
 
+/** Адрес следующего шага с комментарием владельцу (параметр «c»). */
+function nextHref(base: string, comment: string): string {
+  const [path, query = ""] = base.split("?");
+  const p = new URLSearchParams(query);
+  if (comment.trim()) p.set("c", comment.trim().slice(0, 1000));
+  else p.delete("c");
+  return `${path}?${p.toString()}`;
+}
+
 /** Шаг 1: комментарий владельцу и «Дальше». */
-export function StepOneNext({ nextHref, initialComment, loggedIn }: { nextHref: (comment: string) => string; initialComment: string; loggedIn: boolean }) {
+export function StepOneNext({ nextBase, initialComment, loggedIn }: { nextBase: string; initialComment: string; loggedIn: boolean }) {
   const router = useRouter();
   const [comment, setComment] = useState(initialComment);
   return (
@@ -23,7 +32,7 @@ export function StepOneNext({ nextHref, initialComment, loggedIn }: { nextHref: 
         />
       </label>
       <div>
-        <button type="button" className="pbtn" onClick={() => router.push(nextHref(comment))}>
+        <button type="button" className="pbtn" onClick={() => router.push(nextHref(nextBase, comment))}>
           {loggedIn ? "Дальше — оплата" : "Дальше — вход по SMS"}
         </button>
       </div>

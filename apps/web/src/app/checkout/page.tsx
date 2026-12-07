@@ -254,7 +254,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                       <strong>акт с фото в кабинете</strong>
                     </div>
                   </div>
-                  <StepOneNext nextHref={(comment) => `${self({ comment }, session ? 3 : 2)}`} initialComment={cart.comment} loggedIn={Boolean(session)} />
+                  <StepOneNext nextBase={self({ comment: "" }, session ? 3 : 2)} initialComment={cart.comment} loggedIn={Boolean(session)} />
                 </section>
               </>
             )}

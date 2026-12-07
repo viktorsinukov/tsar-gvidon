@@ -38,8 +38,14 @@ test.describe("Этап 3: клиент находит и бронирует б�
     await expect(client.getByTestId("test-mode")).toBeVisible();
     await client.getByLabel("Пожелания владельцу").fill("Позвоните у ворот");
     await client.getByRole("button", { name: "Дальше — вход по SMS" }).click();
-    await loginHere(client, randomPhone());
+    const clientPhone = randomPhone();
+    await loginHere(client, clientPhone);
     await expect(client).toHaveURL(/step=3/);
+    // Бонусы на балансе: 300 ₽ — списываем переключателем
+    sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) SELECT gen_random_uuid(), id, 30000, 'referral_welcome', 'e2e-bonus-' || id FROM users WHERE phone = '+7${clientPhone}'`);
+    await client.reload();
+    await client.getByRole("switch", { name: /🎁 Списать бонусы/ }).click();
+    await expect(client.getByRole("switch", { name: /🎁 Списать бонусы/ })).toHaveAttribute("aria-checked", "true");
     await expect(client.getByTestId("cancellation-scale")).toContainText("отмена бесплатно");
     await client.getByRole("radio", { name: /СБП/ }).click();
     const pay = client.getByRole("button", { name: /^Оплатить/ });

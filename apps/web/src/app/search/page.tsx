@@ -48,7 +48,7 @@ function Chip({ label, on, children, testId }: { label: string; on: boolean; chi
       <summary className={on ? "chip on" : "chip"} style={{ listStyle: "none" }}>
         {label} ▾
       </summary>
-      <div style={{ position: "absolute", top: "44px", left: 0, zIndex: 5, minWidth: "220px", padding: "8px", borderRadius: "10px", background: "#ffffff", border: "1px solid #e2e5ea", boxShadow: "0 8px 24px rgba(21,38,59,.14)" }}>{children}</div>
+      <div className="chip-pop" style={{ position: "absolute", top: "44px", left: 0, zIndex: 5, minWidth: "min(220px, calc(100vw - 32px))", maxWidth: "calc(100vw - 32px)", padding: "8px", borderRadius: "10px", background: "#ffffff", border: "1px solid #e2e5ea", boxShadow: "0 8px 24px rgba(21,38,59,.14)" }}>{children}</div>
     </details>
   );
 }
@@ -79,10 +79,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const ready = deliveryAt && pickupAt && (point || q.self);
   const sortKey = q.sort === "rating" ? "popular" : q.sort;
   const all = ready ? await searchBaths({ point, deliveryAt, pickupAt, selfPickup: q.self, hourlyOnly: q.hourly, sort: sortKey }) : null;
-  if (Array.isArray(all)) {
-    await track("search");
-    if (deliveryAt) await trackDemand(point, deliveryAt, all.length);
-  }
   const ratings = Array.isArray(all) ? await ratingOf(all.map((r) => r.id)) : new Map<string, { avg: number; count: number }>();
   const types = q.types ?? (q.type ? [q.type] : []);
 
@@ -100,6 +96,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const counts = new Map<string, number>();
   for (const r of base) counts.set(r.type, (counts.get(r.type) ?? 0) + 1);
   let results = base.filter((r) => types.length === 0 || types.includes(r.type));
+  if (Array.isArray(all)) {
+    await track("search");
+    if (deliveryAt) await trackDemand(point, deliveryAt, results.length);
+  }
   if (q.sort === "rating") results = [...results].sort((a, b) => (ratings.get(b.id)?.avg ?? 0) - (ratings.get(a.id)?.avg ?? 0) || (ratings.get(b.id)?.count ?? 0) - (ratings.get(a.id)?.count ?? 0));
 
   const href = (patch: Partial<SearchQuery>) => `/search?${toParams({ ...q, ...patch })}`;
