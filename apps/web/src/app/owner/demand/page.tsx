@@ -77,7 +77,9 @@ export default async function DemandPage() {
             <span className="h-4 rounded bg-paper">
               <span className={`block h-4 rounded ${d.empty ? "bg-red-400" : "bg-navy"}`} style={{ width: `${(d.searches / max) * 100}%` }} />
             </span>
-            <span className="text-right">{d.searches}</span>
+            <span className="text-right" data-testid="count">
+              {d.searches}
+            </span>
             <span className={`text-right text-xs ${d.free ? "text-emerald-800" : "text-ink/50"}`}>{d.free ? "свободно" : "занято"}</span>
           </li>
         ))}

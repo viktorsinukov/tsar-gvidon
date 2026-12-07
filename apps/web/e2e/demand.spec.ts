@@ -30,6 +30,6 @@ test.describe("Анализ спроса для владельцев", () => {
     expect(Number(await owner.getByTestId("demand-empty").textContent())).toBeGreaterThanOrEqual(1);
     const day = owner.locator(`[data-testid="demand-day"][data-date="${from.slice(0, 10)}"]`);
     await expect(day).toContainText("свободно");
-    expect(Number((await day.locator("span").nth(2).textContent()) ?? "0")).toBeGreaterThanOrEqual(3);
+    expect(Number((await day.getByTestId("count").textContent()) ?? "0")).toBeGreaterThanOrEqual(3);
   });
 });
