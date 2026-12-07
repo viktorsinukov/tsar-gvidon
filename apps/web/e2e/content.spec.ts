@@ -18,6 +18,9 @@ test.describe("Публичные тексты: как это работает, 
     // Вкладка «Самовывоз» меняет подписи и ищет без адреса
     await page.getByRole("radio", { name: "Самовывоз" }).click();
     await expect(page.getByLabel("Заберу")).toBeVisible();
+    await page.getByRole("radio", { name: "С доставкой" }).click();
+    await expect(page.getByLabel("Куда привезти")).toBeVisible();
+    await page.getByRole("radio", { name: "Самовывоз" }).click();
     await page.getByRole("button", { name: "Найти баню" }).click();
     await expect(page).toHaveURL(/\/search\?.*self=1/);
   });
