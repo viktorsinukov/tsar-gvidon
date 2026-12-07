@@ -17,6 +17,7 @@ const NAV = [
   { href: "/admin/users", label: "Пользователи" },
   { href: "/admin/leads", label: "Приглашения" },
   { href: "/admin/requests", label: "Заявки" },
+  { href: "/admin/brand", label: "Фирменные допы" },
   { href: "/admin/audit", label: "Журнал действий" },
 ];
 

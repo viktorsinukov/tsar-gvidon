@@ -11,6 +11,17 @@ export interface CartExtra {
   price: number;
 }
 
+/** Фирменный доп «★» владельца со свободным количеством на выбранные даты. */
+export interface BrandOffer {
+  code: string;
+  tag: string;
+  title: string;
+  branding: string;
+  rent: number;
+  free: number;
+  freeFrom: string | null;
+}
+
 export interface AlsoOption {
   id: string;
   title: string;
@@ -150,25 +161,33 @@ export function BathCart({
   alsoOptions,
   dates,
   checkoutBase,
+  brand = [],
 }: {
   bathTitle: string;
   offer: Offer;
   extras: CartExtra[];
+  brand?: BrandOffer[];
   alsoOptions: AlsoOption[];
   dates: { from: string; to: string; addr: string };
   checkoutBase: string;
 }) {
   const { qty, setQty, also, bather, setBather } = useCart();
-  const tabs = [...CAT_TABS.filter((t) => extras.some((e) => e.category === t.id)), { id: "bather", label: "Банщик", note: "Банщик — отдельный мастер с анкетой и отзывами. Выберите, на сколько часов и для скольких гостей он нужен." }];
+  const tabs = [
+    ...(brand.length ? [{ id: "brand", label: "★ Фирменные", note: "Фирменный инвентарь «Царь Гвидон» — общий для всех бань владельца. Если вещь уже у другого клиента, покажем, с какого числа она свободна." }] : []),
+    ...CAT_TABS.filter((t) => extras.some((e) => e.category === t.id)),
+    { id: "bather", label: "Банщик", note: "Банщик — отдельный мастер с анкетой и отзывами. Выберите, на сколько часов и для скольких гостей он нужен." }];
   const [tab, setTab] = useState(tabs[0]?.id ?? "bather");
   const cur = tabs.find((t) => t.id === tab) ?? tabs[0]!;
   const chosen = extras.filter((e) => (qty[e.id] ?? 0) > 0);
   const alsoOn = alsoOptions.filter((x) => also[x.id]);
-  const pay = offer.total + chosen.reduce((s, e) => s + e.price * (qty[e.id] ?? 0), 0) + alsoOn.reduce((s, x) => s + x.total, 0);
+  const bq = (code: string) => qty[`brand:${code}`] ?? 0;
+  const brandOn = brand.filter((b) => bq(b.code) > 0);
+  const pay = offer.total + chosen.reduce((s, e) => s + e.price * (qty[e.id] ?? 0), 0) + brandOn.reduce((s, b) => s + b.rent * bq(b.code), 0) + alsoOn.reduce((s, x) => s + x.total, 0);
   const dep = offer.deposit + alsoOn.reduce((s, x) => s + x.deposit, 0);
   const positions = 1 + alsoOn.length;
   const ex = chosen.map((e) => `${e.id}:${qty[e.id]}`).join(",");
-  const href = `${checkoutBase}${ex ? `&ex=${encodeURIComponent(ex)}` : ""}${alsoOn.length ? `&also=${alsoOn.map((x) => x.id).join(",")}` : ""}${bather.sent ? `&bather=${bather.h}-${bather.a}-${bather.k}` : ""}`;
+  const br = brandOn.map((b) => `${b.code}:${bq(b.code)}`).join(",");
+  const href = `${checkoutBase}${ex ? `&ex=${encodeURIComponent(ex)}` : ""}${br ? `&br=${encodeURIComponent(br)}` : ""}${alsoOn.length ? `&also=${alsoOn.map((x) => x.id).join(",")}` : ""}${bather.sent ? `&bather=${bather.h}-${bather.a}-${bather.k}` : ""}`;
   const fieldBox = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff", font: "800 10px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" } as const;
   const fieldVal = { font: "600 14px var(--font-manrope)", color: "#15263b", letterSpacing: "normal" } as const;
   const opt = (on: boolean) => ({ flex: "none", minWidth: "40px", height: "40px", padding: "0 10px", borderRadius: "10px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", font: "800 14px var(--font-manrope)", color: on ? "#ffffff" : "#15263b", cursor: "pointer" }) as const;
@@ -198,7 +217,7 @@ export function BathCart({
         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }} role="tablist" aria-label="Допы по видам">
           {tabs.map((t) => {
             const on = t.id === tab;
-            const n = t.id === "bather" ? (bather.sent ? 1 : 0) : extras.filter((e) => e.category === t.id && (qty[e.id] ?? 0) > 0).length;
+            const n = t.id === "bather" ? (bather.sent ? 1 : 0) : t.id === "brand" ? brandOn.length : extras.filter((e) => e.category === t.id && (qty[e.id] ?? 0) > 0).length;
             return (
               <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)} style={{ minHeight: "30px", padding: "0 10px", borderRadius: "999px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", font: "700 12px var(--font-manrope)", color: on ? "#ffffff" : "#15263b", cursor: "pointer" }}>
                 {t.label}
@@ -248,6 +267,38 @@ export function BathCart({
               {bather.sent ? "✓ Заявка добавлена — отменить" : "Оставить заявку на банщика"}
             </button>
           </div>
+        ) : tab === "brand" ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }} data-testid="brand-tab">
+            {brand.map((b) => {
+              const n = bq(b.code);
+              const none = b.free === 0;
+              return (
+                <div key={b.code} style={{ display: "flex", gap: "10px", alignItems: "center", padding: "10px", borderRadius: "12px", background: n > 0 ? "#fbf3e0" : "#ffffff", border: `1.5px solid ${n > 0 ? "#c9962f" : "#e2e5ea"}`, opacity: none ? 0.6 : 1 }}>
+                  <div className="ph" style={{ width: "64px", height: "48px", flex: "none", fontSize: "9px" }}>
+                    {b.tag}
+                  </div>
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "2px", fontSize: "13px" }}>
+                    <strong>{b.title}</strong>
+                    <span style={{ fontSize: "11px", color: none ? "#b23a3a" : "#3e6a4a", fontWeight: 700 }}>{none ? `Занято на ваши даты${b.freeFrom ? ` · свободно с ${b.freeFrom}` : ""}` : `Свободно ${b.free} шт на ваши даты`}</span>
+                  </div>
+                  {n > 0 && (
+                    <span style={{ display: "flex", alignItems: "center", gap: "2px" }}>
+                      <button type="button" aria-label={`Убрать ${b.title}`} onClick={() => setQty(`brand:${b.code}`, n - 1)} style={{ width: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#fff", cursor: "pointer" }}>
+                        −
+                      </button>
+                      <span style={{ minWidth: "18px", textAlign: "center" }} data-testid={`qty-${b.title}`}>
+                        {n}
+                      </span>
+                    </span>
+                  )}
+                  <button type="button" disabled={n >= b.free} aria-label={`Добавить ${b.title}`} onClick={() => setQty(`brand:${b.code}`, n + 1)} style={{ minWidth: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#fff", cursor: n >= b.free ? "not-allowed" : "pointer", fontWeight: 800 }}>
+                    +
+                  </button>
+                  <span style={{ fontWeight: 800, whiteSpace: "nowrap", fontSize: "13px" }}>{b.rent ? `+${rub(b.rent)}` : "в комплекте"}</span>
+                </div>
+              );
+            })}
+          </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", background: "#ffffff", borderRadius: "12px", padding: "4px 10px" }}>
             {extras
@@ -287,7 +338,7 @@ export function BathCart({
               })}
           </div>
         )}
-        {tab !== "bather" && <span style={{ fontSize: "11px", color: "#8a8580" }}>Цены задаёт владелец бани.</span>}
+        {tab !== "bather" && tab !== "brand" && <span style={{ fontSize: "11px", color: "#8a8580" }}>Цены задаёт владелец бани.</span>}
       </fieldset>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "6px", paddingTop: "12px", borderTop: "1px solid #e2e5ea", fontSize: "14px" }} data-testid="cart">
@@ -313,6 +364,15 @@ export function BathCart({
               {(qty[e.id] ?? 0) > 1 ? ` × ${qty[e.id]}` : ""}
             </span>
             <span>{rub(e.price * (qty[e.id] ?? 0))}</span>
+          </div>
+        ))}
+        {brandOn.map((b) => (
+          <div key={b.code} className="row" style={{ fontSize: "14px" }}>
+            <span>
+              ★ {b.title}
+              {bq(b.code) > 1 ? ` × ${bq(b.code)}` : ""}
+            </span>
+            <span>{rub(b.rent * bq(b.code))}</span>
           </div>
         ))}
         {bather.sent && (

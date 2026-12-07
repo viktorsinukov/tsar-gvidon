@@ -15,6 +15,7 @@ import {
   type Quote,
 } from "@gvidon/shared";
 import { checkLeadTime, inDeliveryZone, publicBath, straightKmFor } from "./catalog";
+import { publicBrand } from "./brand";
 import { settleBreach, settleCancellation } from "./ledger";
 import { refundOrder } from "./payments";
 import { wants } from "./notifyPrefs";
@@ -44,6 +45,8 @@ export interface OrderInput {
   address: { text: string; lat: number; lng: number } | null;
   extras: { id: string; qty: number }[];
   comment: string;
+  /** Фирменные допы владельца (вкладка «★ Фирменные»): код позиции и количество. */
+  brand?: { code: string; qty: number }[];
 }
 
 export type CreateError =
@@ -56,6 +59,7 @@ export type CreateError =
   | "too_many_pending"
   | "bad_extra"
   | "bad_payment"
+  | "brand_taken"
   | Extract<Quote, { ok: false }>["reason"];
 
 /** Расчёт заказа на сервере — единственный источник итоговой суммы. */
@@ -66,14 +70,28 @@ export async function priceOrder(input: OrderInput) {
   const extras = bath.extras.filter((e) => ids.includes(e.id));
   if (extras.length !== ids.length) return { error: "bad_extra" as const };
   const chosen = input.extras.map((e) => ({ ...extras.find((x) => x.id === e.id)!, qty: e.qty }));
+  const wantBrand = (input.brand ?? []).filter((b) => b.qty > 0);
+  let brand: { code: string; title: string; price: number; qty: number }[] = [];
+  if (wantBrand.length) {
+    const avail = await publicBrand(bath.ownerId, { from: input.deliveryAt, to: input.pickupAt });
+    for (const w of wantBrand) {
+      const a = avail.find((x) => x.code === w.code);
+      if (!a) return { error: "bad_extra" as const };
+      if ((a.free ?? 0) < w.qty) return { error: "brand_taken" as const };
+    }
+    brand = wantBrand.map((w) => {
+      const a = avail.find((x) => x.code === w.code)!;
+      return { code: a.code, title: `★ ${a.title}`, price: a.rent, qty: w.qty };
+    });
+  }
   const quote = quoteBath(bath.pricing, {
     deliveryAt: input.deliveryAt,
     pickupAt: input.pickupAt,
     selfPickup: input.selfPickup,
     straightKm: input.selfPickup ? null : straightKmFor(bath, input.address),
-    extras: chosen.map((e) => ({ price: e.price, qty: e.qty })),
+    extras: [...chosen, ...brand].map((e) => ({ price: e.price, qty: e.qty })),
   });
-  return { bath, chosen, quote };
+  return { bath, chosen, brand, quote };
 }
 
 /** Заявка на банщика из корзины (прототип «3. Карточка бани», вкладка «Банщик»). Цену пришлёт мастер. */
@@ -95,7 +113,7 @@ type Priced = Exclude<Awaited<ReturnType<typeof priceOrder>>, { error: unknown }
 type PricedOk = Priced & { quote: Extract<Quote, { ok: true }> };
 
 function linesFor(priced: PricedOk, bather: BatherWish | null): Prisma.OrderLineCreateWithoutOrderInput[] {
-  const { quote, chosen } = priced;
+  const { quote, chosen, brand } = priced;
   const lines: Prisma.OrderLineCreateWithoutOrderInput[] = [
     {
       kind: "rent",
@@ -108,6 +126,7 @@ function linesFor(priced: PricedOk, bather: BatherWish | null): Prisma.OrderLine
   if (quote.delivery) lines.push({ kind: "delivery", title: `Доставка${quote.delivery.night ? " (вне окон)" : ""}, ${quote.delivery.km} км`, quantity: 1, unitPrice: quote.delivery.total, total: quote.delivery.total });
   if (quote.pickup) lines.push({ kind: "pickup", title: `Забор${quote.pickup.night ? " (вне окон)" : ""}, ${quote.pickup.km} км`, quantity: 1, unitPrice: quote.pickup.total, total: quote.pickup.total });
   for (const e of chosen) lines.push({ kind: "extra", title: e.title, quantity: e.qty, unitPrice: e.price, total: e.price * e.qty, meta: { extraId: e.id } });
+  for (const b of brand) lines.push({ kind: "branded_extra", title: b.title, quantity: b.qty, unitPrice: b.price, total: b.price * b.qty, meta: { code: b.code } });
   if (bather) lines.push({ kind: "bather", title: `Банщик: ${bather.hours} ч, ${bather.adults} взр.${bather.kids ? `, ${bather.kids} дет.` : ""} — заявка`, quantity: 1, unitPrice: 0, total: 0, meta: { ...bather } });
   return lines;
 }
@@ -119,7 +138,7 @@ export async function priceCart(input: CartInput): Promise<{ main: PricedOk; als
   if (!main.quote.ok) return { error: main.quote.reason };
   const also: PricedOk[] = [];
   for (const id of [...new Set(input.also)].filter((x) => x !== input.bathId).slice(0, 5)) {
-    const p = await priceOrder({ ...input, bathId: id, extras: [] });
+    const p = await priceOrder({ ...input, bathId: id, extras: [], brand: [] });
     if ("error" in p) return { error: p.error as CreateError };
     if (p.bath.ownerId !== main.bath.ownerId) return { error: "bath_not_found" };
     if (!p.quote.ok) return { error: p.quote.reason };
@@ -176,6 +195,12 @@ export async function placeCart(
         const p = await tx.payment.create({ data: { clientId, method: pay.method, amount: total - pay.bonus - pay.cert, bonusUsed: pay.bonus, certUsed: pay.cert, deposit } });
         paymentId = p.id;
       }
+      if (cart.main.brand.length) {
+        // Фирменная вещь общая для всех бань владельца: блокируем его склад и проверяем остаток ещё раз.
+        await tx.$executeRaw`SELECT id FROM owner_brand_stock WHERE owner_id = ${cart.main.bath.ownerId}::uuid FOR UPDATE`;
+        const avail = await publicBrand(cart.main.bath.ownerId, { from: input.deliveryAt, to: input.pickupAt }, tx);
+        for (const b of cart.main.brand) if ((avail.find((x) => x.code === b.code)?.free ?? 0) < b.qty) throw new Error("brand_taken");
+      }
       const ids: string[] = [];
       for (const [i, p] of all.entries()) {
         const o = await tx.order.create({
@@ -218,6 +243,7 @@ export async function placeCart(
     return { ids: res.ids, groupId, paymentId: res.paymentId };
   } catch (e) {
     if (e instanceof Error && e.message.includes("calendar_blocks_no_overlap")) return { error: "dates_taken" };
+    if (e instanceof Error && e.message === "brand_taken") return { error: "brand_taken" };
     if (e instanceof Error && (e.message === "bad_payment" || e.message.startsWith("cert_"))) return { error: "bad_payment" };
     throw e;
   }

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { call, iso, login, mskLocal, newConfirmedOrder, publishedBath, randomPhone } from "./helpers";
+import { call, iso, login, mskLocal, newConfirmedOrder, publishedBath, randomPhone, sqlValue } from "./helpers";
 
 test.describe("Сводка владельца", () => {
-  test("заявки на подтверждение, ближайшие заказы, загрузка и деньги периода", async ({ browser }) => {
+  test("новая бронь со счётчиком, ближайшие выезды, загрузка, деньги, календарь на 14 дней", async ({ browser }) => {
     test.setTimeout(150_000);
     const { id: bathId, owner } = await publishedBath(browser, `Баня-сводка ${Date.now()}`, "198.51.100.190");
     const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.191" } });
@@ -20,7 +20,18 @@ test.describe("Сводка владельца", () => {
     const load = Number((await owner.getByTestId("kpi-load").textContent())!.replace(/\D/g, ""));
     expect(load).toBeGreaterThan(0);
     await expect(owner.getByTestId("kpi-period")).toContainText("₽");
+    await expect(owner.getByTestId("kpi-payout")).toContainText("₽");
+    await expect(owner.getByTestId("owner-tariff")).toContainText("комиссия");
+    // Календарь: подтверждённая бронь — тёмная клетка, ожидающая — золотая
+    const row = owner.getByTestId("calendar-row").first();
+    await expect(row.locator('[data-cell="platform"]').first()).toBeVisible();
+    await expect(row.locator('[data-cell="awaiting"]').first()).toBeVisible();
+    await expect(owner.getByTestId("new-booking")).toContainText("НА ОТВЕТ");
     await owner.getByTestId("awaiting").getByRole("link").first().click();
     await expect(owner).toHaveURL(new RegExp(`/owner/orders/${pending.data.id as string}$`));
+    await owner.goto("/owner");
+    await owner.getByTestId("new-booking").getByRole("button", { name: "Подтвердить" }).click();
+    await expect(owner.getByTestId("new-booking")).toHaveCount(0);
+    expect(sqlValue(`SELECT status FROM orders WHERE id = '${pending.data.id as string}'`)).toBe("confirmed");
   });
 });

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CabNavLinks } from "./CabNavLinks";
 
 export interface CabNavItem {
   href: string;
@@ -11,7 +12,7 @@ export interface CabNavItem {
  * Каркас кабинета по прототипам: тёмно-синяя колонка слева (название, кто вошёл, разделы, кнопки внизу)
  * и рабочая область справа. На телефоне колонка становится строкой разделов сверху.
  */
-export function CabinetShell({ title = "Царь Гвидон", who, nav, active, bottom, children, label }: { title?: string; who: string; nav: CabNavItem[]; active: string; bottom?: { href: string; label: string; accent?: boolean }[]; children: ReactNode; label: string }) {
+export function CabinetShell({ title = "Царь Гвидон", who, nav, active, bottom, children, label, banner }: { title?: string; who: string; nav: CabNavItem[]; active?: string; bottom?: { href: string; label: string; accent?: boolean }[]; children: ReactNode; label: string; banner?: ReactNode }) {
   return (
     <div className="cab">
       <nav className="cnav" aria-label={label}>
@@ -21,12 +22,7 @@ export function CabinetShell({ title = "Царь Гвидон", who, nav, active
         <span className="cnav-brand" style={{ padding: "0 14px 14px", fontSize: "13px", color: "#c9b9a3" }}>
           {who}
         </span>
-        {nav.map((n) => (
-          <a key={n.href} href={n.href} className={n.href === active ? "on" : undefined} aria-current={n.href === active ? "page" : undefined} data-testid={n.testId}>
-            {n.label}
-            {n.count ? ` · ${n.count}` : ""}
-          </a>
-        ))}
+        <CabNavLinks nav={nav} active={active} />
         <span className="cnav-spacer" style={{ flex: 1 }} />
         {(bottom ?? []).map((b) => (
           <a key={b.href} href={b.href} className={b.accent ? "add" : undefined} style={b.accent ? undefined : { justifyContent: "center" }}>
@@ -34,7 +30,10 @@ export function CabinetShell({ title = "Царь Гвидон", who, nav, active
           </a>
         ))}
       </nav>
-      <main className="cmain">{children}</main>
+      <main className="cmain">
+        {banner}
+        {children}
+      </main>
     </div>
   );
 }

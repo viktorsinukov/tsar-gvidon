@@ -47,9 +47,9 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const wanted = Number(Array.isArray(raw.step) ? raw.step[0] : raw.step) || 1;
   const step = wanted >= 3 && !session ? 2 : wanted === 2 && session ? 3 : Math.min(3, Math.max(1, wanted));
 
-  const input = { bathId: cart.bathId, deliveryAt, pickupAt, selfPickup: q.self, address, extras: cart.extras, comment: cart.comment, also: cart.also, bather: cart.bather };
+  const input = { bathId: cart.bathId, deliveryAt, pickupAt, selfPickup: q.self, address, extras: cart.extras, brand: cart.brand, comment: cart.comment, also: cart.also, bather: cart.bather };
   const priced = await priceCart(input);
-  const base = await priceOrder({ ...input, extras: [] });
+  const base = await priceOrder({ ...input, extras: [], brand: [] });
   if ("error" in base) notFound();
   await track("checkout_view");
 
@@ -77,7 +77,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
             ← Вернуться к бане
           </a>
           <p role="alert" style={{ padding: "14px 18px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 700 }}>
-            {QUOTE_FAILURE_TEXT[priced.error as keyof typeof QUOTE_FAILURE_TEXT] ?? (priced.error === "dates_taken" ? "Эти даты уже заняты — выберите другие." : "Эту корзину нельзя оформить — вернитесь к бане и проверьте даты и адрес.")}
+            {QUOTE_FAILURE_TEXT[priced.error as keyof typeof QUOTE_FAILURE_TEXT] ?? (priced.error === "dates_taken" ? "Эти даты уже заняты — выберите другие." : priced.error === "brand_taken" ? "Фирменную вещь на эти даты уже забрал другой клиент — вернитесь к бане и уберите её." : "Эту корзину нельзя оформить — вернитесь к бане и проверьте даты и адрес.")}
           </p>
         </div>
       </main>
@@ -108,6 +108,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
       remove: self({ also: cart.also.filter((x) => x !== p.bath.id) }),
     })),
     ...main.chosen.map((e) => ({ kind: "ДОП", name: `${e.title} × ${e.qty}`, note: e.note ?? "", price: rub(e.price * e.qty), remove: self({ extras: cart.extras.filter((x) => x.id !== e.id) }) })),
+    ...main.brand.map((b) => ({ kind: "★ ФИРМЕННОЕ", name: `${b.title.replace(/^★ /, "")} × ${b.qty}`, note: "фирменный инвентарь «Царь Гвидон»", price: rub(b.price * b.qty), remove: self({ brand: cart.brand.filter((x) => x.code !== b.code) }) })),
     ...(cart.bather
       ? [{ kind: "БАНЩИК", name: "Заявка на банщика", note: `${cart.bather.hours} ч · ${cart.bather.adults} ${plural(cart.bather.adults, "взрослый", "взрослых", "взрослых")}${cart.bather.kids ? ` · ${cart.bather.kids} дет.` : ""} · цену пришлёт мастер, утвердите в кабинете`, price: "после согласования", remove: self({ bather: null }) }]
       : []),
@@ -146,6 +147,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     selfPickup: q.self,
     address,
     extras: cart.extras,
+    brand: cart.brand,
     also: cart.also,
     bather: cart.bather,
     comment: cart.comment,
@@ -344,11 +346,20 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                 </div>
               </div>
             ))}
-            {main.chosen.length > 0 && (
+            {main.chosen.length + main.brand.length > 0 && (
               <>
                 <span className="tag" style={{ marginTop: "4px" }}>
                   ДОПЫ
                 </span>
+                {main.brand.map((b) => (
+                  <div key={b.code} className="row">
+                    <span>
+                      {b.title}
+                      {b.qty > 1 ? ` × ${b.qty}` : ""}
+                    </span>
+                    <span>{rub(b.price * b.qty)}</span>
+                  </div>
+                ))}
                 {main.chosen.map((e) => (
                   <div key={e.id} className="row">
                     <span>

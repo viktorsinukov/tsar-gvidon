@@ -63,6 +63,7 @@ model User {
   vehicles      Vehicle[]
   baths         Bath[]
   extras        OwnerExtra[]
+  brandStock    OwnerBrandStock[]
   ordersAsClient Order[]   @relation("OrderClient")
   telegram      TelegramChat?
   pushSubscriptions PushSubscription[]
@@ -1041,4 +1042,31 @@ model CertificateClaim {
 
   @@index([certificateId, createdAt])
   @@map("certificate_claims")
+}
+
+enum BrandStockStatus {
+  processing // заказ в обработке, дату сообщит отдел закупок
+  awaiting   // ждём поставку на стоянку к arrivesOn
+  arrived    // на стоянке — владелец проверяет
+  placed     // доступно клиентам всех бань владельца
+  hidden     // скрыто от клиентов
+}
+
+/// Фирменный инвентарь владельца (прототип 5.8). Каталог — в коде (@gvidon/shared BRAND_ITEMS), здесь — что куплено.
+model OwnerBrandStock {
+  id        String           @id @default(uuid()) @db.Uuid
+  ownerId   String           @map("owner_id") @db.Uuid
+  itemCode  String           @map("item_code")
+  qty       Int              @default(1)
+  rent      Int              // аренда для клиента, копейки
+  status    BrandStockStatus @default(processing)
+  arrivesOn DateTime?        @map("arrives_on") @db.Date
+  tags      String[]         @default([]) // номера с бирок
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, itemCode])
+  @@index([ownerId, status])
+  @@map("owner_brand_stock")
 }

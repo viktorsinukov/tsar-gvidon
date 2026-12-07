@@ -227,6 +227,24 @@ async function main() {
   await order(anna.id, olga.id, yuzhny!.id, yuzhny!.title, { status: "completed", daysFromNow: -5, rent: 8000, review: { rating: 5, text: "Чан под звёздами — восторг." } });
   await order(anna.id, ivan.id, bogatyr!.id, bogatyr!.title, { status: "confirmed", daysFromNow: 5, rent: 14000 });
 
+  // Фирменные допы Ивана (тариф «Бренд») — как в прототипе 5.8: размещённые, в пути, в обработке, скрытые.
+  const soon = new Date(Date.now() + 10 * DAY);
+  const stock: [string, number, number, "placed" | "awaiting" | "processing" | "arrived" | "hidden", Date | null][] = [
+    ["pool", 1, 1500, "placed", null],
+    ["kupel", 1, 1000, "placed", null],
+    ["lamzak", 4, 300, "placed", null],
+    ["tent", 1, 2500, "awaiting", soon],
+    ["garland", 2, 500, "processing", null],
+    ["sup", 1, 1500, "arrived", null],
+    ["grill", 2, 1000, "placed", null],
+    ["neon", 1, 800, "hidden", null],
+  ];
+  for (const [itemCode, qty, rent, status, arrivesOn] of stock) {
+    await prisma.ownerBrandStock.create({ data: { ownerId: ivan.id, itemCode, qty, rent: rub(rent), status, arrivesOn, tags: status === "placed" ? Array.from({ length: qty }, (_, i) => `TG-${itemCode.toUpperCase()}-${i + 1}`) : [] } });
+  }
+  // Занято вне платформы (Авито, свои клиенты) — коричневые клетки календаря на сводке.
+  await prisma.calendarBlock.create({ data: { bathId: skazka!.id, kind: "own_order", startsAt: new Date(Date.now() + 9 * DAY), endsAt: new Date(Date.now() + 11 * DAY), note: "Свой клиент, по телефону" } });
+
   await prisma.$executeRaw`INSERT INTO ledger_entries (id, recipient_id, order_id, kind, amount, idempotency_key) SELECT gen_random_uuid(), ${ivan.id}::uuid, o.id, 'rent', o.rent_total, 'demo:' || o.id FROM orders o JOIN baths b ON b.id = o.bath_id WHERE b.owner_id = ${ivan.id}::uuid AND o.status = 'completed' ON CONFLICT DO NOTHING`;
   console.log(`Демо-данные созданы: ${created.length} бань, 5 аккаунтов.`);
 }

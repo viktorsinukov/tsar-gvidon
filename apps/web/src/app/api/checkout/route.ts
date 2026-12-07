@@ -22,6 +22,7 @@ const Body = z
       .nullable(),
     extras: z.array(z.object({ id: z.string().uuid(), qty: z.number().int().min(1).max(20) }).strict()).max(30),
     also: z.array(z.string().uuid()).max(5).default([]),
+    brand: z.array(z.object({ code: z.string().regex(/^[a-z]{2,12}$/), qty: z.number().int().min(1).max(10) }).strict()).max(20).default([]),
     bather: z.object({ hours: z.number().int().min(1).max(12), adults: z.number().int().min(1).max(12), kids: z.number().int().min(0).max(10) }).strict().nullable().default(null),
     comment: z.string().trim().max(1000).default(""),
     method: z.enum(["card", "sbp", "certificate", "invoice"]),
@@ -31,7 +32,7 @@ const Body = z
   })
   .strict();
 
-const STATUS: Partial<Record<CreateError, number>> = { bath_not_found: 404, dates_taken: 409, too_many_pending: 429, own_bath: 403 };
+const STATUS: Partial<Record<CreateError, number>> = { bath_not_found: 404, dates_taken: 409, brand_taken: 409, too_many_pending: 429, own_bath: 403 };
 
 /**
  * Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер.
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
     selfPickup: d.selfPickup,
     address: d.address,
     extras: d.extras,
+    brand: d.brand,
     comment: d.comment,
     also: d.also,
     bather: d.bather,

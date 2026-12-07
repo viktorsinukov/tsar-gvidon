@@ -8,7 +8,9 @@ import { mskToDate, parseQuery, toParams } from "@/lib/search";
 import { inDeliveryZone, publicBath, straightKmFor } from "@/server/catalog";
 import { track } from "@/server/metrics";
 import { publicReviews, ratingOf } from "@/server/reviews";
-import { AlsoCards, BathCart, CartProvider, type AlsoOption, type Offer } from "./cart";
+import { AlsoCards, BathCart, CartProvider, type AlsoOption, type BrandOffer, type Offer } from "./cart";
+import { publicBrand } from "@/server/brand";
+import { dayMon } from "@/lib/format";
 import { DatesForm } from "./DatesForm";
 
 export const dynamic = "force-dynamic";
@@ -125,6 +127,10 @@ export default async function BathPage({ params, searchParams }: { params: Promi
 
   const back = `/search?${toParams(q)}`;
   const checkoutBase = `/checkout?bath=${bath.id}&${toParams(q)}`;
+  const brandOffers: BrandOffer[] =
+    offer && deliveryAt && pickupAt
+      ? (await publicBrand(bath.ownerId, { from: deliveryAt, to: pickupAt })).map((b) => ({ code: b.code, tag: b.tag, title: b.title, branding: b.branding, rent: b.rent, free: b.free ?? 0, freeFrom: b.freeFrom ? dayMon(b.freeFrom) : null }))
+      : [];
   const photos = bath.photos;
   const tiles = photos.slice(1, 5);
 
@@ -379,6 +385,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                   alsoOptions={alsoOptions}
                   dates={{ from: shortDt(deliveryAt), to: shortDt(pickupAt), addr: q.self ? "самовывоз со стоянки владельца" : q.addr || "ваш адрес" }}
                   checkoutBase={checkoutBase}
+                  brand={brandOffers}
                 />
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "24px", borderRadius: "20px", background: "#f4f5f7", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }}>
