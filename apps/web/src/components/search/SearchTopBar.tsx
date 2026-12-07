@@ -52,7 +52,7 @@ export function SearchTopBar({ q }: { q: SearchQuery }) {
             router.push(`/search?${toParams({ ...q, addr, lat: point?.lat ?? null, lng: point?.lng ?? null, from, to })}`);
           }}
         >
-          <label style={{ ...lbl, flex: "3 1 220px", position: "relative" }}>
+          <label style={{ ...lbl, flex: "3 1 220px", minWidth: 0, position: "relative" }}>
             {q.self ? "ГОРОД" : "КУДА"}
             <input value={addr} onChange={(e) => onAddr(e.target.value)} placeholder="Город или посёлок" autoComplete="off" style={inp} aria-label="Куда привезти" role="combobox" aria-expanded={items.length > 0} aria-controls="st-suggest" />
             {items.length > 0 && (
@@ -75,12 +75,12 @@ export function SearchTopBar({ q }: { q: SearchQuery }) {
               </ul>
             )}
           </label>
-          <div style={{ ...lbl, flex: "2 1 300px", borderLeft: "1px solid #e2e5ea" }}>
+          <div style={{ ...lbl, flex: "2 1 300px", minWidth: 0, borderLeft: "1px solid #e2e5ea" }}>
             КОГДА
-            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={inp} aria-label="Привезти" required />
+            <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0 }}>
+              <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={{ ...inp, width: "auto", flex: "1 1 140px" }} aria-label="Привезти" required />
               <span style={{ font: "600 15px var(--font-manrope)", color: "#15263b" }}>→</span>
-              <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} style={inp} aria-label="Забрать" required />
+              <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} style={{ ...inp, width: "auto", flex: "1 1 140px" }} aria-label="Забрать" required />
             </span>
           </div>
           <button type="submit" style={{ minHeight: "44px", padding: "0 20px", border: 0, borderRadius: "10px", background: "#c9962f", color: "#15263b", font: "800 15px var(--font-manrope)", cursor: "pointer" }}>
