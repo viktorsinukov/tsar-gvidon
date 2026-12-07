@@ -4,6 +4,8 @@ import { canRevealPhone, driverNet, haversineKm, maskPhone, vehicleFits, ROAD_FA
 import { basePoint } from "./owner";
 import { orderFor, systemMessage } from "./orders";
 import { currentSession, type CurrentSession } from "./session";
+import { wants } from "./notifyPrefs";
+import { notifyUser } from "./push";
 import { smsSender } from "./sms";
 
 export interface DriverContext {
@@ -142,7 +144,9 @@ export async function takeTrip(tripId: string, driverId: string): Promise<true |
   if (r.count === 0) return "taken";
   await prisma.tripOffer.updateMany({ where: { tripId, status: "pending" }, data: { status: "rejected" } });
   await systemMessage(t.orderId, `Водитель назначен на ${t.leg === "delivery" ? "доставку" : "забор"}.`);
-  await smsSender().send(t.order.bath.owner.phone, `Заказ №${t.order.number}: водитель взял ${t.leg === "delivery" ? "доставку" : "забор"} «${t.order.bath.title}».`).catch(() => undefined);
+  const what = t.leg === "delivery" ? "доставку" : "забор";
+  if (await wants(t.order.bath.ownerId, "trips", "sms")) await smsSender().send(t.order.bath.owner.phone, `Заказ №${t.order.number}: водитель взял ${what} «${t.order.bath.title}».`).catch(() => undefined);
+  await notifyUser(t.order.bath.ownerId, { title: `Водитель взял ${what}`, body: `Заказ №${t.order.number}, «${t.order.bath.title}»`, url: `/owner/orders/${t.orderId}` }, "trips");
   return true;
 }
 
@@ -155,7 +159,8 @@ export async function offerPrice(tripId: string, driverId: string, price: number
   if (t.status !== "searching") return "taken";
   if (t.order.clientId === driverId || t.order.bath.ownerId === driverId) return "own_order";
   await prisma.tripOffer.upsert({ where: { tripId_driverId: { tripId, driverId } }, create: { tripId, driverId, price }, update: { price, status: "pending" } });
-  await smsSender().send(t.order.bath.owner.phone, `Заказ №${t.order.number}: водитель предлагает ${Math.round(price / 100)} ₽ за ${t.leg === "delivery" ? "доставку" : "забор"}. Решите в кабинете.`).catch(() => undefined);
+  if (await wants(t.order.bath.ownerId, "trips", "sms")) await smsSender().send(t.order.bath.owner.phone, `Заказ №${t.order.number}: водитель предлагает ${Math.round(price / 100)} ₽ за ${t.leg === "delivery" ? "доставку" : "забор"}. Решите в кабинете.`).catch(() => undefined);
+  await notifyUser(t.order.bath.ownerId, { title: "Встречная цена водителя", body: `Заказ №${t.order.number}: ${Math.round(price / 100)} ₽ — решите в кабинете`, url: `/owner/orders/${t.orderId}` }, "trips");
   return true;
 }
 
