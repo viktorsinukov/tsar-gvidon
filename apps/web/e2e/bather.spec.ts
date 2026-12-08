@@ -115,7 +115,7 @@ test.describe("Банщик к заказу (прототипы 7.2 и 10.x)", (
     await expect(health).toContainText("часто");
     expect(sqlValue(`SELECT count(*) FROM consents c JOIN bather_requests r ON r.client_id = c.user_id WHERE r.order_id = '${orderId}' AND c.kind = 'health_data'`)).toBe("2");
     // Анкета хранится зашифрованной
-    expect(sqlValue(`SELECT position('мёд' in convert_from(health_enc, 'LATIN1')) FROM bather_requests WHERE order_id = '${orderId}'`)).toBe("0");
+    expect(sqlValue(`SELECT position(convert_to('мёд', 'UTF8') in health_enc) FROM bather_requests WHERE order_id = '${orderId}'`)).toBe("0");
 
     await expect(client.getByTestId("bather-offer")).toHaveCount(2);
     await client.getByRole("button", { name: "Отклонить: Ирина Волкова" }).click();
