@@ -63,15 +63,16 @@ export function FeedActions({ tripId, fits, myOffer }: { tripId: string; fits: b
   );
 }
 
-export function OnLineToggle({ onLine, verified }: { onLine: boolean; verified: boolean }) {
+/** «На линии» в колонке кабинета водителя (прототип 8.x): зелёная точка, город и радиус под ней. */
+export function OnLineToggle({ onLine, verified, area }: { onLine: boolean; verified: boolean; area?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [on, setOn] = useState(onLine);
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", padding: "8px 14px", color: on ? "#7fd18b" : "#c9b9a3", font: "700 14px var(--font-manrope)", cursor: verified ? "pointer" : "default" }}>
       <input
         type="checkbox"
-        className="size-5"
+        style={{ width: "18px", height: "18px", accentColor: "#3fbf55" }}
         checked={on}
         disabled={busy || !verified}
         aria-label="На линии"
@@ -85,7 +86,8 @@ export function OnLineToggle({ onLine, verified }: { onLine: boolean; verified: 
           router.refresh();
         }}
       />
-      На линии
+      {on ? "● на линии" : "не на линии"}
+      {area && <span style={{ width: "100%", fontSize: "12px", fontWeight: 500, color: "#c9b9a3" }}>{area}</span>}
     </label>
   );
 }

@@ -5,9 +5,9 @@ import { useState } from "react";
 import { BATH_TYPES, type BathTypeCode } from "@gvidon/shared";
 import { api, Button, Field, Input, Notice, Select } from "@/components/ui";
 
-export function NewBath() {
+export function NewBath({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [title, setTitle] = useState("");
   const [type, setType] = useState<BathTypeCode>("barrel");
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +22,12 @@ export function NewBath() {
     router.push(`/owner/baths/${r.data.id}`);
   }
 
-  if (!open) return <Button onClick={() => setOpen(true)}>+ Добавить баню</Button>;
+  if (!open)
+    return (
+      <button type="button" className="pbtn" onClick={() => setOpen(true)}>
+        + Добавить баню
+      </button>
+    );
   return (
     <form
       className="flex w-full flex-wrap items-end gap-3 rounded-xl bg-paper p-4"

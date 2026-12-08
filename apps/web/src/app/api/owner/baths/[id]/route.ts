@@ -33,13 +33,15 @@ const Inside = z
     sizeText: z.string().trim().max(60),
     material: z.string().trim().max(60),
     weightKg: z.number().int().min(50).max(10_000).nullable(),
-    checklist: z.record(z.string(), z.array(z.string().max(40)).max(30)),
+    heatMinutes: z.number().int().min(5).max(600).nullable().optional(),
+    manufacturer: z.string().trim().max(80).optional(),
+    checklist: z.record(z.string(), z.union([z.array(z.string().max(40)).max(30), z.record(z.string().max(40), z.string().max(60))])),
   })
   .strict();
 
-const Kit = z.object({ kit: z.array(z.object({ item: z.string().max(30), qty: z.number().int().min(1).max(100) }).strict()).max(20) }).strict();
+const Kit = z.object({ kit: z.array(z.object({ item: z.string().max(40), label: z.string().max(60).optional(), qty: z.union([z.number().int().min(1).max(100), z.string().max(20)]), note: z.string().max(80).optional() }).strict()).max(30) }).strict();
 
-const Rules = z.object({ deposit: rub, cleaningFee: rub, rules: z.string().trim().max(3000) }).strict();
+const Rules = z.object({ deposit: rub, cleaningFee: rub, rules: z.string().trim().max(3000), reviewGift: z.enum(["discount10", "brooms"]).nullable().optional(), videoChapters: z.array(z.enum(["stove", "water", "light", "tub", "safety", "cleanup"])).max(6).optional() }).strict();
 
 const Delivery = z
   .object({
@@ -49,7 +51,7 @@ const Delivery = z
     lng: z.number().min(19).max(180).nullable(),
     radiusKm: z.number().int().min(1).max(500).nullable(),
     tariff: z.object({ baseFee: rub, freeKm: z.number().int().min(0).max(500), pricePerKm: rub, nightSurcharge: rub }).strict(),
-    windows: z.array(z.object({ weekday: z.number().int().min(1).max(7), from: z.number().int().min(0).max(1440), to: z.number().int().min(0).max(1440) }).strict()).max(50),
+    windows: z.array(z.object({ weekday: z.number().int().min(1).max(7), from: z.number().int().min(0).max(1440), to: z.number().int().min(0).max(1440), leg: z.enum(["delivery", "pickup"]).optional() }).strict()).max(50),
   })
   .strict();
 
@@ -123,6 +125,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
         sizeText: d.sizeText || null,
         material: d.material || null,
         weightKg: d.weightKg,
+        ...(d.heatMinutes !== undefined ? { heatMinutes: d.heatMinutes } : {}),
+        ...(d.manufacturer !== undefined ? { manufacturer: d.manufacturer || null } : {}),
         checklist: sanitizeChecklist(d.checklist) as Prisma.InputJsonValue,
       };
       break;
@@ -131,7 +135,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
       data = { kit: sanitizeKit(body.data.kit) as unknown as Prisma.InputJsonValue };
       break;
     case "rules":
-      data = { deposit: kop(body.data.deposit), cleaningFee: kop(body.data.cleaningFee), rules: body.data.rules || null };
+      data = { deposit: kop(body.data.deposit), cleaningFee: kop(body.data.cleaningFee), rules: body.data.rules || null, ...(body.data.reviewGift !== undefined ? { reviewGift: body.data.reviewGift } : {}), ...(body.data.videoChapters ? { videoChapters: body.data.videoChapters } : {}) };
       break;
     case "delivery": {
       const d = body.data;

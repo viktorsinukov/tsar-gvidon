@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma } from "@gvidon/db";
-import { BATH_TYPES, CHECKLIST, KIT_ITEMS, LEGAL_FORMS, formatHHMM, maskPhone, type ChecklistGroup } from "@gvidon/shared";
+import { BATH_TYPES, CHECKLIST, LEGAL_FORMS, formatHHMM, maskPhone, type ChecklistGroup } from "@gvidon/shared";
 import { clientIp, hashIp } from "@/server/crypto";
 import { bathView } from "@/server/owner";
 import { audit, staffState } from "@/server/staff";
@@ -83,9 +83,9 @@ export default async function ModerationItem({ params }: { params: Promise<{ id:
       <section className="grid gap-4 text-sm md:grid-cols-3">
         <div>
           <h2 className="mb-2 font-semibold text-navy">Что внутри</h2>
-          {(Object.entries(v.checklist) as [ChecklistGroup, string[]][]).map(([g, items]) => (
+          {(Object.entries(v.checklist) as [ChecklistGroup, Record<string, string>][]).map(([g, items]) => (
             <p key={g}>
-              <span className="text-ink/60">{CHECKLIST[g].title}:</span> {items.map((i) => (CHECKLIST[g].items as Record<string, string>)[i]).join(", ")}
+              <span className="text-ink/60">{CHECKLIST[g].title}:</span> {Object.entries(items).map(([i, val]) => `${(CHECKLIST[g].items as Record<string, string>)[i]}${val ? ` (${val})` : ""}`).join(", ")}
             </p>
           ))}
         </div>
@@ -93,7 +93,7 @@ export default async function ModerationItem({ params }: { params: Promise<{ id:
           <h2 className="mb-2 font-semibold text-navy">Комплект</h2>
           {v.kit.map((k) => (
             <p key={k.item}>
-              {KIT_ITEMS[k.item]} — {k.qty} шт.
+              {k.label} — {k.qty}{k.note ? ` (${k.note})` : ""}
             </p>
           ))}
         </div>

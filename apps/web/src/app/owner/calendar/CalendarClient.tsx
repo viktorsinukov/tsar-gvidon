@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, Button, Field, Input, Notice, Select } from "@/components/ui";
+import { api } from "@/components/ui";
 
 interface Block {
   id: string;
@@ -10,32 +10,46 @@ interface Block {
   startsAt: string;
   endsAt: string;
   note: string | null;
+  awaiting: boolean;
 }
 
-const KIND: Record<Block["kind"], { label: string; cls: string }> = {
-  service_order: { label: "Заказ сервиса", cls: "bg-navy text-paper" },
-  own_order: { label: "Свой заказ", cls: "bg-gold text-navy" },
-  closed: { label: "Закрыто", cls: "bg-gray-300 text-gray-800" },
-  external: { label: "Внешний календарь", cls: "bg-sky-200 text-sky-900" },
+type Cell = "platform" | "outside" | "awaiting" | "free";
+
+const CELL: Record<Cell, { bg: string; t: string; border?: string }> = {
+  platform: { bg: "#15263b", t: "бронь через платформу" },
+  outside: { bg: "#9a5b34", t: "занято вне платформы" },
+  awaiting: { bg: "#c9962f", t: "ждёт подтверждения" },
+  free: { bg: "#ffffff", t: "свободно", border: "1px solid #e2e5ea" },
+};
+
+const KIND_TEXT: Record<Block["kind"], string> = {
+  service_order: "Заказ через платформу",
+  own_order: "Свой заказ",
+  closed: "Закрыто",
+  external: "Внешний календарь",
 };
 
 const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const MONTHS_LOW = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 /** Дата по Москве для момента времени. */
 const mskDate = (t: string) => new Date(new Date(t).getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
 
-export function CalendarClient({ baths }: { baths: { id: string; title: string }[] }) {
+/**
+ * Прототип «5.2 Календарь»: месяц по всем баням (бронь через платформу, занято вне платформы, ждёт подтверждения),
+ * «Отметить «занято»» — закрыть даты или свой заказ, список отметок со «Снять».
+ */
+export function CalendarClient({ baths, initialBath }: { baths: { id: string; title: string }[]; initialBath?: string }) {
   const today = new Date(Date.now() + 3 * 3_600_000);
   const [year, setYear] = useState(today.getUTCFullYear());
   const [month, setMonth] = useState(today.getUTCMonth());
-  const [bathId, setBathId] = useState(baths[0]?.id ?? "");
   const [blocks, setBlocks] = useState<Block[]>([]);
-  const [form, setForm] = useState({ kind: "closed" as "closed" | "own_order", from: "", to: "", note: "" });
-  const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
+  const [open, setOpen] = useState(Boolean(initialBath));
+  const [form, setForm] = useState({ bathId: initialBath && baths.some((b) => b.id === initialBath) ? initialBath : (baths[0]?.id ?? ""), kind: "closed" as "closed" | "own_order", from: "", to: "", note: "" });
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const firstWeekday = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
 
   const load = useCallback(async () => {
     const r = await api<{ blocks: Block[] }>(`/api/owner/calendar?from=${iso(year, month, 1)}&to=${iso(year, month, days)}`, "GET");
@@ -46,36 +60,36 @@ export function CalendarClient({ baths }: { baths: { id: string; title: string }
     void load();
   }, [load]);
 
-  const byDay = useMemo(() => {
-    const map = new Map<string, Block>();
-    for (const b of blocks.filter((x) => x.bathId === bathId)) {
+  const grid = useMemo(() => {
+    const map = new Map<string, Cell>();
+    const rank: Record<Cell, number> = { free: 0, awaiting: 1, outside: 2, platform: 3 };
+    for (const b of blocks) {
+      const c: Cell = b.kind === "service_order" ? (b.awaiting ? "awaiting" : "platform") : "outside";
       let t = new Date(b.startsAt).getTime();
       const end = new Date(b.endsAt).getTime();
       while (t < end) {
-        map.set(mskDate(new Date(t).toISOString()), b);
+        const key = `${b.bathId}:${mskDate(new Date(t).toISOString())}`;
+        if (rank[c] > rank[map.get(key) ?? "free"]) map.set(key, c);
         t += 86_400_000;
       }
+      const last = `${b.bathId}:${mskDate(new Date(end - 1).toISOString())}`;
+      if (rank[c] > rank[map.get(last) ?? "free"]) map.set(last, c);
     }
     return map;
-  }, [blocks, bathId]);
+  }, [blocks]);
 
   async function add() {
     setMsg(null);
-    if (!form.from || !form.to) return setMsg({ kind: "error", text: "Укажите даты." });
-    const r = await api<{ error?: string }>("/api/owner/calendar", "POST", { bathId, ...form });
-    if (!r.ok) {
-      return setMsg({ kind: "error", text: r.data.error === "overlap" ? "Эти даты уже заняты." : "Проверьте даты: «по» не раньше «с»." });
-    }
-    setMsg({ kind: "success", text: form.kind === "closed" ? "Даты закрыты" : "Свой заказ добавлен" });
+    if (!form.from || !form.to) return setMsg({ ok: false, text: "Укажите даты." });
+    const r = await api<{ error?: string }>("/api/owner/calendar", "POST", form);
+    if (!r.ok) return setMsg({ ok: false, text: r.data.error === "overlap" ? "Эти даты уже заняты." : "Проверьте даты: «по» не раньше «с»." });
+    setMsg({ ok: true, text: form.kind === "closed" ? "Даты закрыты" : "Свой заказ добавлен" });
     setForm((f) => ({ ...f, note: "" }));
-    // Показываем месяц, в который попала отметка, — иначе она «пропадёт» из вида.
     const [y, m] = form.from.split("-").map(Number) as [number, number];
     if (y !== year || m - 1 !== month) {
       setYear(y);
       setMonth(m - 1);
-    } else {
-      await load();
-    }
+    } else await load();
   }
 
   async function remove(id: string) {
@@ -88,114 +102,141 @@ export function CalendarClient({ baths }: { baths: { id: string; title: string }
     setYear(year + Math.floor(m / 12));
     setMonth(((m % 12) + 12) % 12);
   };
+  const prev = MONTHS[(month + 11) % 12];
+  const next = MONTHS[(month + 1) % 12];
+  const own = blocks.filter((b) => b.kind !== "service_order");
+  const title = (id: string) => baths.find((b) => b.id === id)?.title ?? "";
+  const btn = { minHeight: "44px", padding: "0 18px", borderRadius: "12px", font: "800 14px var(--font-manrope)", cursor: "pointer" } as const;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="min-w-56">
-          <Field label="Баня">
-            <Select value={bathId} onChange={(e) => setBathId(e.target.value)}>
+    <>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
+        <h1 className="ch">
+          Календарь · <span data-testid="calendar-month">{`${MONTHS_LOW[month]} ${year}`}</span>
+        </h1>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <button type="button" aria-label="Предыдущий месяц" onClick={() => shift(-1)} style={{ ...btn, border: "1.5px solid #15263b", background: "#ffffff", color: "#15263b" }}>
+            ← {prev}
+          </button>
+          <button type="button" aria-label="Следующий месяц" onClick={() => shift(1)} style={{ ...btn, border: "1.5px solid #15263b", background: "#ffffff", color: "#15263b" }}>
+            {next} →
+          </button>
+          <button type="button" onClick={() => setOpen((o) => !o)} style={{ ...btn, border: 0, background: "#15263b", color: "#f3e9d8" }}>
+            Отметить «занято»
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <form
+          className="card"
+          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))", gap: "12px", alignItems: "end" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void add();
+          }}
+          aria-label="Отметить занятые даты"
+        >
+          <label className="f">
+            БАНЯ
+            <select aria-label="Баня" value={form.bathId} onChange={(e) => setForm({ ...form, bathId: e.target.value })}>
               {baths.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.title}
                 </option>
               ))}
-            </Select>
-          </Field>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" onClick={() => shift(-1)} aria-label="Предыдущий месяц">
-            ←
-          </Button>
-          <span className="min-w-36 text-center font-semibold" data-testid="calendar-month">
-            {MONTHS[month]} {year}
-          </span>
-          <Button variant="secondary" onClick={() => shift(1)} aria-label="Следующий месяц">
-            →
-          </Button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-7 gap-1 text-center text-sm" data-testid="calendar-grid">
-        {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
-          <div key={d} className="py-1 text-ink/60">
-            {d}
-          </div>
-        ))}
-        {Array.from({ length: firstWeekday }).map((_, i) => (
-          <div key={`e${i}`} />
-        ))}
-        {Array.from({ length: days }).map((_, i) => {
-          const date = iso(year, month, i + 1);
-          const b = byDay.get(date);
-          return (
-            <div key={date} data-date={date} data-kind={b?.kind ?? "free"} title={b ? KIND[b.kind].label : "Свободно"} className={`rounded-lg py-3 ${b ? KIND[b.kind].cls : "bg-emerald-50 text-emerald-900"}`}>
-              {i + 1}
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap gap-4 text-xs">
-        {Object.values(KIND).map((k) => (
-          <span key={k.label} className="flex items-center gap-1">
-            <span className={`inline-block size-3 rounded ${k.cls}`} /> {k.label}
-          </span>
-        ))}
-        <span className="flex items-center gap-1">
-          <span className="inline-block size-3 rounded bg-emerald-50" /> Свободно
-        </span>
-      </div>
-
-      <form
-        className="grid gap-3 rounded-xl bg-paper p-4 md:grid-cols-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void add();
-        }}
-      >
-        <Field label="Что отметить">
-          <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as "closed" | "own_order" })}>
-            <option value="closed">Закрыть даты</option>
-            <option value="own_order">Свой заказ</option>
-          </Select>
-        </Field>
-        <Field label="С">
-          <Input type="date" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} />
-        </Field>
-        <Field label="По (включительно)">
-          <Input type="date" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} />
-        </Field>
-        <Field label="Заметка">
-          <Input value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-        </Field>
-        <Button type="submit" className="self-end">
-          Добавить
-        </Button>
-      </form>
-      {msg && (
-        <Notice kind={msg.kind} testId="calendar-message">
-          {msg.text}
-        </Notice>
+            </select>
+          </label>
+          <label className="f">
+            ЧТО ОТМЕТИТЬ
+            <select aria-label="Что отметить" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as "closed" | "own_order" })}>
+              <option value="closed">Закрыть даты</option>
+              <option value="own_order">Свой заказ (вне платформы)</option>
+            </select>
+          </label>
+          <label className="f">
+            С
+            <input type="date" aria-label="С" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} />
+          </label>
+          <label className="f">
+            ПО (ВКЛЮЧИТЕЛЬНО)
+            <input type="date" aria-label="По (включительно)" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} />
+          </label>
+          <label className="f">
+            ЗАМЕТКА
+            <input aria-label="Заметка" value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+          </label>
+          <button type="submit" className="pbtn dark">
+            Добавить
+          </button>
+          {msg && (
+            <p role={msg.ok ? "status" : "alert"} data-testid="calendar-message" style={{ gridColumn: "1 / -1", margin: 0, fontWeight: 700, color: msg.ok ? "#2f5a3a" : "#8a2c2c" }}>
+              {msg.text}
+            </p>
+          )}
+        </form>
       )}
 
-      <ul className="flex flex-col gap-2 text-sm" data-testid="calendar-blocks">
-        {blocks
-          .filter((b) => b.bathId === bathId)
-          .map((b) => (
-            <li key={b.id} className="flex items-center gap-3 rounded-lg border border-navy/10 px-3 py-2">
-              <span className={`rounded px-2 py-0.5 text-xs ${KIND[b.kind].cls}`}>{KIND[b.kind].label}</span>
+      <section className="card" style={{ gap: "14px" }} aria-label="Занятость бань по дням">
+        <div style={{ overflowX: "auto" }}>
+          <div style={{ display: "grid", gridTemplateColumns: `180px repeat(${days}, minmax(24px, 1fr))`, gap: "4px", minWidth: `${180 + days * 28}px`, alignItems: "center" }} data-testid="calendar-grid">
+            <span />
+            {Array.from({ length: days }, (_, i) => {
+              const wd = new Date(Date.UTC(year, month, i + 1)).getUTCDay();
+              return (
+                <span key={i} style={{ textAlign: "center", fontSize: "11px", fontWeight: 700, color: wd === 0 || wd === 6 ? "#7b3f22" : "#5a4a3c" }}>
+                  {i + 1}
+                </span>
+              );
+            })}
+            {baths.map((b) => (
+              <div key={b.id} style={{ display: "contents" }}>
+                <span style={{ fontSize: "14px", fontWeight: 700, paddingRight: "8px" }}>{b.title}</span>
+                {Array.from({ length: days }, (_, i) => {
+                  const date = iso(year, month, i + 1);
+                  const c = grid.get(`${b.id}:${date}`) ?? "free";
+                  return <span key={date} data-date={date} data-kind={c} title={`${b.title}, ${i + 1}: ${CELL[c].t}`} style={{ height: "34px", borderRadius: "5px", background: CELL[c].bg, border: CELL[c].border ?? 0, boxSizing: "border-box" }} />;
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "18px", fontSize: "13px", color: "#5a4a3c" }}>
+          {(["platform", "outside", "awaiting", "free"] as const).map((k) => (
+            <span key={k}>
+              <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "3px", background: CELL[k].bg, border: CELL[k].border ?? 0, verticalAlign: "-1px" }} /> {CELL[k].t}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <section className="card" aria-label="Отметки за месяц">
+        <h2>Отметки за {MONTHS_LOW[month]}</h2>
+        {own.length === 0 ? (
+          <p className="muted" style={{ margin: 0, fontSize: "14px" }}>
+            Отметок «занято» в этом месяце нет.
+          </p>
+        ) : null}
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px" }} data-testid="calendar-blocks">
+          {own.map((b) => (
+            <li key={b.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff" }}>
+              <span className="pill" style={{ background: b.kind === "external" ? "#e2e5ea" : "#f3e2d4", color: "#7b3f22" }}>
+                {KIND_TEXT[b.kind]}
+              </span>
+              <strong>{title(b.bathId)}</strong>
               <span>
                 {mskDate(b.startsAt)} — {mskDate(new Date(new Date(b.endsAt).getTime() - 1).toISOString())}
               </span>
-              {b.note && <span className="text-ink/60">{b.note}</span>}
-              {b.kind !== "service_order" && b.kind !== "external" && (
-                <button type="button" className="btn ml-auto text-red-800 underline" onClick={() => void remove(b.id)}>
+              {b.note && <span className="muted">{b.note}</span>}
+              {b.kind !== "external" && (
+                <button type="button" onClick={() => void remove(b.id)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: "#8a2c2c", textDecoration: "underline", font: "700 14px var(--font-manrope)", cursor: "pointer" }}>
                   Снять
                 </button>
               )}
             </li>
           ))}
-      </ul>
-    </div>
+        </ul>
+      </section>
+    </>
   );
 }

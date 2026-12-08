@@ -150,6 +150,7 @@ jobs:
       - name: Сквозные тесты
         run: pnpm --filter @gvidon/web e2e
       - name: Демо-версия (Codespaces) собирается и открывается
+        if: ${{ !cancelled() }}
         # После сквозных тестов: демо-данные дописываются в ту же базу, сайт запускается в демо-режиме.
         env:
           DEMO_MODE: "1"
@@ -166,7 +167,17 @@ jobs:
           grep -q 'data-testid="demo-accounts"' /tmp/demo.html
           grep -q 'data-testid="demo-totp"' /tmp/demo.html
           curl -sf http://localhost:3100/ | grep -q 'data-testid="demo-banner"'
+          # Снимки экранов демо-сайта для сверки с прототипами
+          BASE_URL=http://localhost:3100 OUT=/tmp/screens pnpm run screens || echo "::warning::снимки экранов не сняты"
           kill %1 || true
+      - name: Снимки экранов — в артефакт
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: /tmp/screens
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Отчёт о падении
         if: failure()
         uses: actions/upload-artifact@v4
@@ -174,6 +185,32 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+  # Снимки экранов кладутся в ветку qa-screens/<ветка> (одна правка, без истории) — для сверки вёрстки с прототипами.
+  screens:
+    name: Снимки экранов
+    needs: e2e
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screens
+          path: screens
+        continue-on-error: true
+      - name: Отправить в ветку снимков
+        run: |
+          [ -d screens ] && [ "$(ls screens | wc -l)" -gt 0 ] || { echo "нет снимков"; exit 0; }
+          cd screens
+          git init -q
+          git config user.name "gvidon-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "Снимки экранов ${GITHUB_SHA::7}"
+          BR="qa-screens/${GITHUB_REF_NAME//\//-}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/${BR}"
 
   docker:
     name: Образ для сервера

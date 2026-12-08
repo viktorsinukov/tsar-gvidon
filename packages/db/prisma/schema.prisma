@@ -52,6 +52,7 @@ model User {
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt     DateTime?  @map("deleted_at") @db.Timestamptz(3)
   notifyOff     String[]   @default([]) @map("notify_off") // отключённые уведомления «событие:канал»
+  defaultAddress String?   @map("default_address") // «Адрес по умолчанию» в профиле клиента (прототип 7.4)
 
   roles         UserRole[]
   staffRoles    StaffMember[]
@@ -60,9 +61,12 @@ model User {
   consents      Consent[]
   partner       PartnerProfile?
   driver        DriverProfile?
+  bather        BatherProfile?
   vehicles      Vehicle[]
   baths         Bath[]
   extras        OwnerExtra[]
+  brandStock    OwnerBrandStock[]
+  ownDrivers    OwnerDriver[]
   ordersAsClient Order[]   @relation("OrderClient")
   telegram      TelegramChat?
   pushSubscriptions PushSubscription[]
@@ -190,6 +194,10 @@ model PartnerProfile {
   offerVersion   String?            @map("offer_version")
   offerAcceptedAt DateTime?         @map("offer_accepted_at") @db.Timestamptz(3)
   brandRequestedAt DateTime?        @map("brand_requested_at") @db.Timestamptz(3)
+  // Доставки и маршруты (прототип 5.4): скидка на чан тем же рейсом, куда везём баню после аренды
+  tubDiscountPct Int                @default(0) @map("tub_discount_pct")
+  returnTo       String             @default("base") @map("return_to") // base | home
+  returnAddress  String?            @map("return_address")
   ratingSum      Int                @default(0) @map("rating_sum")
   ratingCount    Int                @default(0) @map("rating_count")
   breachCount    Int                @default(0) @map("breach_count")
@@ -230,6 +238,9 @@ model Bath {
   sizeText        String?    @map("size_text")
   material        String?
   weightKg        Int?       @map("weight_kg")
+  heatMinutes     Int?       @map("heat_minutes")   // прогрев, мин (прототип 6.1)
+  manufacturer    String?                            // производитель
+  videoChapters   String[]   @default([]) @map("video_chapters") // разделы видеоинструкции (прототип 6.4)
   description     String?
   checklist       Json       @default("{}")  // «Что внутри» по группам
   kit             Json       @default("[]")  // «Входит в комплект»
@@ -241,6 +252,7 @@ model Bath {
   deposit         Int?
   cleaningFee     Int?       @map("cleaning_fee")
   rules           String?
+  reviewGift      String?    @map("review_gift") // подарок за отзыв: discount10 | brooms | null
   // Доставка
   baseAddress     String?    @map("base_address")
   basePoint       Unsupported("geography(Point, 4326)")?        @map("base_point")
@@ -288,6 +300,7 @@ model OwnerExtra {
   ownerId   String        @map("owner_id") @db.Uuid
   category  ExtraCategory
   title     String
+  note      String?       // уточнение под названием: «классика, мягкий»
   price     Int           // копейки
   active    Boolean       @default(true)
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -400,6 +413,9 @@ model Order {
   confirmBy     DateTime    @map("confirm_by") @db.Timestamptz(3)
   comment       String?     // пожелания клиента к заказу
   cancelReason  String?     @map("cancel_reason")
+  // Заказ из одной корзины: баня + чан/купель того же владельца на те же даты — общая оплата
+  groupId       String?     @map("group_id") @db.Uuid
+  paymentId     String?     @map("payment_id") @db.Uuid
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   version       Int         @default(0) // оптимистичная блокировка
@@ -411,10 +427,12 @@ model Order {
   acts          Act[]
   review        Review?
   trips         Trip[]
+  packing       OrderPacking?
 
   @@index([clientId, createdAt])
   @@index([bathId, deliveryAt])
   @@index([status, confirmBy])
+  @@index([groupId])
   @@map("orders")
 }
 
@@ -567,6 +585,7 @@ model ReferralVisit {
 model ChatThread {
   id        String        @id @default(uuid()) @db.Uuid
   orderId   String?       @map("order_id") @db.Uuid
+  requestId String?       @map("request_id") @db.Uuid // переписка клиента с банщиком по заявке
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   members   ChatMember[]
   messages  ChatMessage[]
@@ -708,6 +727,7 @@ model DriverProfile {
   moderationNote  String?            @map("moderation_note")
   onLine          Boolean            @default(false) @map("on_line")
   noShowCount     Int                @default(0) @map("no_show_count")
+  payoutDetailsEnc Bytes?            @map("payout_details_enc")
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -931,4 +951,281 @@ model ServiceRequest {
   @@index([status, createdAt])
   @@index([ipHash, createdAt])
   @@map("service_requests")
+}
+
+enum PaymentMethod {
+  card
+  sbp
+  certificate
+  invoice
+}
+
+enum PaymentStatus {
+  paid      // списано (в тестовом режиме — условно)
+  refunded
+  partially_refunded
+}
+
+/// Оплата корзины. Пока нет договора с платёжным сервисом — провайдер «test»: деньги не списываются, всё остальное как в жизни.
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  clientId    String        @map("client_id") @db.Uuid
+  purpose     String        @default("booking") // booking | certificate | bather
+  provider    String        @default("test")
+  method      PaymentMethod
+  status      PaymentStatus @default(paid)
+  amount      Int           // к оплате сейчас, копейки (после бонусов и сертификата)
+  bonusUsed   Int           @default(0) @map("bonus_used")
+  certUsed    Int           @default(0) @map("cert_used")
+  deposit     Int           @default(0) // залог, «заморожен»
+  refunded    Int           @default(0)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([clientId, createdAt])
+  @@map("payments")
+}
+
+enum CertificateStatus {
+  scheduled // оплачен, SMS получателю уйдёт в выбранное время
+  sent      // SMS отправлено, ждёт получателя
+  active    // получатель вошёл по своему номеру — сертификат в его кабинете
+  refunded
+  expired
+}
+
+/// Подарочный сертификат (прототипы «1с. Подарить сертификат» и «7.5 Клиент: сертификаты»). Привязан к номеру получателя.
+model GiftCertificate {
+  id                 String            @id @default(uuid()) @db.Uuid
+  code               String            @unique // GVD-XXXX-XX
+  cardToken          String            @unique @map("card_token") // ссылка на открытку
+  amount             Int
+  balance            Int
+  buyerId            String            @map("buyer_id") @db.Uuid
+  fromName           String            @map("from_name")
+  recipientName      String            @map("recipient_name")
+  recipientPhoneHash String            @map("recipient_phone_hash")
+  recipientPhoneEnc  Bytes             @map("recipient_phone_enc")
+  recipientLast4     String            @map("recipient_last4")
+  recipientUserId    String?           @map("recipient_user_id") @db.Uuid
+  emailEnc           Bytes?            @map("email_enc")
+  emailTo            String            @default("recipient") @map("email_to") // recipient | buyer
+  message            String?
+  sendAt             DateTime          @map("send_at") @db.Timestamptz(3)
+  sentAt             DateTime?         @map("sent_at") @db.Timestamptz(3)
+  activatedAt        DateTime?         @map("activated_at") @db.Timestamptz(3)
+  expiresAt          DateTime          @map("expires_at") @db.Timestamptz(3)
+  status             CertificateStatus @default(scheduled)
+  paymentId          String?           @map("payment_id") @db.Uuid
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  txs                CertificateTx[]
+
+  @@index([recipientPhoneHash])
+  @@index([recipientUserId])
+  @@index([buyerId, createdAt])
+  @@index([status, sendAt])
+  @@map("gift_certificates")
+}
+
+/// Движение денег по сертификату: выпуск, списание на заказ, возврат.
+model CertificateTx {
+  id            String          @id @default(uuid()) @db.Uuid
+  certificateId String          @map("certificate_id") @db.Uuid
+  amount        Int             // + выпуск/возврат, − списание
+  kind          String          // issue | spend | refund
+  groupId       String?         @map("group_id") @db.Uuid
+  note          String?
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  certificate   GiftCertificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+
+  @@index([certificateId, createdAt])
+  @@map("certificate_txs")
+}
+
+/// Активация сертификата по коду с открытки другим номером: подтверждение SMS-кодом на привязанный номер.
+model CertificateClaim {
+  id            String   @id @default(uuid()) @db.Uuid
+  certificateId String   @map("certificate_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  codeHash      String   @map("code_hash")
+  attempts      Int      @default(0)
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([certificateId, createdAt])
+  @@map("certificate_claims")
+}
+
+enum BrandStockStatus {
+  processing // заказ в обработке, дату сообщит отдел закупок
+  awaiting   // ждём поставку на стоянку к arrivesOn
+  arrived    // на стоянке — владелец проверяет
+  placed     // доступно клиентам всех бань владельца
+  hidden     // скрыто от клиентов
+}
+
+/// Фирменный инвентарь владельца (прототип 5.8). Каталог — в коде (@gvidon/shared BRAND_ITEMS), здесь — что куплено.
+model OwnerBrandStock {
+  id        String           @id @default(uuid()) @db.Uuid
+  ownerId   String           @map("owner_id") @db.Uuid
+  itemCode  String           @map("item_code")
+  qty       Int              @default(1)
+  rent      Int              // аренда для клиента, копейки
+  status    BrandStockStatus @default(processing)
+  arrivesOn DateTime?        @map("arrives_on") @db.Date
+  tags      String[]         @default([]) // номера с бирок
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, itemCode])
+  @@index([ownerId, status])
+  @@map("owner_brand_stock")
+}
+
+/// Свои водители владельца (прототип 5.4): получают задачи без комиссии и штрафов платформы.
+model OwnerDriver {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @map("owner_id") @db.Uuid
+  name        String
+  phoneEnc    Bytes    @map("phone_enc")
+  phoneMasked String   @map("phone_masked") // «+7 916 •••-••-21»
+  onDuty      Boolean  @default(true) @map("on_duty")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@map("owner_drivers")
+}
+
+/// Лист сборки и «кто везёт» по заказу (прототип 5.3 «Заявки»). Видит только владелец.
+model OrderPacking {
+  orderId   String   @id @map("order_id") @db.Uuid
+  checked   String[] @default([])
+  ready     Boolean  @default(false)
+  deliveryBy String  @default("self") @map("delivery_by") // self | portal | id своего водителя
+  pickupBy  String   @default("self") @map("pickup_by")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_packing")
+}
+
+/// Подарок за отзыв (прототип 5.6): скидка 10 % на аренду или веники в следующем заказе у того же владельца.
+model ReviewGift {
+  id          String    @id @default(uuid()) @db.Uuid
+  ownerId     String    @map("owner_id") @db.Uuid
+  clientId    String    @map("client_id") @db.Uuid
+  reviewId    String    @unique @map("review_id") @db.Uuid
+  kind        String    // discount10 | brooms
+  usedOrderId String?   @map("used_order_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([clientId, ownerId])
+  @@map("review_gifts")
+}
+
+/// Банщик (прототипы 10.x): анкета мастера. Квалификацию платформа не проверяет — её подтверждают отзывы.
+model BatherProfile {
+  userId          String             @id @map("user_id") @db.Uuid
+  title           String             @default("Банщик-пармейстер")
+  cityName        String             @map("city_name")
+  baseLat         Float              @map("base_lat")
+  baseLng         Float              @map("base_lng")
+  radiusKm        Int                @default(40) @map("radius_km")
+  experienceYears Int                @default(1) @map("experience_years")
+  about           String?
+  services        Json               @default("[]") // [{ title, priceFrom }] — цены «от», рубли
+  brings          String[]           @default([])
+  days            Int[]              @default([1, 2, 3, 4, 5, 6, 7])
+  fromMinute      Int                @default(600) @map("from_minute")
+  toMinute        Int                @default(1320) @map("to_minute")
+  onLine          Boolean            @default(true) @map("on_line")
+  status          VerificationStatus @default(verified)
+  payoutDetailsEnc Bytes?            @map("payout_details_enc")
+  noShowCount     Int                @default(0) @map("no_show_count")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, onLine])
+  @@map("bather_profiles")
+}
+
+enum BatherRequestStatus {
+  open      // ждём предложения мастеров
+  accepted  // клиент выбрал мастера и оплатил
+  done      // парение состоялось
+  closed    // никого не выбрали / срок вышел
+  cancelled // заказ бани отменён
+}
+
+/// Заявка на банщика к заказу бани (из корзины «3 ч · 4 взрослых»). Создаётся, когда владелец подтвердил баню.
+model BatherRequest {
+  id             String              @id @default(uuid()) @db.Uuid
+  orderId        String              @unique @map("order_id") @db.Uuid
+  clientId       String              @map("client_id") @db.Uuid
+  hours          Int
+  adults         Int
+  kids           Int                 @default(0)
+  at             DateTime            @db.Timestamptz(3) // начало парения
+  place          String              // населённый пункт без точного адреса
+  lat            Float?
+  lng            Float?
+  status         BatherRequestStatus @default(open)
+  acceptedOfferId String?            @map("accepted_offer_id") @db.Uuid
+  healthEnc      Bytes?              @map("health_enc")   // анкета здоровья гостей, зашифрована; удаляется после визита
+  healthConsentAt DateTime?          @map("health_consent_at") @db.Timestamptz(3)
+  expiresAt      DateTime            @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  offers         BatherOffer[]
+
+  @@index([status, at])
+  @@index([clientId])
+  @@map("bather_requests")
+}
+
+enum BatherOfferStatus {
+  pending
+  accepted
+  rejected
+  withdrawn
+}
+
+/// Предложение мастера: своя цена за всё с выездом, что входит, сообщение.
+model BatherOffer {
+  id        String            @id @default(uuid()) @db.Uuid
+  requestId String            @map("request_id") @db.Uuid
+  batherId  String            @map("bather_id") @db.Uuid
+  price     Int               // копейки, клиент платит эту сумму; мастеру — за вычетом комиссии
+  includes  String[]          @default([])
+  message   String?
+  status    BatherOfferStatus @default(pending)
+  paymentId String?           @map("payment_id") @db.Uuid
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  request   BatherRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  review    BatherReview?
+
+  @@unique([requestId, batherId])
+  @@index([batherId, status])
+  @@map("bather_offers")
+}
+
+/// Отзыв клиента о мастере — после состоявшегося парения, один на предложение.
+model BatherReview {
+  id        String      @id @default(uuid()) @db.Uuid
+  offerId   String      @unique @map("offer_id") @db.Uuid
+  batherId  String      @map("bather_id") @db.Uuid
+  clientId  String      @map("client_id") @db.Uuid
+  rating    Int
+  text      String?
+  reply     String?
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  offer     BatherOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([batherId, createdAt])
+  @@map("bather_reviews")
 }

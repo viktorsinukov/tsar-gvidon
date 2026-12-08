@@ -229,11 +229,15 @@ export async function logisticsFor(orderId: string) {
 export async function myTrips(driverId: string) {
   const trips = await prisma.trip.findMany({
     where: { driverId, status: { in: ["assigned", "done"] } },
-    include: { order: { select: { id: true, number: true, status: true, addressText: true, deliveryAt: true, pickupAt: true, client: { select: { phone: true, name: true } }, bath: { select: { title: true, baseAddress: true } } } } },
+    include: { order: { select: { id: true, number: true, status: true, addressText: true, deliveryAt: true, pickupAt: true, client: { select: { phone: true, name: true } }, bath: { select: { id: true, ownerId: true, title: true, baseAddress: true, weightKg: true } } } } },
   });
   const now = new Date();
+  const points = new Map<string, { base: { lat: number; lng: number } | null; addr: { lat: number; lng: number } | null }>();
+  for (const t of trips) if (!points.has(t.order.id)) points.set(t.order.id, { base: await basePoint(t.order.bath.id), addr: await orderPoint(t.order.id) });
   return trips
     .map((t) => {
+      const pt = points.get(t.order.id);
+      const km = pt?.base && pt.addr ? Math.ceil(haversineKm(pt.base, pt.addr) * ROAD_FACTOR) : null;
       const at = t.leg === "delivery" ? t.order.deliveryAt : t.order.pickupAt;
       const reveal = canRevealPhone(now, t.order.deliveryAt) && t.status === "assigned";
       return {
@@ -248,6 +252,11 @@ export async function myTrips(driverId: string) {
         returnTo: t.order.bath.baseAddress ?? "стоянка владельца",
         at: at.toISOString(),
         net: driverNet(t.price ?? t.amount),
+        km,
+        base: pt?.base ?? null,
+        addr: pt?.addr ?? null,
+        ownerId: t.order.bath.ownerId,
+        bathWeightKg: t.order.bath.weightKg,
         client: { name: t.order.client.name ?? "Клиент", phone: reveal ? t.order.client.phone : maskPhone(t.order.client.phone), revealed: reveal },
       };
     })

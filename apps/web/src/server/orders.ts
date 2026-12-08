@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { prisma, Prisma, type OrderStatus } from "@gvidon/db";
 import {
   assertTransition,
@@ -10,11 +11,15 @@ import {
   filterContacts,
   formatRub,
   maskPhone,
+  discountDelivery,
   quoteBath,
   type Quote,
 } from "@gvidon/shared";
 import { checkLeadTime, inDeliveryZone, publicBath, straightKmFor } from "./catalog";
+import { publicBrand } from "./brand";
+import { giftFor } from "./reviews";
 import { settleBreach, settleCancellation } from "./ledger";
+import { refundOrder } from "./payments";
 import { wants } from "./notifyPrefs";
 import { notifyUser } from "./push";
 import { smsSender } from "./sms";
@@ -42,6 +47,8 @@ export interface OrderInput {
   address: { text: string; lat: number; lng: number } | null;
   extras: { id: string; qty: number }[];
   comment: string;
+  /** Фирменные допы владельца (вкладка «★ Фирменные»): код позиции и количество. */
+  brand?: { code: string; qty: number }[];
 }
 
 export type CreateError =
@@ -53,6 +60,8 @@ export type CreateError =
   | "dates_taken"
   | "too_many_pending"
   | "bad_extra"
+  | "bad_payment"
+  | "brand_taken"
   | Extract<Quote, { ok: false }>["reason"];
 
 /** Расчёт заказа на сервере — единственный источник итоговой суммы. */
@@ -63,29 +72,50 @@ export async function priceOrder(input: OrderInput) {
   const extras = bath.extras.filter((e) => ids.includes(e.id));
   if (extras.length !== ids.length) return { error: "bad_extra" as const };
   const chosen = input.extras.map((e) => ({ ...extras.find((x) => x.id === e.id)!, qty: e.qty }));
+  const wantBrand = (input.brand ?? []).filter((b) => b.qty > 0);
+  let brand: { code: string; title: string; price: number; qty: number }[] = [];
+  if (wantBrand.length) {
+    const avail = await publicBrand(bath.ownerId, { from: input.deliveryAt, to: input.pickupAt });
+    for (const w of wantBrand) {
+      const a = avail.find((x) => x.code === w.code);
+      if (!a) return { error: "bad_extra" as const };
+      if ((a.free ?? 0) < w.qty) return { error: "brand_taken" as const };
+    }
+    brand = wantBrand.map((w) => {
+      const a = avail.find((x) => x.code === w.code)!;
+      return { code: a.code, title: `★ ${a.title}`, price: a.rent, qty: w.qty };
+    });
+  }
   const quote = quoteBath(bath.pricing, {
     deliveryAt: input.deliveryAt,
     pickupAt: input.pickupAt,
     selfPickup: input.selfPickup,
     straightKm: input.selfPickup ? null : straightKmFor(bath, input.address),
-    extras: chosen.map((e) => ({ price: e.price, qty: e.qty })),
+    extras: [...chosen, ...brand].map((e) => ({ price: e.price, qty: e.qty })),
   });
-  return { bath, chosen, quote };
+  return { bath, chosen, brand, quote };
 }
 
-export async function createOrder(clientId: string, input: OrderInput): Promise<{ id: string } | { error: CreateError }> {
-  if (!checkLeadTime(input.deliveryAt)) return { error: "lead_time" };
-  if (!input.selfPickup && !input.address) return { error: "need_address" };
-  const priced = await priceOrder(input);
-  if ("error" in priced) return { error: priced.error as CreateError };
-  const { bath, chosen, quote } = priced;
-  if (bath.ownerId === clientId) return { error: "own_bath" };
-  if (!quote.ok) return { error: quote.reason };
-  if (!input.selfPickup && input.address && !(await inDeliveryZone(bath.id, input.address))) return { error: "out_of_zone" };
+/** Заявка на банщика из корзины (прототип «3. Карточка бани», вкладка «Банщик»). Цену пришлёт мастер. */
+export interface BatherWish {
+  hours: number;
+  adults: number;
+  kids: number;
+}
 
-  const pending = await prisma.order.count({ where: { clientId, status: "awaiting_confirmation" } });
-  if (pending >= MAX_PENDING_PER_CLIENT) return { error: "too_many_pending" };
+export interface CartInput extends OrderInput {
+  /** Чаны, купели и другие бани того же владельца на те же даты — «Ещё у этого владельца». */
+  also: string[];
+  bather: BatherWish | null;
+}
 
+export type PayMethod = "card" | "sbp" | "certificate" | "invoice";
+
+type Priced = Exclude<Awaited<ReturnType<typeof priceOrder>>, { error: unknown }>;
+type PricedOk = Priced & { quote: Extract<Quote, { ok: true }> };
+
+function linesFor(priced: PricedOk, bather: BatherWish | null): Prisma.OrderLineCreateWithoutOrderInput[] {
+  const { quote, chosen, brand } = priced;
   const lines: Prisma.OrderLineCreateWithoutOrderInput[] = [
     {
       kind: "rent",
@@ -98,57 +128,163 @@ export async function createOrder(clientId: string, input: OrderInput): Promise<
   if (quote.delivery) lines.push({ kind: "delivery", title: `Доставка${quote.delivery.night ? " (вне окон)" : ""}, ${quote.delivery.km} км`, quantity: 1, unitPrice: quote.delivery.total, total: quote.delivery.total });
   if (quote.pickup) lines.push({ kind: "pickup", title: `Забор${quote.pickup.night ? " (вне окон)" : ""}, ${quote.pickup.km} км`, quantity: 1, unitPrice: quote.pickup.total, total: quote.pickup.total });
   for (const e of chosen) lines.push({ kind: "extra", title: e.title, quantity: e.qty, unitPrice: e.price, total: e.price * e.qty, meta: { extraId: e.id } });
+  for (const b of brand) lines.push({ kind: "branded_extra", title: b.title, quantity: b.qty, unitPrice: b.price, total: b.price * b.qty, meta: { code: b.code } });
+  if (bather) lines.push({ kind: "bather", title: `Банщик: ${bather.hours} ч, ${bather.adults} взр.${bather.kids ? `, ${bather.kids} дет.` : ""} — заявка`, quantity: 1, unitPrice: 0, total: 0, meta: { ...bather } });
+  return lines;
+}
 
+const TUB_TYPES = new Set(["hot_tub", "plunge_pool"]);
+
+/** Корзина целиком: основная баня и «ещё у этого владельца» — проверка и расчёт на сервере. */
+export async function priceCart(input: CartInput, clientId?: string): Promise<{ main: PricedOk; also: PricedOk[]; gift: { id: string; kind: string; title: string; amount: number } | null } | { error: CreateError }> {
+  const main = await priceOrder(input);
+  if ("error" in main) return { error: main.error as CreateError };
+  if (!main.quote.ok) return { error: main.quote.reason };
+  // Подарок за отзыв у этого владельца: −10 % аренды или веники в подарок (прототип 5.6)
+  let gift: { id: string; kind: string; title: string; amount: number } | null = null;
+  if (clientId) {
+    const g = await giftFor(clientId, main.bath.ownerId);
+    if (g?.kind === "discount10") {
+      const off = Math.round(main.quote.rental.total / 10);
+      gift = { id: g.id, kind: g.kind, title: "Подарок за отзыв: −10 % аренды", amount: off };
+      main.quote = { ...main.quote, rental: { ...main.quote.rental, total: main.quote.rental.total - off }, orderTotal: main.quote.orderTotal - off };
+    } else if (g?.kind === "brooms") gift = { id: g.id, kind: g.kind, title: "Веники — подарок за отзыв", amount: 0 };
+  }
+  const also: PricedOk[] = [];
+  for (const id of [...new Set(input.also)].filter((x) => x !== input.bathId).slice(0, 5)) {
+    const p = await priceOrder({ ...input, bathId: id, extras: [], brand: [] });
+    if ("error" in p) return { error: p.error as CreateError };
+    if (p.bath.ownerId !== main.bath.ownerId) return { error: "bath_not_found" };
+    if (!p.quote.ok) return { error: p.quote.reason };
+    if (p.bath.busy.some((b) => new Date(b.from) < input.pickupAt && new Date(b.to) > input.deliveryAt)) return { error: "dates_taken" };
+    // Чан или купель тем же рейсом — скидка владельца на доставку второго предмета (прототип 5.4).
+    if (TUB_TYPES.has(p.bath.type) && !input.selfPickup) {
+      const pct = (await prisma.partnerProfile.findUnique({ where: { userId: p.bath.ownerId }, select: { tubDiscountPct: true } }))?.tubDiscountPct ?? 0;
+      also.push({ ...(p as PricedOk), quote: discountDelivery(p.quote, pct) });
+      continue;
+    }
+    also.push(p as PricedOk);
+  }
+  return { main: main as PricedOk, also, gift };
+}
+
+export async function createOrder(clientId: string, input: OrderInput): Promise<{ id: string } | { error: CreateError }> {
+  const r = await placeCart(clientId, { ...input, also: [], bather: null }, null);
+  return "error" in r ? r : { id: r.ids[0] as string };
+}
+
+/**
+ * Оформление корзины одной транзакцией: заказы на все бани (общая группа), брони в календаре, чаты,
+ * и оплата (если передана). Пересечение дат отклонит сама база.
+ */
+export async function placeCart(
+  clientId: string,
+  input: CartInput,
+  pay: { method: PayMethod; bonus: number; cert: number; certId: string | null } | null,
+): Promise<{ ids: string[]; groupId: string; paymentId: string | null } | { error: CreateError }> {
+  if (!checkLeadTime(input.deliveryAt)) return { error: "lead_time" };
+  if (!input.selfPickup && !input.address) return { error: "need_address" };
+  const cart = await priceCart(input, clientId);
+  if ("error" in cart) return cart;
+  const all = [cart.main, ...cart.also];
+  if (all.some((p) => p.bath.ownerId === clientId)) return { error: "own_bath" };
+  if (!input.selfPickup && input.address) for (const p of all) if (!(await inDeliveryZone(p.bath.id, input.address))) return { error: "out_of_zone" };
+
+  const pending = await prisma.order.count({ where: { clientId, status: "awaiting_confirmation" } });
+  if (pending + all.length > MAX_PENDING_PER_CLIENT) return { error: "too_many_pending" };
+
+  const total = all.reduce((s, p) => s + p.quote.orderTotal, 0);
+  const deposit = all.reduce((s, p) => s + p.quote.deposit, 0);
+  if (pay && (pay.bonus < 0 || pay.cert < 0 || pay.bonus + pay.cert > total)) return { error: "bad_payment" };
+
+  const groupId = randomUUID();
   const now = new Date();
   try {
-    const order = await prisma.$transaction(async (tx) => {
-      const o = await tx.order.create({
-        data: {
-          clientId,
-          bathId: bath.id,
-          addressText: input.selfPickup ? `Самовывоз: ${bath.baseAddress ?? "стоянка владельца"}` : (input.address as { text: string }).text,
-          deliveryAt: input.deliveryAt,
-          pickupAt: input.pickupAt,
-          selfPickup: input.selfPickup,
-          rentTotal: quote.rental.total,
-          deliveryTotal: quote.deliveryTotal,
-          extrasTotal: quote.extrasTotal,
-          orderTotal: quote.orderTotal,
-          deposit: quote.deposit,
-          confirmBy: new Date(now.getTime() + CONFIRM_MS),
-          comment: input.comment || null,
-          lines: { create: lines },
-          events: { create: { actorId: clientId, type: "created", toStatus: "awaiting_confirmation" } },
-        },
-      });
-      if (!input.selfPickup && input.address) {
-        await tx.$executeRaw`UPDATE orders SET address_point = ST_SetSRID(ST_MakePoint(${input.address.lng}::float8, ${input.address.lat}::float8), 4326)::geography WHERE id = ${o.id}::uuid`;
+    const res = await prisma.$transaction(async (tx) => {
+      let paymentId: string | null = null;
+      if (pay) {
+        if (pay.bonus > 0) {
+          const bal = await tx.bonusTx.aggregate({ where: { userId: clientId }, _sum: { amount: true } });
+          if ((bal._sum.amount ?? 0) < pay.bonus) throw new Error("bad_payment");
+          await tx.bonusTx.create({ data: { userId: clientId, amount: -pay.bonus, kind: "spend", idempotencyKey: `spend:${groupId}` } });
+        }
+        if (pay.cert > 0) {
+          const { spendCertificate } = await import("./certificates");
+          await spendCertificate(tx, clientId, pay.certId, pay.cert, groupId);
+        }
+        const p = await tx.payment.create({ data: { clientId, method: pay.method, amount: total - pay.bonus - pay.cert, bonusUsed: pay.bonus, certUsed: pay.cert, deposit } });
+        paymentId = p.id;
       }
-      // Бронь в календаре: пересечение с другой бронью отклонит сама база.
-      await tx.calendarBlock.create({ data: { bathId: bath.id, kind: "service_order", startsAt: input.deliveryAt, endsAt: input.pickupAt, orderId: o.id } });
-      await tx.chatThread.create({
-        data: {
-          orderId: o.id,
-          members: { create: [{ userId: clientId, role: "client" }, { userId: bath.ownerId, role: "owner" }] },
-          messages: { create: { text: `Заявка №${o.number} создана. Владелец подтвердит её в течение ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут.` } },
-        },
-      });
-      return o;
+      if (cart.main.brand.length) {
+        // Фирменная вещь общая для всех бань владельца: блокируем его склад и проверяем остаток ещё раз.
+        await tx.$executeRaw`SELECT id FROM owner_brand_stock WHERE owner_id = ${cart.main.bath.ownerId}::uuid FOR UPDATE`;
+        const avail = await publicBrand(cart.main.bath.ownerId, { from: input.deliveryAt, to: input.pickupAt }, tx);
+        for (const b of cart.main.brand) if ((avail.find((x) => x.code === b.code)?.free ?? 0) < b.qty) throw new Error("brand_taken");
+      }
+      const ids: string[] = [];
+      for (const [i, p] of all.entries()) {
+        const o = await tx.order.create({
+          data: {
+            clientId,
+            bathId: p.bath.id,
+            groupId,
+            paymentId,
+            addressText: input.selfPickup ? `Самовывоз: ${p.bath.baseAddress ?? "стоянка владельца"}` : (input.address as { text: string }).text,
+            deliveryAt: input.deliveryAt,
+            pickupAt: input.pickupAt,
+            selfPickup: input.selfPickup,
+            rentTotal: p.quote.rental.total,
+            deliveryTotal: p.quote.deliveryTotal,
+            extrasTotal: p.quote.extrasTotal,
+            orderTotal: p.quote.orderTotal,
+            deposit: p.quote.deposit,
+            confirmBy: new Date(now.getTime() + CONFIRM_MS),
+            comment: input.comment || null,
+            lines: { create: [...linesFor(p, i === 0 ? input.bather : null), ...(i === 0 && cart.gift ? [{ kind: "extra" as const, title: cart.gift.title, quantity: 1, unitPrice: 0, total: 0, meta: { gift: cart.gift.kind, off: cart.gift.amount } }] : [])] },
+            events: { create: { actorId: clientId, type: "created", toStatus: "awaiting_confirmation" } },
+          },
+        });
+        if (!input.selfPickup && input.address) {
+          await tx.$executeRaw`UPDATE orders SET address_point = ST_SetSRID(ST_MakePoint(${input.address.lng}::float8, ${input.address.lat}::float8), 4326)::geography WHERE id = ${o.id}::uuid`;
+        }
+        await tx.calendarBlock.create({ data: { bathId: p.bath.id, kind: "service_order", startsAt: input.deliveryAt, endsAt: input.pickupAt, orderId: o.id } });
+        await tx.chatThread.create({
+          data: {
+            orderId: o.id,
+            members: { create: [{ userId: clientId, role: "client" }, { userId: p.bath.ownerId, role: "owner" }] },
+            messages: { create: { text: `Заявка №${o.number} создана${paymentId ? ", оплата прошла" : ""}. Владелец подтвердит её в течение ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут.` } },
+          },
+        });
+        ids.push(o.id);
+        if (i === 0 && cart.gift) {
+          const used = await tx.reviewGift.updateMany({ where: { id: cart.gift.id, usedOrderId: null }, data: { usedOrderId: o.id } });
+          if (used.count === 0) throw new Error("bad_payment");
+        }
+      }
+      return { ids, paymentId };
     });
-    const owner = await prisma.user.findUnique({ where: { id: bath.ownerId }, select: { phone: true } });
-    if (owner && (await wants(bath.ownerId, "new_order", "sms"))) {
-      await smsSender()
-        .send(owner.phone, `Новая заявка №${order.number} на «${bath.title}». Подтвердите в течение 10 минут в кабинете владельца.`)
-        .catch(() => undefined); // сбой SMS не должен ломать бронь; таймер и кабинет остаются
-    }
-    await notifyUser(bath.ownerId, { title: `Новая заявка №${order.number}`, body: `«${bath.title}» — подтвердите в течение 10 минут`, url: `/owner/orders/${order.id}` }, "new_order");
-    // Telegram — дополнительно к SMS; модуль подгружается лениво (он сам зависит от заказов).
-    await import("./telegram").then((m) => m.notifyNewOrder(order.id)).catch(() => undefined);
-    return { id: order.id };
+    for (const [i, id] of res.ids.entries()) await notifyNewOrder(id, all[i]!.bath);
+    return { ids: res.ids, groupId, paymentId: res.paymentId };
   } catch (e) {
     if (e instanceof Error && e.message.includes("calendar_blocks_no_overlap")) return { error: "dates_taken" };
+    if (e instanceof Error && e.message === "brand_taken") return { error: "brand_taken" };
+    if (e instanceof Error && (e.message === "bad_payment" || e.message.startsWith("cert_"))) return { error: "bad_payment" };
     throw e;
   }
+}
+
+async function notifyNewOrder(orderId: string, bath: { ownerId: string; title: string }) {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true, number: true } });
+  if (!order) return;
+  const owner = await prisma.user.findUnique({ where: { id: bath.ownerId }, select: { phone: true } });
+  if (owner && (await wants(bath.ownerId, "new_order", "sms"))) {
+    await smsSender()
+      .send(owner.phone, `Новая заявка №${order.number} на «${bath.title}». Подтвердите в течение 10 минут в кабинете владельца.`)
+      .catch(() => undefined); // сбой SMS не должен ломать бронь; таймер и кабинет остаются
+  }
+  await notifyUser(bath.ownerId, { title: `Новая заявка №${order.number}`, body: `«${bath.title}» — подтвердите в течение 10 минут`, url: `/owner/orders/${order.id}` }, "new_order");
+  // Telegram — дополнительно к SMS; модуль подгружается лениво (он сам зависит от заказов).
+  await import("./telegram").then((m) => m.notifyNewOrder(order.id)).catch(() => undefined);
 }
 
 /**
@@ -171,6 +307,7 @@ export async function sweepExpired(): Promise<number> {
       prisma.orderEvent.create({ data: { orderId: o.id, type: "confirm_timeout", fromStatus: "awaiting_confirmation", toStatus: "breached" } }),
     ]);
     await settleBreach(o.id, o.bath.ownerId, o.orderTotal); // штраф 15 % (ТЗ 4.6)
+    await refundOrder(o.id, o.orderTotal);
     await systemMessage(o.id, "Владелец не подтвердил заявку за 10 минут. Даты освобождены — подберите другую баню.");
     const client = await prisma.user.findUnique({ where: { id: o.clientId }, select: { phone: true } });
     if (client) await smsSender().send(client.phone, `Заявка №${o.number}: владелец не ответил вовремя. Подберите другую баню на сайте.`).catch(() => undefined);
@@ -267,6 +404,11 @@ export async function move(orderId: string, from: OrderStatus[], to: OrderStatus
   const moved = await prisma.order.updateMany({ where: { id: orderId, status: { in: from } }, data: { status: to, version: { increment: 1 }, ...data } });
   if (moved.count === 0) return false;
   await prisma.orderEvent.create({ data: { orderId, actorId, type: to, toStatus: to, data: eventData as Prisma.InputJsonValue } });
+  // Банщик к заказу: заявка открывается после подтверждения бани и закрывается при отмене или срыве.
+  if (to === "confirmed" || to === "cancelled" || to === "breached") {
+    const m = await import("./bathers");
+    await (to === "confirmed" ? m.openRequestForOrder(orderId) : m.cancelRequestForOrder(orderId)).catch((e: unknown) => console.error("bather request", e));
+  }
   return true;
 }
 
@@ -287,6 +429,7 @@ export async function rejectOrder(orderId: string, ownerId: string, reason: stri
   if (!l || l.as !== "owner") return "not_found";
   if (!(await move(orderId, ["awaiting_confirmation"], "cancelled", ownerId, { cancelReason: reason }, { by: "owner" }))) return "wrong_status";
   await prisma.calendarBlock.deleteMany({ where: { orderId } });
+  await refundOrder(orderId, l.order.orderTotal);
   await systemMessage(orderId, `Владелец отклонил заявку: ${reason}`);
   if (await wants(l.order.clientId, "order_status", "sms")) await smsSender().send(l.order.client.phone, `Заявка №${l.order.number} отклонена владельцем. Подберите другую баню на сайте.`).catch(() => undefined);
   await notifyUser(l.order.clientId, { title: `Заявка №${l.order.number} отклонена`, body: "Подберите другую баню на те же даты", url: "/" }, "order_status");
@@ -307,6 +450,7 @@ export async function cancelOrder(orderId: string, clientId: string, reason: str
   await prisma.calendarBlock.deleteMany({ where: { orderId } });
   await cancelTrips(orderId);
   if (retained > 0) await settleCancellation(orderId, l.order.bath.ownerId, retained);
+  await refundOrder(orderId, l.order.orderTotal - retained);
   await systemMessage(orderId, `Клиент отменил заказ${band === "free" ? " без удержания" : `, удержание ${formatRub(retained)}`}.`);
   return { band, retained };
 }

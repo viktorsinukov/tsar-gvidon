@@ -30,8 +30,13 @@ test.describe("Этап 5 (часть 1): начисления, тарифы, у
 
     // Тариф «Приоритет»: абонплата 5 000 ₽ за текущий месяц
     await owner.getByRole("link", { name: "Услуги" }).click();
-    await owner.getByTestId("tariff-priority").getByRole("button", { name: /Перейти на «Приоритет»/ }).click();
-    await expect(owner.getByTestId("tariff-priority")).toContainText("Ваш тариф");
+    await owner.getByTestId("tariff-priority").getByRole("button", { name: "Перейти на этот тариф" }).click();
+    await owner.getByTestId("confirm-priority").getByRole("button", { name: "Отмена" }).click();
+    await owner.getByTestId("tariff-priority").getByRole("button", { name: "Перейти на этот тариф" }).click();
+    await expect(owner.getByTestId("confirm-priority")).toContainText("абонплата 5 000 ₽/мес");
+    await owner.getByTestId("confirm-priority").getByRole("button", { name: "Подтвердить" }).click();
+    await expect(owner.getByTestId("tariff-priority")).toContainText("Текущий тариф");
+    await expect(owner.getByTestId("charges")).toContainText("Тариф «Приоритет»");
     // Услуга «Показ допов» — 2 000 ₽/мес
     await owner.getByRole("button", { name: "Подключить: Показ допов в выдаче" }).click();
     await expect(owner.getByRole("button", { name: "Отключить: Показ допов в выдаче" })).toBeVisible();
@@ -53,7 +58,8 @@ test.describe("Этап 5 (часть 1): начисления, тарифы, у
 
     // Заявка на «Бренд»
     await owner.goto("/owner/services");
-    await owner.getByTestId("tariff-brand").getByRole("button", { name: "Оставить заявку" }).click();
+    await owner.getByTestId("tariff-brand").getByRole("button", { name: "Подать заявку на бренд" }).click();
+    await owner.getByTestId("confirm-brand").getByRole("button", { name: "Подтвердить" }).click();
     await expect(owner.getByTestId("tariff-brand")).toContainText("Заявка отправлена");
 
     await clientCtx.close();
@@ -141,10 +147,10 @@ test.describe("Реферальная программа", () => {
 
     await inviter.reload();
     const funnel = inviter.getByTestId("referral-funnel");
-    await expect(funnel).toContainText("Перешли1");
-    await expect(funnel).toContainText("Зарегистрировались1");
+    await expect(funnel).toContainText(/ПЕРЕШЛИ ПО ССЫЛКЕ\s*1/);
+    await expect(funnel).toContainText(/ЗАРЕГИСТРИРОВАЛИСЬ\s*1/);
     await expect(inviter.getByTestId("referral-table")).toContainText(`-${phone.slice(-2)}`);
-    await expect(inviter.getByTestId("referral-table")).toContainText("ещё нет");
+    await expect(inviter.getByTestId("referral-table")).toContainText("ещё не заказывал");
 
     // Первый заказ приглашённого завершён → пригласившему 1 000 ₽ на бонусный баланс
     const { id: bathId, owner, ctx } = await publishedBath(browser, `Баня для реферала ${Date.now()}`, "198.51.100.72");
@@ -152,8 +158,9 @@ test.describe("Реферальная программа", () => {
     await completeOrder(invitee, owner, phone, orderId);
 
     await inviter.reload();
-    await expect(inviter.getByTestId("referral-funnel")).toContainText("Сделали заказ1");
-    await expect(inviter.getByTestId("referral-table")).toContainText("завершён — засчитан");
+    await expect(inviter.getByTestId("referral-funnel")).toContainText(/СДЕЛАЛИ ПЕРВЫЙ ЗАКАЗ\s*1/);
+    await expect(inviter.getByTestId("referral-table")).toContainText("завершён");
+    await expect(inviter.getByTestId("referral-table")).toContainText("+1 000 ₽");
     await inviter.goto("/account");
     await expect(inviter.getByTestId("bonus-balance")).toContainText(/1\s000\s₽/);
 
@@ -163,7 +170,7 @@ test.describe("Реферальная программа", () => {
     const fake = await fakeCtx.newPage();
     await login(fake, randomPhone());
     await expect(fake).toHaveURL(/\/account$/);
-    await expect(fake.getByTestId("bonus-balance")).toContainText(/^Бонусы:\s0\s₽/);
+    await expect(fake.getByTestId("bonus-balance")).toHaveText(/^0\s₽$/);
 
     await fakeCtx.close();
     await ctx.close();

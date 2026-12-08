@@ -57,6 +57,8 @@ export interface BathView {
   sizeText: string;
   material: string;
   weightKg: number | null;
+  heatMinutes: number | null;
+  manufacturer: string;
   checklist: Checklist;
   kit: KitEntry[];
   deposit: number | null;
@@ -72,6 +74,9 @@ export interface BathView {
     windows: DeliveryWindow[];
   };
   photos: { id: string; url: string }[];
+  video: { id: string; url: string } | null;
+  videoChapters: string[];
+  reviewGift: string | null;
   missing: Missing[];
 }
 
@@ -123,7 +128,11 @@ export async function photosOf(bathId: string) {
 }
 
 export async function bathView(b: Bath): Promise<BathView> {
-  const [photos, point] = await Promise.all([photosOf(b.id), basePoint(b.id)]);
+  const [photos, point, video] = await Promise.all([
+    photosOf(b.id),
+    basePoint(b.id),
+    prisma.mediaFile.findFirst({ where: { bathId: b.id, kind: "bath_video", status: "ready" }, orderBy: { createdAt: "desc" }, select: { id: true } }),
+  ]);
   const hourly = (b.hourly as unknown as HourlyPricing | null) ?? null;
   const t = (b.deliveryTariff ?? {}) as unknown as Partial<{ baseFee: number; freeKm: number; pricePerKm: number; nightSurcharge: number }>;
   return {
@@ -147,6 +156,8 @@ export async function bathView(b: Bath): Promise<BathView> {
     sizeText: b.sizeText ?? "",
     material: b.material ?? "",
     weightKg: b.weightKg,
+    heatMinutes: b.heatMinutes,
+    manufacturer: b.manufacturer ?? "",
     checklist: sanitizeChecklist(b.checklist),
     kit: sanitizeKit(b.kit),
     deposit: toRub(b.deposit),
@@ -167,6 +178,9 @@ export async function bathView(b: Bath): Promise<BathView> {
       windows: sanitizeWindows(b.deliveryWindows),
     },
     photos: photos.map((p) => ({ id: p.id, url: `/api/media/${p.id}` })),
+    video: video ? { id: video.id, url: `/api/media/${video.id}` } : null,
+    reviewGift: b.reviewGift,
+    videoChapters: b.videoChapters,
     missing: missingForSubmit(draftOf(b, photos.length, point !== null)),
   };
 }

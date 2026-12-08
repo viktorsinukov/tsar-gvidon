@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { prisma, type MediaKind } from "@gvidon/db";
-import { MAX_PHOTOS, MEDIA_LIMITS, sniffImage } from "@gvidon/shared";
+import { MAX_PHOTOS, MEDIA_LIMITS, sniffImage, sniffVideo } from "@gvidon/shared";
 import { putObject } from "./storage";
 
 export type UploadError = "too_large" | "unsupported_type" | "broken_image" | "rate_limited" | "forbidden";
@@ -129,9 +129,31 @@ export async function canView(media: { ownerUserId: string; kind: MediaKind; bat
     const act = await prisma.act.findUnique({ where: { id: media.actId }, select: { order: { select: { clientId: true, bath: { select: { ownerId: true } }, trips: { where: { status: { in: ["assigned", "done"] } }, select: { driverId: true } } } } } });
     return act !== null && (act.order.clientId === viewer.userId || act.order.bath.ownerId === viewer.userId || act.order.trips.some((t) => t.driverId === viewer.userId));
   }
-  if (media.kind === "bath_photo" && media.bathId) {
+  if ((media.kind === "bath_photo" || media.kind === "bath_video") && media.bathId) {
     const bath = await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } });
     return bath?.status === "published";
   }
   return false;
+}
+
+/** Видеоинструкция к бане (прототип 6.4): MP4/MOV до 100 МБ, одна на баню — новая заменяет старую. */
+export const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+
+export async function uploadVideo(userId: string, bathId: string, file: Buffer): Promise<{ id: string } | UploadError> {
+  const bath = await prisma.bath.findFirst({ where: { id: bathId, ownerId: userId, status: { not: "hidden" } }, select: { id: true } });
+  if (!bath) return "forbidden";
+  if (file.length > VIDEO_MAX_BYTES) return "too_large";
+  const mime = sniffVideo(file.subarray(0, 16));
+  if (!mime) return "unsupported_type";
+  const hourAgo = new Date(Date.now() - 3_600_000);
+  if ((await prisma.mediaFile.count({ where: { ownerUserId: userId, createdAt: { gt: hourAgo } } })) >= MEDIA_LIMITS.uploadsPerHour) return "rate_limited";
+  const id = randomUUID();
+  const sha256 = createHash("sha256").update(file).digest("hex");
+  const storageKey = `bath_video/${userId}/${id}.${mime === "video/mp4" ? "mp4" : "mov"}`;
+  await putObject(storageKey, file, mime, sha256);
+  await prisma.$transaction([
+    prisma.mediaFile.updateMany({ where: { bathId, kind: "bath_video", status: "ready" }, data: { status: "deleted" } }),
+    prisma.mediaFile.create({ data: { id, ownerUserId: userId, bathId, kind: "bath_video", storageKey, mime, bytes: file.length, sha256 } }),
+  ]);
+  return { id };
 }

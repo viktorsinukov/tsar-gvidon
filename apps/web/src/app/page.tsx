@@ -38,8 +38,7 @@ async function weekendCards(cityName: string) {
     const rt = ratings.get(r.id);
     const days = r.quote.rental.units;
     const hourly = r.quote.rental.mode === "hourly";
-    const t = r as typeof r & { tariff?: string };
-    const badge = t.tariff === "brand" ? "Царь Гвидон" : r.type === "hot_tub" ? "Есть купель" : null;
+    const badge = r.tariff === "brand" ? "Царь Гвидон" : r.type === "hot_tub" ? "Есть купель" : null;
     return {
       id: r.id,
       href: `/baths/${r.id}?${toParams(q)}`,

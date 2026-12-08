@@ -14,7 +14,7 @@ export default async function NotificationsPage() {
   const u = await prisma.user.findUniqueOrThrow({ where: { id: s.userId }, select: { notifyOff: true, telegram: { select: { userId: true } } } });
   const roles = new Set(s.roles);
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10">
+    <div className="max-w-2xl">
       <Link href="/account" className="text-sm text-navy underline">
         ← Профиль
       </Link>
@@ -23,6 +23,6 @@ export default async function NotificationsPage() {
         Выберите, о чём и как вам сообщать. Коды входа и подписи актов, срывы, штрафы и блокировки приходят всегда — от них отписаться нельзя.
       </p>
       <NotifyForm off={u.notifyOff} owner={roles.has("owner")} telegramLinked={!!u.telegram} />
-    </main>
+    </div>
   );
 }

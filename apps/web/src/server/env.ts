@@ -14,6 +14,9 @@ const schema = z
     SESSION_SECRET: z.string().min(32, "SESSION_SECRET: минимум 32 символа"),
     SMS_PROVIDER: z.enum(["console", "file", "smsaero"]).default("console"),
     SMS_FILE_PATH: z.string().default("/tmp/gvidon-sms.log"),
+    // Почта (открытки сертификатов): off — не отправляется, file — тесты и демо
+    EMAIL_PROVIDER: z.enum(["off", "file"]).default("off"),
+    EMAIL_FILE_PATH: z.string().default("/tmp/gvidon-email.log"),
     TRUST_PROXY: z.enum(["0", "1"]).default("0"),
     E2E: z.enum(["0", "1"]).default("0"),
     // Демо-показ (GitHub Codespaces или localhost): SMS не уходят, коды видны на странице /demo. На боевом домене запрещён.

@@ -1,73 +1,153 @@
 import type { Metadata } from "next";
 import { prisma } from "@gvidon/db";
-import { BOOST, SERVICES, TARIFF_INFO, type ServiceCode } from "@gvidon/shared";
+import { BOOST, SERVICES, type ServiceCode } from "@gvidon/shared";
 import { requireOwner } from "@/server/owner";
 import { dt, rub } from "@/lib/format";
 import { BoostButton, ServiceToggle, TariffActions } from "./ServicesClient";
 
 export const metadata: Metadata = { title: "Платные услуги" };
 
+const PLANS = [
+  { id: "start", tag: "СТАРТ", name: "Старт", fee: "15 %", price: "бесплатно", feats: [["✓", "Бани в каталоге и на карте"], ["✓", "Все функции кабинета"], ["—", "Стартовая позиция в поиске — после тарифов выше"], ["✕", "Фирменные допы: выкуп и сдача в аренду недоступны"]] },
+  { id: "priority", tag: "ПРИОРИТЕТ", name: "Приоритет без бренда", fee: "10 %", price: "5 000 ₽/мес", feats: [["✓", "Всё из «Старта»"], ["✓", "Показы в поиске выше «Старта»"], ["✓", "Комиссия ниже на 5 %"], ["—", "Без фирменного стиля"], ["✕", "Фирменные допы: выкуп и сдача в аренду недоступны"]] },
+  { id: "brand", tag: "БРЕНД «ЦАРЬ ГВИДОН»", name: "Бренд", fee: "7 %", price: "без абонплаты", feats: [["✓", "Первые места в поиске"], ["✓", "Самая низкая комиссия"], ["✓", "Логотип на бане по макету, брендированные шапки, халаты, подстилки"], ["✓", "Фирменные допы: выкуп у нас и сдача в аренду — надувные бассейны, купели, шезлонги и др."], ["!", "Нужно пройти брендирование и проверку"]] },
+] as const;
+const MARK = { "✓": "#3e6a4a", "!": "#9a5b34", "✕": "#b23a3a", "—": "#a09a92" } as const;
+const SHOWN: ServiceCode[] = ["show_extras", "push", "demand", "breach_pickup"];
+const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+
+/** Прототип «5.7 Платные услуги»: тарифы, дополнительные услуги, история списаний, подъём в поиске. */
 export default async function OwnerServices() {
   const owner = await requireOwner();
   if (!owner) return null;
   const uid = owner.session.userId;
   const now = new Date();
-  const [partner, services, baths] = await Promise.all([
+  const [partner, services, baths, charges] = await Promise.all([
     prisma.partnerProfile.findUniqueOrThrow({ where: { userId: uid }, select: { tariff: true, brandRequestedAt: true } }),
     prisma.ownerService.findMany({ where: { ownerId: uid }, select: { code: true, active: true } }),
     prisma.bath.findMany({ where: { ownerId: uid, status: "published" }, select: { id: true, title: true } }),
+    prisma.ledgerEntry.findMany({ where: { recipientId: uid, kind: "subscription" }, orderBy: { createdAt: "desc" }, take: 24, select: { id: true, amount: true, createdAt: true, idempotencyKey: true } }),
   ]);
   const boosts = await prisma.bathBoost.findMany({ where: { bathId: { in: baths.map((b) => b.id) }, endsAt: { gt: now } }, select: { bathId: true, endsAt: true } });
   const boostUntil = new Map<string, Date>();
   for (const b of boosts) if (!boostUntil.has(b.bathId) || (boostUntil.get(b.bathId) as Date) < b.endsAt) boostUntil.set(b.bathId, b.endsAt);
   const active = new Set(services.filter((s) => s.active).map((s) => s.code));
+  const chargeName = (key: string) => {
+    if (key.startsWith("tariff:priority")) return "Тариф «Приоритет»";
+    if (key.startsWith("boost:")) return BOOST.title;
+    const code = key.split(":")[1] as ServiceCode;
+    return SERVICES[code]?.title ?? "Услуга";
+  };
 
   return (
     <>
-      <h1 className="font-display mb-6 text-3xl text-navy">Тарифы и платные услуги</h1>
-      <section className="mb-10 grid gap-4 md:grid-cols-3" data-testid="tariffs">
-        {(Object.entries(TARIFF_INFO) as [keyof typeof TARIFF_INFO, (typeof TARIFF_INFO)[keyof typeof TARIFF_INFO]][]).map(([code, t]) => (
-          <div key={code} className={`flex flex-col gap-2 rounded-2xl p-5 ${partner.tariff === code ? "border-2 border-navy bg-white" : "border border-navy/10 bg-white"}`} data-testid={`tariff-${code}`}>
-            <h2 className="text-lg font-semibold text-navy">{t.title}</h2>
-            <p className="text-2xl font-semibold">{t.commission}</p>
-            <ul className="text-sm text-ink/70">
-              {t.features.map((f) => (
-                <li key={f}>✓ {f}</li>
-              ))}
-            </ul>
-            <TariffActions code={code} current={partner.tariff} brandRequested={partner.brandRequestedAt !== null} />
-          </div>
-        ))}
-      </section>
-
-      <section className="mb-10">
-        <h2 className="mb-3 text-lg font-semibold text-navy">Услуги (списываются из выплат)</h2>
-        <ul className="flex flex-col gap-2" data-testid="services">
-          {(Object.entries(SERVICES) as [ServiceCode, (typeof SERVICES)[ServiceCode]][]).map(([code, s]) => (
-            <li key={code} className="flex flex-wrap items-center gap-3 rounded-xl border border-navy/10 bg-white p-3 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{s.title}</p>
-                <p className="text-ink/60">{s.hint}</p>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
+        <h1 className="ch">Платные услуги</h1>
+        <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Списываются из выплат раз в месяц</span>
+      </div>
+      <section className="card" aria-label="Тариф">
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
+          <h2>Тариф</h2>
+          <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Чем ниже комиссия и выше тариф — тем выше ваши бани в поиске</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: "14px" }} data-testid="tariffs">
+          {PLANS.map((p) => {
+            const cur = partner.tariff === p.id;
+            return (
+              <div key={p.id} style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "18px", borderRadius: "14px", background: cur ? "#fbf3e0" : "#ffffff", border: `2px solid ${cur ? "#c9962f" : "#e2e5ea"}` }} data-testid={`tariff-${p.id}`}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                  <span className="tag" style={{ color: cur ? "#7b3f22" : "#5a4a3c" }}>
+                    {p.tag}
+                  </span>
+                  {cur && <span className="pill navy">✓ ВАШ ТАРИФ</span>}
+                </div>
+                <strong style={{ fontSize: "20px" }}>{p.name}</strong>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "10px" }}>
+                  <span style={{ fontSize: "34px", fontWeight: 800 }}>{p.fee}</span>
+                  <span style={{ fontSize: "13px", color: "#5a4a3c", lineHeight: "15px" }}>
+                    комиссия
+                    <br />с заказа
+                  </span>
+                  <strong style={{ marginLeft: "auto", fontSize: "15px" }}>{p.price}</strong>
+                </div>
+                <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", flex: 1 }}>
+                  {p.feats.map(([m, t]) => (
+                    <li key={t} style={{ display: "flex", gap: "8px" }}>
+                      <span style={{ color: MARK[m], fontWeight: 800 }}>{m}</span>
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ul>
+                <TariffActions code={p.id} current={partner.tariff} brandRequested={partner.brandRequestedAt !== null} />
               </div>
-              <span>{s.price ? `${rub(s.price)} / мес` : "бесплатно"}</span>
-              <ServiceToggle code={code} active={active.has(code)} title={s.title} />
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+        </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold text-navy">
+      <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800 }}>Дополнительные услуги</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: "14px" }} data-testid="services">
+        {SHOWN.map((code) => {
+          const s = SERVICES[code];
+          const on = active.has(code);
+          return (
+            <div key={code} style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "18px", borderRadius: "14px", background: on ? "#fbf3e0" : "#f4f5f7", border: `1.5px solid ${on ? "#c9962f" : "#f4f5f7"}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                <strong style={{ fontSize: "16px" }}>{s.title}</strong>
+                {on && <span className="pill ok">подключено</span>}
+              </div>
+              <span style={{ fontSize: "13px", lineHeight: "19px", flex: 1 }}>{s.hint}</span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                <strong style={{ fontSize: "17px" }}>{rub(s.price)}/мес</strong>
+                <ServiceToggle code={code} active={on} title={s.title} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <section className="card" style={{ padding: "8px 16px" }} aria-label="История списаний">
+        <table className="t" data-testid="charges">
+          <thead>
+            <tr>
+              <th>Месяц</th>
+              <th>Услуга</th>
+              <th style={{ textAlign: "right" }}>Списано</th>
+            </tr>
+          </thead>
+          <tbody>
+            {charges.length === 0 && (
+              <tr>
+                <td colSpan={3} className="muted">
+                  Списаний пока не было.
+                </td>
+              </tr>
+            )}
+            {charges.map((c) => (
+              <tr key={c.id.toString()}>
+                <td>{MONTHS[new Date(c.createdAt.getTime() + 3 * 3_600_000).getUTCMonth()]}</td>
+                <td>{chargeName(c.idempotencyKey)}</td>
+                <td className="n">{rub(Number(c.amount))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="card" aria-label={BOOST.title}>
+        <h2>
           {BOOST.title} — {rub(BOOST.price)}
         </h2>
         {baths.length === 0 ? (
-          <p className="text-sm text-ink/70">Доступно для опубликованных бань.</p>
+          <p className="muted" style={{ margin: 0, fontSize: "14px" }}>
+            Доступно для опубликованных бань.
+          </p>
         ) : (
-          <ul className="flex flex-col gap-2" data-testid="boosts">
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "8px" }} data-testid="boosts">
             {baths.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-navy/10 bg-white p-3 text-sm">
-                <span className="flex-1 font-medium">{b.title}</span>
-                {boostUntil.has(b.id) && <span className="text-emerald-800">поднята до {dt(boostUntil.get(b.id) as Date)}</span>}
+              <li key={b.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", padding: "10px 14px", borderRadius: "12px", background: "#ffffff", fontSize: "14px" }}>
+                <strong style={{ flex: 1 }}>{b.title}</strong>
+                {boostUntil.has(b.id) && <span style={{ color: "#2f5a3a", fontWeight: 700 }}>поднята до {dt(boostUntil.get(b.id) as Date)}</span>}
                 <BoostButton bathId={b.id} title={b.title} extend={boostUntil.has(b.id)} />
               </li>
             ))}

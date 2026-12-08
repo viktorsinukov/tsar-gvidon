@@ -251,7 +251,7 @@ export async function actsFor(orderId: string, userId: string): Promise<ActView[
       mine: a.authorId === userId,
       notes: a.notes,
       decision: a.decision,
-      kit: Object.entries(checks.kit ?? {}).map(([item, ok]) => ({ item, label: KIT_ITEMS[item as keyof typeof KIT_ITEMS] ?? item, ok })),
+      kit: Object.entries(checks.kit ?? {}).map(([item, ok]) => ({ item, label: (KIT_ITEMS as Record<string, string>)[item] ?? (item.startsWith("custom-") ? "Своя позиция" : item), ok })),
       condition: checks.condition ?? null,
       photos: a.media.map((m) => `/api/media/${m.id}`),
       codeSent: a.codeSentAt !== null,

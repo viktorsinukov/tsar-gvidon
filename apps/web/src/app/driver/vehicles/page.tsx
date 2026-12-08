@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { prisma } from "@gvidon/db";
 import { VEHICLE_DOCS, docsOf, requireDriver } from "@/server/drivers";
 import { DocUpload } from "@/components/drivers/DocUpload";
+import { DriverTabs } from "@/components/drivers/DriverTabs";
 import { OsagoForm, VehicleForm } from "@/components/drivers/VehicleForm";
 
 export const metadata: Metadata = { title: "Транспорт" };
@@ -17,15 +18,19 @@ export default async function DriverVehicles() {
   const vehicles = await prisma.vehicle.findMany({ where: { driverId: d.session.userId }, orderBy: { createdAt: "asc" } });
   const docs = await Promise.all(vehicles.map((v) => docsOf(d.session.userId, v.id)));
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <h1 className="font-display text-3xl text-navy">Транспорт</h1>
+    <>
+      <h1 className="ch">Профиль и транспорт</h1>
+      <DriverTabs on="vehicles" />
+      <p className="muted" style={{ margin: 0 }}>
+        По массе прицепа и приводу подбираем заказы: тяжёлые бани и бездорожье покажем только подходящим машинам. За 14 дней до конца ОСАГО напомним обновить полис.
+      </p>
       {vehicles.map((v, i) => (
-        <article key={v.id} className="flex flex-col gap-3 rounded-2xl border border-navy/10 bg-white p-4" data-testid="vehicle">
+        <article key={v.id} className="card" style={{ display: "flex", flexDirection: "column", gap: "12px" }} data-testid="vehicle">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-semibold text-navy">
+            <h2 style={{ margin: 0 }}>
               {v.kind === "car" ? "Машина" : "Прицеп"}: {v.brand} {v.model}, {v.year}
             </h2>
-            <span className="rounded-full bg-paper px-2 py-0.5 text-xs" data-testid="vehicle-status">
+            <span className={v.status === "verified" ? "pill ok" : v.status === "pending" ? "pill wait" : "pill bad"} data-testid="vehicle-status">
               {STATUS[v.status]}
             </span>
           </div>
@@ -48,10 +53,10 @@ export default async function DriverVehicles() {
           <DocUpload types={VEHICLE_DOCS} docs={docs[i] ?? []} vehicleId={v.id} />
         </article>
       ))}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-navy">Добавить транспорт</h2>
+      <section className="card">
+        <h2>+ Добавить транспорт</h2>
         <VehicleForm />
       </section>
-    </div>
+    </>
   );
 }

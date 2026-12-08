@@ -1,23 +1,43 @@
+/* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=) */
 import type { Metadata } from "next";
-import { track } from "@/server/metrics";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BATH_TYPES, CHECKLIST, KIT_ITEMS, QUOTE_FAILURE_TEXT, formatHHMM, quoteBath, type ChecklistGroup } from "@gvidon/shared";
-import { SearchForm } from "@/components/search/SearchForm";
-import { inDeliveryZone, publicBath, straightKmFor } from "@/server/catalog";
+import { BATH_TYPES, CHECKLIST, DEFAULT_SETTINGS, QUOTE_FAILURE_TEXT, formatHHMM, discountDelivery, quoteBath, type ChecklistGroup } from "@gvidon/shared";
+import { prisma } from "@gvidon/db";
+import { rub } from "@/lib/format";
 import { mskToDate, parseQuery, toParams } from "@/lib/search";
-import { dt, rub } from "@/lib/format";
+import { inDeliveryZone, publicBath, straightKmFor } from "@/server/catalog";
+import { track } from "@/server/metrics";
 import { publicReviews, ratingOf } from "@/server/reviews";
-import { BookPanel } from "./BookPanel";
+import { AlsoCards, BathCart, CartProvider, type AlsoOption, type BrandOffer, type Offer } from "./cart";
+import { publicBrand } from "@/server/brand";
+import { dayMon } from "@/lib/format";
+import { DatesForm } from "./DatesForm";
 
 export const dynamic = "force-dynamic";
-const WD = ["", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+const MONTHS = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
+const MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+const MONTHS_NOM = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+const GIFT: Record<string, string> = { discount10: "скидка 10 % на следующий заказ", brooms: "веники в подарок" };
+
+function plural(n: number, one: string, few: string, many: string) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+}
+
+/** «20 дек, 12:00» по Москве. */
+function shortDt(d: Date): string {
+  const m = new Date(d.getTime() + 3 * 3_600_000);
+  return `${m.getUTCDate()} ${MONTHS_GEN[m.getUTCMonth()]!.slice(0, 3)}, ${String(m.getUTCHours()).padStart(2, "0")}:${String(m.getUTCMinutes()).padStart(2, "0")}`;
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const b = await publicBath((await params).id);
   return { title: b ? b.title : "Баня не найдена" };
 }
 
+/** Карточка бани по прототипу «3. Карточка бани». */
 export default async function BathPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const bath = await publicBath((await params).id);
   if (!bath) notFound();
@@ -26,172 +46,369 @@ export default async function BathPage({ params, searchParams }: { params: Promi
   const deliveryAt = mskToDate(q.from);
   const pickupAt = mskToDate(q.to);
   const point = q.lat !== null && q.lng !== null ? { lat: q.lat, lng: q.lng } : null;
+  const km = q.self ? null : straightKmFor(bath, point);
 
-  let offer: { ok: true; total: number; rental: number; delivery: number; label: string } | { ok: false; reason: string } | null = null;
+  let offer: Offer | null = null;
+  let offerError: string | null = null;
   if (deliveryAt && pickupAt && (point || q.self)) {
     const busy = bath.busy.some((b) => new Date(b.from) < pickupAt && new Date(b.to) > deliveryAt);
     const zoneOk = q.self || (point ? await inDeliveryZone(bath.id, point) : false);
-    const quote = quoteBath(bath.pricing, { deliveryAt, pickupAt, selfPickup: q.self, straightKm: q.self ? null : straightKmFor(bath, point) });
-    if (busy) offer = { ok: false, reason: "Баня занята на эти даты" };
-    else if (!zoneOk) offer = { ok: false, reason: "Адрес вне зоны доставки этой бани" };
-    else if (!quote.ok) offer = { ok: false, reason: QUOTE_FAILURE_TEXT[quote.reason] };
-    else
+    const quote = quoteBath(bath.pricing, { deliveryAt, pickupAt, selfPickup: q.self, straightKm: km });
+    if (busy) offerError = "Баня занята на эти даты";
+    else if (!zoneOk) offerError = "Адрес вне зоны доставки этой бани";
+    else if (!quote.ok) offerError = QUOTE_FAILURE_TEXT[quote.reason];
+    else {
+      const daily = quote.rental.mode === "daily";
+      const u = quote.rental.units;
       offer = {
-        ok: true,
         total: quote.orderTotal,
         rental: quote.rental.total,
+        rentLabel: daily ? `${u} ${plural(u, "день", "дня", "дней")}${quote.rental.unitPrice ? ` × ${rub(quote.rental.unitPrice)}` : ""}` : `${u} ч`,
         delivery: quote.deliveryTotal,
-        label: quote.rental.mode === "hourly" ? `${quote.rental.units} ч` : `${quote.rental.units} сут.`,
+        deliveryLabel: q.self ? "Самовывоз" : `Доставка и забор${quote.delivery ? `, ${quote.delivery.km} км` : ""}`,
+        deposit: quote.deposit,
+        periodLabel: daily ? `${u} ${plural(u, "день", "дня", "дней")}` : `${u} ч`,
       };
+    }
+  }
+
+  // «Ещё у этого владельца» — если у владельца подключена услуга «Показ допов» и есть даты.
+  const others = bath.owner.showExtras
+    ? await prisma.bath.findMany({ where: { ownerId: bath.ownerId, status: "published", id: { not: bath.id } }, select: { id: true }, orderBy: [{ type: "asc" }, { createdAt: "asc" }], take: 4 })
+    : [];
+  const alsoOptions: AlsoOption[] = [];
+  const tubPct = others.length ? ((await prisma.partnerProfile.findUnique({ where: { userId: bath.ownerId }, select: { tubDiscountPct: true } }))?.tubDiscountPct ?? 0) : 0;
+  if (offer && deliveryAt && pickupAt) {
+    for (const o of others) {
+      const b = await publicBath(o.id);
+      if (!b) continue;
+      if (b.busy.some((x) => new Date(x.from) < pickupAt && new Date(x.to) > deliveryAt)) continue;
+      if (!q.self && point && !(await inDeliveryZone(b.id, point))) continue;
+      const raw = quoteBath(b.pricing, { deliveryAt, pickupAt, selfPickup: q.self, straightKm: q.self ? null : straightKmFor(b, point) });
+      if (!raw.ok) continue;
+      // Чан или купель тем же рейсом — скидка владельца на доставку (как в корзине на сервере)
+      const qt = (b.type === "hot_tub" || b.type === "plunge_pool") && !q.self ? discountDelivery(raw, tubPct) : raw;
+      const u = qt.rental.units;
+      alsoOptions.push({
+        id: b.id,
+        title: b.title,
+        type: BATH_TYPES[b.type as keyof typeof BATH_TYPES] ?? b.type,
+        sub: [b.capacity ? `до ${b.capacity} человек` : null, b.year ? `${b.year} г.` : null].filter(Boolean).join(" · "),
+        photo: b.photos[0] ? `/api/media/${b.photos[0]}?w=320` : null,
+        rentLabel: qt.rental.mode === "daily" ? `${u} ${plural(u, "день", "дня", "дней")}${qt.rental.unitPrice ? ` × ${rub(qt.rental.unitPrice)}` : ""}` : `${u} ч`,
+        rent: qt.rental.total,
+        delivery: qt.deliveryTotal,
+        deposit: qt.deposit,
+        total: qt.orderTotal,
+      });
+    }
   }
 
   const [reviews, ratings] = await Promise.all([publicReviews(bath.id), ratingOf([bath.id])]);
   const rating = ratings.get(bath.id);
-  const groups = (Object.entries(bath.checklist) as [ChecklistGroup, string[]][]).filter(([, items]) => items.length > 0);
+  const city = bath.baseAddress ? (bath.baseAddress.split(",")[0] ?? "").trim() : null;
+
+  // Календарь: месяц доставки (или текущий).
+  const ref = new Date((deliveryAt ?? new Date()).getTime() + 3 * 3_600_000);
+  const year = ref.getUTCFullYear();
+  const month = ref.getUTCMonth();
+  const daysIn = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const firstWd = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
+  const dayStart = (d: number) => Date.UTC(year, month, d) - 3 * 3_600_000;
+  const busyDay = (d: number) => bath.busy.some((b) => new Date(b.from).getTime() < dayStart(d + 1) && new Date(b.to).getTime() > dayStart(d));
+  const mineDay = (d: number) => Boolean(deliveryAt && pickupAt && deliveryAt.getTime() < dayStart(d + 1) && pickupAt.getTime() > dayStart(d));
+  const busyCount = Array.from({ length: daysIn }, (_, i) => i + 1).filter(busyDay).length;
+
+  const windows = bath.pricing.windows;
+  const from = windows.length ? Math.min(...windows.map((w) => w.from)) : null;
+  const to = windows.length ? Math.max(...windows.map((w) => w.to)) : null;
+  const t = bath.pricing.tariff;
+  const deliveryRule = bath.radiusKm
+    ? [`до ${bath.radiusKm} км`, t.pricePerKm ? `${rub(t.pricePerKm)}/км` : null, from !== null && to !== null ? `привоз с ${formatHHMM(from)} до ${formatHHMM(to)}` : null].filter(Boolean).join(", ")
+    : "только самовывоз";
+  const c = DEFAULT_SETTINGS.cancellation;
+
+  const back = `/search?${toParams(q)}`;
+  const checkoutBase = `/checkout?bath=${bath.id}&${toParams(q)}`;
+  const brandOffers: BrandOffer[] =
+    offer && deliveryAt && pickupAt
+      ? (await publicBrand(bath.ownerId, { from: deliveryAt, to: pickupAt })).map((b) => ({ code: b.code, tag: b.tag, title: b.title, branding: b.branding, rent: b.rent, free: b.free ?? 0, freeFrom: b.freeFrom ? dayMon(b.freeFrom) : null }))
+      : [];
+  const photos = bath.photos;
+  const tiles = photos.slice(1, 5);
 
   return (
-    <main className="pb-28">
-      <header className="bg-navy">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-6 py-4">
-          <Link href="/" className="font-display text-lg text-paper">
-            Царь Гвидон
-          </Link>
-          <Link href={`/search?${toParams(q)}`} className="text-sm text-paper/80 hover:text-gold-soft">
-            ← к результатам
-          </Link>
-        </div>
+    <main className="p-Sauna" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff", paddingBottom: "64px" }}>
+      <header style={{ background: "#15263b", padding: "14px 24px", display: "flex", alignItems: "center", gap: "24px" }}>
+        <a href="/" style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "24px", color: "#f3e9d8", textDecoration: "none" }}>
+          Царь Гвидон
+        </a>
+        <a href={back} style={{ color: "#e8dcc6", fontSize: "14px", fontWeight: 600 }}>
+          ← К результатам поиска
+        </a>
       </header>
-
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-8">
-        <div className="flex snap-x gap-3 overflow-x-auto" data-testid="bath-photos">
-          {bath.photos.map((id, i) => (
-            // eslint-disable-next-line @next/next/no-img-element -- фото отдаёт API с проверкой статуса бани
-            <img key={id} src={`/api/media/${id}?w=1280`} alt={`${bath.title}, фото ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} decoding="async" className="h-72 w-[28rem] max-w-[85vw] shrink-0 snap-start rounded-2xl object-cover" />
-          ))}
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-          <div className="flex flex-col gap-8">
-            <div>
-              <h1 className="font-display text-4xl text-navy">{bath.title}</h1>
-              {rating && (
-                <p className="mt-1 text-sm" data-testid="bath-rating">
-                  <span className="text-gold">★</span> {rating.avg.toFixed(1)} · {rating.count} {rating.count === 1 ? "отзыв" : rating.count < 5 ? "отзыва" : "отзывов"}
-                </p>
-              )}
-              <p className="mt-2 text-ink/70">
-                {BATH_TYPES[bath.type as keyof typeof BATH_TYPES]} · до {bath.capacity} чел. · {bath.year} г. выпуска
-                {bath.material && ` · ${bath.material}`}
-                {bath.sizeText && ` · ${bath.sizeText}`}
-                {bath.steamCount > 0 && ` · ${bath.steamCount} парений через сервис`}
-              </p>
-              {bath.description && <p className="mt-4 whitespace-pre-line">{bath.description}</p>}
-            </div>
-
-            {groups.length > 0 && (
-              <section>
-                <h2 className="mb-3 text-xl font-semibold text-navy">Что внутри</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {groups.map(([g, items]) => (
-                    <div key={g}>
-                      <p className="text-sm font-medium text-ink/60">{CHECKLIST[g].title}</p>
-                      <p>{items.map((i) => (CHECKLIST[g].items as Record<string, string>)[i]).join(", ")}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
+      <CartProvider>
+        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "24px 24px 0" }}>
+          <div data-testid="bath-photos" style={{ display: "grid", gridTemplateColumns: photos.length > 1 ? "2fr 1fr 1fr" : "1fr", gridTemplateRows: "200px 200px", gap: "8px", borderRadius: "20px", overflow: "hidden" }}>
+            {photos.length === 0 ? (
+              <div className="ph" style={{ gridRow: "span 2" }}>
+                Фото появятся после модерации
+              </div>
+            ) : (
+              <a href={`/api/media/${photos[0]}?w=1600`} target="_blank" rel="noopener" style={{ gridRow: "span 2", display: "block", background: "#ebdfca" }}>
+                <img src={`/api/media/${photos[0]}?w=1280`} alt={`${bath.title}, фото 1`} fetchPriority="high" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              </a>
             )}
-
-            {bath.kit.length > 0 && (
-              <section>
-                <h2 className="mb-3 text-xl font-semibold text-navy">Входит в комплект</h2>
-                <ul className="flex flex-wrap gap-2">
-                  {bath.kit.map((k) => (
-                    <li key={k.item} className="rounded-full bg-paper px-3 py-1 text-sm">
-                      {KIT_ITEMS[k.item]} × {k.qty}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <section>
-              <h2 className="mb-3 text-xl font-semibold text-navy">Правила</h2>
-              <ul className="flex flex-col gap-1 text-sm">
-                {bath.pricing.windows.length > 0 && (
-                  <li>
-                    Доставка и забор: {bath.pricing.windows.map((w) => `${WD[w.weekday]} ${formatHHMM(w.from)}–${formatHHMM(w.to)}`).join(", ")}
-                    {bath.pricing.tariff.nightSurcharge > 0 && `; вне окон +${rub(bath.pricing.tariff.nightSurcharge)}`}
-                  </li>
+            {tiles.map((id, i) => (
+              <a key={id} href={`/api/media/${id}?w=1600`} target="_blank" rel="noopener" style={{ position: "relative", display: "block", background: "#ebdfca", gridColumn: tiles.length === 1 ? "span 2" : undefined, gridRow: tiles.length === 1 ? "span 2" : tiles.length === 2 ? "span 2" : undefined }}>
+                <img src={`/api/media/${id}?w=640`} alt={`${bath.title}, фото ${i + 2}`} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                {i === tiles.length - 1 && photos.length > 5 && (
+                  <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(12,22,36,.55)", color: "#f3e9d8", font: "700 12px var(--font-manrope)", letterSpacing: ".08em" }}>ЕЩЁ {photos.length - 5} ФОТО</span>
                 )}
-                <li>
-                  Залог {rub(bath.pricing.deposit)} — блокируется и возвращается после сдачи. Уборка, если баню вернули неубранной, — {rub(bath.cleaningFee)}.
-                </li>
-                <li>Отмена: больше чем за 12 ч — бесплатно; от 3 до 12 ч — удерживается 15 %; меньше 3 ч — 30 %.</li>
-                {bath.rules && <li className="whitespace-pre-line">{bath.rules}</li>}
-              </ul>
-            </section>
-
-            {bath.busy.length > 0 && (
-              <section>
-                <h2 className="mb-3 text-xl font-semibold text-navy">Занято</h2>
-                <ul className="flex flex-wrap gap-2 text-sm" data-testid="busy-list">
-                  {bath.busy.slice(0, 12).map((b) => (
-                    <li key={b.from} className="rounded-lg bg-paper px-3 py-1">
-                      {dt(b.from)} — {dt(b.to)}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {reviews.length > 0 && (
-              <section>
-                <h2 className="mb-3 text-xl font-semibold text-navy">Отзывы</h2>
-                <ul className="flex flex-col gap-3" data-testid="reviews">
-                  {reviews.map((r) => (
-                    <li key={r.id} className="rounded-xl bg-white p-4 text-sm">
-                      <p className="text-gold">{"★".repeat(r.rating)}<span className="text-ink/20">{"★".repeat(5 - r.rating)}</span></p>
-                      {r.text && <p className="mt-1">{r.text}</p>}
-                      {r.reply && <p className="mt-2 border-l-2 border-gold pl-3 text-ink/70">Владелец: {r.reply}</p>}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <section>
-              <h2 className="mb-3 text-xl font-semibold text-navy">Зона доставки</h2>
-              <p className="text-sm">
-                {bath.radiusKm ? `До ${bath.radiusKm} км от стоянки${bath.baseAddress ? ` (${bath.baseAddress.split(",").slice(0, 2).join(",")})` : ""}.` : "Только самовывоз."}
-                {bath.pricing.selfPickup && bath.radiusKm ? " Возможен самовывоз." : ""}
-              </p>
-            </section>
+              </a>
+            ))}
+            {photos.slice(5).map((id, i) => (
+              <img key={id} src={`/api/media/${id}?w=640`} alt={`${bath.title}, фото ${i + 6}`} loading="lazy" hidden />
+            ))}
           </div>
 
-          <aside className="lg:sticky lg:top-6 lg:self-start">
-            {offer?.ok ? (
-              <BookPanel
-                bathId={bath.id}
-                query={toParams(q)}
-                summary={{ total: offer.total, rental: offer.rental, delivery: offer.delivery, label: offer.label, deposit: bath.pricing.deposit, self: q.self, from: q.from, to: q.to, addr: q.addr }}
-                extras={bath.extras}
-              />
-            ) : (
-              <div className="flex flex-col gap-4 rounded-2xl border border-navy/10 bg-white p-5">
-                <p className="text-2xl font-semibold text-navy">от {rub(bath.pricing.prices.day3plus)} / сут.</p>
-                {offer && !offer.ok && (
-                  <p role="alert" data-testid="offer-error" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                    {offer.reason}
-                  </p>
-                )}
-                <p className="text-sm text-ink/70">Укажите адрес и время — посчитаем итог с доставкой.</p>
-                <SearchForm initial={q} compact />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "40px", marginTop: "28px", alignItems: "flex-start" }}>
+            <div style={{ flex: "999 1 600px", minWidth: 0, display: "flex", flexDirection: "column", gap: "24px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  {bath.owner.tariff === "brand" && <span style={{ padding: "4px 10px", borderRadius: "6px", background: "#c9962f", font: "800 11px var(--font-manrope)", letterSpacing: ".1em" }}>ЦАРЬ ГВИДОН</span>}
+                  {bath.owner.verified && <span style={{ padding: "4px 10px", borderRadius: "6px", background: "#e3eee3", color: "#3e6a4a", font: "800 11px var(--font-manrope)", letterSpacing: ".1em" }}>✓ ВЛАДЕЛЕЦ ПРОВЕРЕН</span>}
+                </div>
+                <h1 style={{ margin: 0, fontSize: "34px", lineHeight: "40px", fontWeight: 800 }}>{bath.title}</h1>
+                <span style={{ fontSize: "15px", color: "#5a4a3c" }}>
+                  {[BATH_TYPES[bath.type as keyof typeof BATH_TYPES], city ? `база: ${city}` : null, km !== null ? `${Math.round(km)} км от вашего адреса` : null].filter(Boolean).join(" · ")}
+                </span>
+                {bath.description && <p style={{ margin: "4px 0 0", fontSize: "16px", lineHeight: "26px", whiteSpace: "pre-line" }}>{bath.description}</p>}
               </div>
-            )}
-          </aside>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "10px" }} data-testid="bath-rating">
+                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e2e5ea", display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontSize: "22px", fontWeight: 800 }}>{rating ? `★ ${rating.avg.toFixed(1).replace(".", ",")}` : "★ —"}</span>
+                  <span style={{ fontSize: "12px", color: "#5a4a3c" }}>рейтинг</span>
+                </div>
+                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e2e5ea", display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontSize: "22px", fontWeight: 800 }}>{rating?.count ?? 0}</span>
+                  <span style={{ fontSize: "12px", color: "#5a4a3c" }}>{plural(rating?.count ?? 0, "отзыв", "отзыва", "отзывов")} после заказов</span>
+                </div>
+                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e2e5ea", display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontSize: "22px", fontWeight: 800 }}>{bath.year ?? "—"}</span>
+                  <span style={{ fontSize: "12px", color: "#5a4a3c" }}>год производства</span>
+                </div>
+                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #c9962f", background: "#fbf3e0", display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontSize: "22px", fontWeight: 800 }}>{bath.steamCount}</span>
+                  <span style={{ fontSize: "12px", color: "#5a4a3c" }}>парений через «Царь Гвидон»</span>
+                </div>
+              </div>
+
+              <div className="box">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "12px", flexWrap: "wrap" }}>
+                  <h2 className="h2" style={{ margin: 0 }}>
+                    Что внутри
+                  </h2>
+                  <span style={{ fontSize: "12px", color: "#5a4a3c" }}>
+                    заполняет владелец · <span style={{ color: "#3e6a4a", fontWeight: 800 }}>✓</span> есть · <span style={{ color: "#a09a92" }}>—</span> нет
+                  </span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px 24px" }} data-testid="checklist">
+                  {(Object.entries(CHECKLIST) as [ChecklistGroup, (typeof CHECKLIST)[ChecklistGroup]][]).map(([g, def]) => {
+                    const have = bath.checklist[g] ?? {};
+                    const rows: { name: string; val: string; on: boolean }[] = [
+                      ...(g === "main"
+                        ? [
+                            { name: "Тип", val: [BATH_TYPES[bath.type as keyof typeof BATH_TYPES]?.toLowerCase(), bath.sizeText].filter(Boolean).join(", "), on: true },
+                            ...(bath.capacity ? [{ name: "Вместимость", val: `до ${bath.capacity}`, on: true }] : []),
+                          ]
+                        : []),
+                      ...Object.entries(def.items).map(([k, name]) => ({ name, val: have[k] ?? "", on: k in have })),
+                    ];
+                    return (
+                      <div key={g} style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
+                        <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: ".12em", color: "#7b3f22", marginBottom: "3px" }}>{def.title.toUpperCase()}</span>
+                        {rows.map((it) => (
+                          <div key={it.name} style={{ display: "flex", gap: "6px", fontSize: "13px", lineHeight: "19px", color: it.on ? "#15263b" : "#8a8580" }}>
+                            <span style={{ width: "12px", fontWeight: 800, color: it.on ? "#3e6a4a" : "#a09a92" }}>{it.on ? "✓" : "—"}</span>
+                            <span style={{ flex: 1 }}>{it.name}</span>
+                            <span style={{ color: "#5a4a3c" }}>{it.on ? it.val : ""}</span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {bath.kit.length > 0 && (
+                <div className="box">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "12px", flexWrap: "wrap" }}>
+                    <h2 className="h2" style={{ margin: 0 }}>
+                      Входит в комплект
+                    </h2>
+                    <span style={{ fontSize: "12px", color: "#5a4a3c" }}>бесплатно, уже в цене аренды</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "8px 24px" }} data-testid="kit">
+                    {bath.kit.map((k) => (
+                      <div key={k.item} style={{ display: "flex", gap: "10px", alignItems: "baseline", padding: "8px 0", borderBottom: "1px solid #e2e5ea", fontSize: "14px" }}>
+                        <strong style={{ minWidth: "64px", color: "#9a5b34", fontVariantNumeric: "tabular-nums" }}>{k.qty}</strong>
+                        <span style={{ flex: 1 }}>
+                          <strong>{k.label}</strong>
+                          {k.note && <span style={{ display: "block", fontSize: "12px", color: "#5a4a3c" }}>{k.note}</span>}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <span style={{ display: "block", marginTop: "10px", fontSize: "13px", color: "#5a4a3c" }}>Нужно больше? Дополнительные веники, шапки и полотенца — в блоке «Добавить к заказу» справа.</span>
+                </div>
+              )}
+
+              <div className="box">
+                <h2 className="h2">Занятость в {MONTHS[month]}</h2>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "6px", maxWidth: "460px" }} data-testid="busy-calendar">
+                  {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
+                    <span key={d} className="day" style={{ color: "#5a4a3c", height: "24px" }}>
+                      {d}
+                    </span>
+                  ))}
+                  {Array.from({ length: firstWd }, (_, i) => (
+                    <span key={`e${i}`} className="day" />
+                  ))}
+                  {Array.from({ length: daysIn }, (_, i) => i + 1).map((d) => {
+                    const mine = mineDay(d);
+                    const b = !mine && busyDay(d);
+                    return (
+                      <span key={d} className="day" style={{ background: mine ? "#c9962f" : b ? "#e2e5ea" : "#ffffff", color: b ? "#7a6a5c" : "#15263b", textDecoration: b ? "line-through" : "none" }} aria-label={`${d} ${MONTHS_GEN[month]}${mine ? ", ваши даты" : b ? ", занято" : ""}`}>
+                        {d}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginTop: "12px", fontSize: "13px", color: "#5a4a3c" }}>
+                  <span>
+                    <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "3px", background: "#c9962f" }} /> ваши даты
+                  </span>
+                  <span>
+                    <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "3px", background: "#e2e5ea" }} /> занято
+                  </span>
+                  <span>
+                    В {MONTHS[month]} занята {busyCount} {plural(busyCount, "день", "дня", "дней")} из {daysIn}
+                  </span>
+                </div>
+              </div>
+
+              <div className="box">
+                <h2 className="h2">Правила владельца</h2>
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }} id="rules" data-testid="owner-rules">
+                  <div className="row">
+                    <span>Доставка</span>
+                    <strong style={{ textAlign: "right" }}>{deliveryRule}</strong>
+                  </div>
+                  <div className="row">
+                    <span>Самовывоз</span>
+                    <strong style={{ textAlign: "right" }}>{bath.pricing.selfPickup ? "можно, нужен фаркоп" : "нет"}</strong>
+                  </div>
+                  <div className="row">
+                    <span>Залог</span>
+                    <strong style={{ textAlign: "right" }}>{rub(bath.pricing.deposit)} — заморозим и вернём после сдачи</strong>
+                  </div>
+                  {bath.cleaningFee > 0 && (
+                    <div className="row">
+                      <span>Если сдать баню грязной</span>
+                      <strong style={{ textAlign: "right" }}>удержим {rub(bath.cleaningFee)} из залога</strong>
+                    </div>
+                  )}
+                  <div className="row">
+                    <span>Отмена</span>
+                    <strong style={{ textAlign: "right" }}>
+                      бесплатно за {c.freeBeforeHours} ч · за {c.freeBeforeHours}–{c.lateBeforeHours} ч −{c.midRetainBp / 100} % · менее {c.lateBeforeHours} ч −{c.lateRetainBp / 100} %
+                    </strong>
+                  </div>
+                  <div className="row">
+                    <span>Телефон владельца</span>
+                    <strong style={{ textAlign: "right" }}>откроется за {DEFAULT_SETTINGS.timers.phonesOpenBeforeHours} ч до доставки</strong>
+                  </div>
+                  {bath.reviewGift && GIFT[bath.reviewGift] && (
+                    <div className="row">
+                      <span>Подарок за отзыв</span>
+                      <strong style={{ textAlign: "right" }}>{GIFT[bath.reviewGift]}</strong>
+                    </div>
+                  )}
+                  {bath.rules && (
+                    <div className="row">
+                      <span>Ещё от владельца</span>
+                      <strong style={{ textAlign: "right", whiteSpace: "pre-line" }}>{bath.rules}</strong>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {alsoOptions.length > 0 && (
+                <div className="box">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "12px", flexWrap: "wrap" }}>
+                    <h2 className="h2" style={{ margin: 0 }}>
+                      Ещё у этого владельца
+                    </h2>
+                    <span style={{ fontSize: "12px", color: "#5a4a3c" }}>на те же даты · привезут одним рейсом с баней</span>
+                  </div>
+                  <AlsoCards options={alsoOptions} />
+                </div>
+              )}
+
+              {reviews.length > 0 && (
+                <div className="box">
+                  <h2 className="h2">Отзывы{rating ? ` · ★ ${rating.avg.toFixed(1).replace(".", ",")}` : ""}</h2>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }} data-testid="reviews">
+                    {reviews.map((r) => {
+                      const d = new Date(r.createdAt.getTime() + 3 * 3_600_000);
+                      return (
+                        <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                          <span style={{ fontSize: "13px", color: "#5a4a3c" }}>
+                            {r.author} · {MONTHS_NOM[d.getUTCMonth()]} {d.getUTCFullYear()} · <span style={{ color: "#c9962f" }}>{"★".repeat(r.rating)}</span>
+                            <span style={{ color: "#d9cbb3" }}>{"★".repeat(5 - r.rating)}</span> · заказ подтверждён
+                          </span>
+                          {r.text && <span style={{ lineHeight: "24px" }}>{r.text}</span>}
+                          {r.reply && <span style={{ marginTop: "4px", paddingLeft: "12px", borderLeft: "2px solid #c9962f", color: "#5a4a3c", fontSize: "14px" }}>Владелец: {r.reply}</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <aside style={{ flex: "1 1 360px", minWidth: "300px", position: "sticky", top: "16px" }} aria-label="Бронирование">
+              {offer && deliveryAt && pickupAt ? (
+                <BathCart
+                  bathTitle={bath.title}
+                  offer={offer}
+                  extras={bath.extras}
+                  alsoOptions={alsoOptions}
+                  dates={{ from: shortDt(deliveryAt), to: shortDt(pickupAt), addr: q.self ? "самовывоз со стоянки владельца" : q.addr || "ваш адрес" }}
+                  checkoutBase={checkoutBase}
+                  brand={brandOffers}
+                />
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "24px", borderRadius: "20px", background: "#f4f5f7", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <span style={{ fontSize: "28px", fontWeight: 800 }}>от {rub(bath.pricing.prices.day3plus)}</span>
+                    <span style={{ fontSize: "13px", color: "#5a4a3c" }}>за сутки</span>
+                  </div>
+                  {offerError && (
+                    <p role="alert" data-testid="offer-error" style={{ margin: 0, padding: "8px 12px", borderRadius: "10px", background: "#f9eeda", color: "#7b5a12", fontSize: "14px", fontWeight: 600 }}>
+                      {offerError}
+                    </p>
+                  )}
+                  <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Укажите даты и адрес — посчитаем итог с доставкой.</span>
+                  <DatesForm bathId={bath.id} q={q} />
+                </div>
+              )}
+            </aside>
+          </div>
         </div>
-      </div>
+      </CartProvider>
     </main>
   );
 }

@@ -22,9 +22,12 @@ export async function GET(req: Request) {
   const blocks = await prisma.calendarBlock.findMany({
     where: { bath: { ownerId: owner.session.userId }, startsAt: { lt: end }, endsAt: { gt: start } },
     orderBy: { startsAt: "asc" },
-    select: { id: true, bathId: true, kind: true, startsAt: true, endsAt: true, note: true },
+    select: { id: true, bathId: true, kind: true, startsAt: true, endsAt: true, note: true, orderId: true },
   });
-  return NextResponse.json({ blocks }, { headers: noStore });
+  const ids = blocks.map((b) => b.orderId).filter((x): x is string => !!x);
+  const waiting = ids.length ? await prisma.order.findMany({ where: { id: { in: ids }, status: "awaiting_confirmation" }, select: { id: true } }) : [];
+  const w = new Set(waiting.map((o) => o.id));
+  return NextResponse.json({ blocks: blocks.map((b) => ({ id: b.id, bathId: b.bathId, kind: b.kind, startsAt: b.startsAt, endsAt: b.endsAt, note: b.note, awaiting: b.orderId ? w.has(b.orderId) : false })) }, { headers: noStore });
 }
 
 const Body = z

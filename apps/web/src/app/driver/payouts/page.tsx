@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Выплаты" };
 export default async function DriverPayouts({ searchParams }: { searchParams: Promise<PayoutParams> }) {
   const d = await requireDriver();
   if (!d) return null;
-  return <PayoutsView userId={d.session.userId} sp={await searchParams} lead="Выплаты — раз в 14 дней за рейсы завершённых заказов, за вычетом 10 %." />;
+  return <PayoutsView role="driver" userId={d.session.userId} sp={await searchParams} lead="Выплаты — раз в 14 дней за рейсы завершённых заказов, за вычетом 10 %." />;
 }

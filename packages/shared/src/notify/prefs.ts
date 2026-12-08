@@ -8,6 +8,7 @@ export const NOTIFY_EVENTS = {
   order_status: { title: "Подтверждение и отказ по моим заказам", hint: "", channels: ["sms", "push"] },
   chat: { title: "Сообщения в чате заказа", hint: "", channels: ["push"] },
   trips: { title: "Водители: взятые рейсы и встречные цены", hint: "", channels: ["sms", "push"] },
+  bather: { title: "Банщики: заявки, предложения и выбор мастера", hint: "", channels: ["push"] },
 } as const;
 
 export type NotifyEvent = keyof typeof NOTIFY_EVENTS;

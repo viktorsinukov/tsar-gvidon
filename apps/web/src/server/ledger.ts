@@ -61,6 +61,8 @@ export async function settleCompletedOrder(orderId: string) {
   }
   await writeEntries(o.bath.ownerId, o.id, [...ownerSettlement({ id: o.id, rent: o.rentTotal, extras: o.extrasTotal, delivery: Math.max(0, ownerDelivery), ownerDelivers: true }, tariff), ...counter]);
   await prisma.trip.updateMany({ where: { orderId, status: "assigned" }, data: { status: "done" } });
+  // Парение состоялось вместе с арендой — начисление мастеру, анкета здоровья удаляется.
+  await import("./bathers").then((m) => m.completeRequestForOrder(orderId));
 }
 
 export async function settleCancellation(orderId: string, ownerId: string, retained: number) {
