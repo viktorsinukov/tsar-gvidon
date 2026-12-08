@@ -1,8 +1,8 @@
 import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { prisma, Prisma } from "@gvidon/db";
-import { DEFAULT_SETTINGS, generateCertificateCode, maskPhone, normalizeCertificateCode, normalizeRuPhone } from "@gvidon/shared";
-import { decryptFieldText, encryptField } from "@gvidon/shared/server";
+import { DEFAULT_SETTINGS, maskPhone, normalizeRuPhone } from "@gvidon/shared";
+import { decryptFieldText, encryptField, generateCertificateCode, normalizeCertificateCode } from "@gvidon/shared/server";
 import { randomToken } from "./crypto";
 import { emailSender } from "./email";
 import { env } from "./env";
@@ -26,7 +26,7 @@ function phoneOf(c: { id: string; recipientPhoneEnc: Uint8Array }): string {
 }
 
 function rubText(k: number): string {
-  return `${Math.round(k / 100).toLocaleString("ru-RU").replace(/ /g, " ")} ₽`;
+  return `${Math.round(k / 100).toLocaleString("ru-RU").replace(/\u00a0/g, " ")} ₽`;
 }
 
 export interface BuyInput {

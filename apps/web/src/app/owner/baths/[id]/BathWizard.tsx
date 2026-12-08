@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- закрытые файлы отдаются API с проверкой прав */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BATH_TYPES, CHECKLIST, EXTRA_CATALOG, EXTRA_CATEGORIES, KIT_ITEMS, MAX_PHOTOS, MIN_PHOTOS, formatHHMM, parseHHMM, type BathTypeCode, type ChecklistGroup, type City, type ExtraCategory } from "@gvidon/shared";
+import { BATH_TYPES, CHECKLIST, EXTRA_CATALOG, EXTRA_CATEGORIES, KIT_ITEMS, MAX_PHOTOS, MIN_PHOTOS, formatHHMM, type BathTypeCode, type ChecklistGroup, type City, type ExtraCategory } from "@gvidon/shared";
 import { api, STATUS_LABELS } from "@/components/ui";
 import type { BathView } from "@/server/owner";
 

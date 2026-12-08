@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const REC = 10_000;
-const rub = (n: number) => `${n.toLocaleString("ru-RU").replace(/ |,/g, " ")} ₽`;
+const rub = (n: number) => `${n.toLocaleString("ru-RU").replace(/\u00a0|,/g, " ")} ₽`;
 const KEY = "gv_gift_draft";
 
 interface Draft {

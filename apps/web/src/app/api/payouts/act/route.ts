@@ -29,5 +29,5 @@ export async function GET(req: Request) {
     [csv("Удержано"), csv(summary.withheld / 100)].join(";"),
     [csv("Итого"), csv(summary.total / 100)].join(";"),
   ];
-  return new NextResponse(`﻿${lines.join("\r\n")}`, { headers: { ...noStore, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="akt-sverki.csv"` } });
+  return new NextResponse(`\uFEFF${lines.join("\r\n")}`, { headers: { ...noStore, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="akt-sverki.csv"` } });
 }
