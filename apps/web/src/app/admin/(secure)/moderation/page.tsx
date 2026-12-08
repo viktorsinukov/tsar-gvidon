@@ -26,7 +26,7 @@ export default async function ModerationQueue() {
       ) : (
         <div className="overflow-x-auto">
         <table className="w-full text-left text-sm" data-testid="moderation-queue">
-          <thead className="text-ink/60">
+          <thead className="text-ink/70">
             <tr>
               <th className="py-2 pr-4 font-medium">Баня</th>
               <th className="py-2 pr-4 font-medium">Тип</th>

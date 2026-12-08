@@ -28,7 +28,7 @@ export function NotifyForm({ off: initial, owner, telegramLinked }: { off: strin
       {events.map((e) => (
         <fieldset key={e} className="rounded-2xl bg-white p-4" data-testid={`notify-${e}`}>
           <legend className="font-semibold text-navy">{NOTIFY_EVENTS[e].title}</legend>
-          {NOTIFY_EVENTS[e].hint && <p className="mb-2 text-xs text-ink/60">{NOTIFY_EVENTS[e].hint}</p>}
+          {NOTIFY_EVENTS[e].hint && <p className="mb-2 text-xs text-ink/70">{NOTIFY_EVENTS[e].hint}</p>}
           <div className="flex flex-wrap gap-4 text-sm">
             {(NOTIFY_EVENTS[e].channels as readonly NotifyChannel[]).map((c) => {
               const k = notifyKey(e, c);
@@ -36,7 +36,7 @@ export function NotifyForm({ off: initial, owner, telegramLinked }: { off: strin
                 <label key={k} className="flex items-center gap-2">
                   <input type="checkbox" className="size-5" checked={!off.includes(k)} onChange={(ev) => toggle(k, ev.target.checked)} aria-label={`${NOTIFY_EVENTS[e].title}: ${NOTIFY_CHANNELS[c]}`} />
                   {NOTIFY_CHANNELS[c]}
-                  {c === "telegram" && !telegramLinked && <span className="text-xs text-ink/50">(не подключён)</span>}
+                  {c === "telegram" && !telegramLinked && <span className="text-xs text-ink/70">(не подключён)</span>}
                 </label>
               );
             })}

@@ -188,7 +188,7 @@ export function BathCart({
   const ex = chosen.map((e) => `${e.id}:${qty[e.id]}`).join(",");
   const br = brandOn.map((b) => `${b.code}:${bq(b.code)}`).join(",");
   const href = `${checkoutBase}${ex ? `&ex=${encodeURIComponent(ex)}` : ""}${br ? `&br=${encodeURIComponent(br)}` : ""}${alsoOn.length ? `&also=${alsoOn.map((x) => x.id).join(",")}` : ""}${bather.sent ? `&bather=${bather.h}-${bather.a}-${bather.k}` : ""}`;
-  const fieldBox = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff", font: "800 10px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" } as const;
+  const fieldBox = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" } as const;
   const fieldVal = { font: "600 14px var(--font-manrope)", color: "#15263b", letterSpacing: "normal" } as const;
   const opt = (on: boolean) => ({ flex: "none", minWidth: "40px", height: "40px", padding: "0 10px", borderRadius: "10px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", font: "800 14px var(--font-manrope)", color: on ? "#ffffff" : "#15263b", cursor: "pointer" }) as const;
 
@@ -237,7 +237,7 @@ export function BathCart({
               ] as const
             ).map(([label, key, vals, fmt]) => (
               <div key={key} style={{ display: "flex", flexDirection: "column", gap: "6px" }} role="group" aria-label={label}>
-                <span style={{ font: "800 10px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" }}>{label}</span>
+                <span style={{ font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" }}>{label}</span>
                 <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "2px" }}>
                   {vals.map((v) => (
                     <button key={v} type="button" aria-pressed={bather[key] === v} onClick={() => setBather({ [key]: v, sent: false })} style={opt(bather[key] === v)}>
@@ -274,7 +274,7 @@ export function BathCart({
               const none = b.free === 0;
               return (
                 <div key={b.code} style={{ display: "flex", gap: "10px", alignItems: "center", padding: "10px", borderRadius: "12px", background: n > 0 ? "#fbf3e0" : "#ffffff", border: `1.5px solid ${n > 0 ? "#c9962f" : "#e2e5ea"}`, opacity: none ? 0.6 : 1 }}>
-                  <div className="ph" style={{ width: "64px", height: "48px", flex: "none", fontSize: "9px" }}>
+                  <div className="ph" style={{ width: "64px", height: "48px", flex: "none", fontSize: "11px" }}>
                     {b.tag}
                   </div>
                   <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "2px", fontSize: "13px" }}>
@@ -338,7 +338,7 @@ export function BathCart({
               })}
           </div>
         )}
-        {tab !== "bather" && tab !== "brand" && <span style={{ fontSize: "11px", color: "#8a8580" }}>Цены задаёт владелец бани.</span>}
+        {tab !== "bather" && tab !== "brand" && <span style={{ fontSize: "11px", color: "#6f6a64" }}>Цены задаёт владелец бани.</span>}
       </fieldset>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "6px", paddingTop: "12px", borderTop: "1px solid #e2e5ea", fontSize: "14px" }} data-testid="cart">

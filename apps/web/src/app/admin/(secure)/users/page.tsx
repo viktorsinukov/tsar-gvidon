@@ -28,7 +28,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <h1 className="font-display mb-6 text-3xl text-navy">Пользователи</h1>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm" data-testid="users-table">
-          <thead className="text-ink/60">
+          <thead className="text-ink/70">
             <tr>
               <th className="py-2 pr-4 font-medium">Телефон</th>
               <th className="py-2 pr-4 font-medium">Роли</th>

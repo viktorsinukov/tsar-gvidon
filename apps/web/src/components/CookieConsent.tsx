@@ -52,7 +52,7 @@ export function CookieConsent({ metrikaId, nonce }: { metrikaId: string; nonce: 
   if (choice !== null) return null;
   return (
     <div role="region" aria-label="Настройки cookies" className="border-b border-navy/10 bg-white px-4 py-3 text-sm" data-testid="cookie-banner">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-3">
       <p className="min-w-0 flex-1">
         Мы используем необходимые cookies для работы сайта и — с вашего согласия — Яндекс Метрику, чтобы делать сайт удобнее.{" "}
         <Link href="/legal/cookies" className="text-navy underline">

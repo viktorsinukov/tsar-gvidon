@@ -222,7 +222,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                     <div style={{ display: "flex", flexDirection: "column" }} data-testid="checkout-lines">
                       {lines.map((l) => (
                         <div key={l.name} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 0", borderBottom: "1px solid #e2e5ea", flexWrap: "wrap" }}>
-                          <span style={{ flex: "none", minWidth: "110px", padding: "2px 8px", borderRadius: "6px", background: "#ffffff", font: "800 10px var(--font-manrope)", letterSpacing: ".1em", color: "#7b3f22", textAlign: "center" }}>{l.kind}</span>
+                          <span style={{ flex: "none", minWidth: "110px", padding: "2px 8px", borderRadius: "6px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".1em", color: "#7b3f22", textAlign: "center" }}>{l.kind}</span>
                           <span style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: "160px" }}>
                             <strong style={{ fontSize: "15px" }}>{l.name}</strong>
                             {l.note && <span style={{ fontSize: "12px", color: "#5a4a3c" }}>{l.note}</span>}

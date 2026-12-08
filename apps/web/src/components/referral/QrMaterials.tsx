@@ -92,7 +92,7 @@ export function QrMaterials({ url, qrSvg, qrPng, partner }: { url: string; qrSvg
             <img src={qrSvg} alt="QR-код" style={{ width: "80mm", height: "80mm" }} />
             <div>
               <p className="text-base text-navy">Наведите камеру телефона на код</p>
-              <p className="mt-1 font-mono text-sm text-ink/60">{short}</p>
+              <p className="mt-1 font-mono text-sm text-ink/70">{short}</p>
             </div>
           </div>
         )}
@@ -105,7 +105,7 @@ export function QrMaterials({ url, qrSvg, qrPng, partner }: { url: string; qrSvg
                   <p className="text-[9pt] uppercase tracking-[0.2em] text-gold">Царь Гвидон</p>
                   <p className="font-display text-[13pt] leading-tight text-navy">Баня приедет к вам</p>
                   <p className="text-[8pt] leading-snug text-ink/80">{offer}</p>
-                  <p className="font-mono text-[7pt] text-ink/60">{short}</p>
+                  <p className="font-mono text-[7pt] text-ink/70">{short}</p>
                 </div>
               </div>
             ))}

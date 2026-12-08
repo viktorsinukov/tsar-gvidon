@@ -37,7 +37,7 @@ export function BookPanel({
         <p className="text-3xl font-semibold text-navy" data-testid="offer-total">
           {rub(summary.total + extrasTotal)}
         </p>
-        <p className="text-sm text-ink/60">+ залог {rub(summary.deposit)}</p>
+        <p className="text-sm text-ink/70">+ залог {rub(summary.deposit)}</p>
       </div>
       <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
         <dt>Аренда, {summary.label}</dt>
@@ -51,7 +51,7 @@ export function BookPanel({
           </>
         )}
       </dl>
-      <p className="text-xs text-ink/60">
+      <p className="text-xs text-ink/70">
         {summary.from.replace("T", " ")} → {summary.to.replace("T", " ")} (МСК){summary.addr && ` · ${summary.addr}`}
       </p>
 
@@ -60,7 +60,7 @@ export function BookPanel({
           <legend className="pt-3 font-semibold text-navy">Добавить к заказу</legend>
           {Object.entries(byCat).map(([cat, items]) => (
             <div key={cat}>
-              <p className="text-xs font-medium uppercase tracking-wide text-ink/50">{EXTRA_CATEGORIES[cat as ExtraCategory]}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-ink/70">{EXTRA_CATEGORIES[cat as ExtraCategory]}</p>
               {items.map((e) => (
                 <div key={e.id} className="flex items-center justify-between gap-2 py-1 text-sm">
                   <span>
@@ -90,7 +90,7 @@ export function BookPanel({
       >
         Заказать
       </Link>
-      <p className="text-xs text-ink/60">Оплата — после подтверждения владельцем (онлайн-оплата появится позже).</p>
+      <p className="text-xs text-ink/70">Оплата — после подтверждения владельцем (онлайн-оплата появится позже).</p>
     </div>
   );
 }

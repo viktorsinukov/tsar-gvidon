@@ -29,7 +29,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
     <label className="flex min-w-0 flex-col gap-1">
       <span className="text-sm font-medium">{label}</span>
       {children}
-      {hint && <span className="text-xs text-ink/60">{hint}</span>}
+      {hint && <span className="text-xs text-ink/70">{hint}</span>}
     </label>
   );
 }

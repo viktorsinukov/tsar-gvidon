@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { City } from "@gvidon/shared";
 import { defaultPeriod, toParams, type SearchQuery } from "@/lib/search";
 
-const box = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff", font: "800 10px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c", position: "relative" } as const;
+const box = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c", position: "relative" } as const;
 const inp = { border: 0, background: "transparent", font: "600 14px var(--font-manrope)", color: "#15263b", padding: 0, outline: "none", width: "100%", letterSpacing: "normal" } as const;
 
 /** Даты и адрес на карточке бани, если пришли не из поиска: «Посчитать» — итог с доставкой. */

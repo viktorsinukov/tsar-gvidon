@@ -9,13 +9,13 @@ export function ServicePage({ kind, kicker, title, lead, points }: { kind: "cert
       <PublicHeader />
       <main>
         <section className="bg-navy text-paper">
-          <div className="mx-auto max-w-6xl px-6 py-14">
+          <div className="mx-auto max-w-[1240px] px-6 py-14">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">{kicker}</p>
             <h1 className="font-display mt-3 text-4xl leading-tight sm:text-5xl">{title}</h1>
             <p className="mt-4 max-w-2xl text-lg text-paper/80">{lead}</p>
           </div>
         </section>
-        <section className="mx-auto grid max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[1fr_minmax(0,420px)]">
+        <section className="mx-auto grid max-w-[1240px] gap-10 px-6 py-12 lg:grid-cols-[1fr_minmax(0,420px)]">
           <div>
             <ul className="grid gap-4 sm:grid-cols-2">
               {points.map((p) => (

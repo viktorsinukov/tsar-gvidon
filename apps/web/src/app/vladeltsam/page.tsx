@@ -28,7 +28,7 @@ export default function ForOwners() {
       <JsonLd data={faqLd(OWNER_FAQ)} />
       <main>
         <section className="bg-navy text-paper">
-          <div className="mx-auto max-w-6xl px-6 py-14">
+          <div className="mx-auto max-w-[1240px] px-6 py-14">
             <h1 className="font-display max-w-3xl text-4xl leading-tight sm:text-5xl">Сдавайте мобильную баню — заявки приходят сами</h1>
             <p className="mt-4 max-w-2xl text-lg text-paper/80">Бочки, квадро, бани на колёсах, чаны и купели. Размещение бесплатно, комиссия от 7 % только с завершённых заказов.</p>
             <Link href="/become-owner" className="btn mt-8 inline-flex items-center rounded-full bg-gold px-6 font-semibold text-navy" data-testid="owner-cta">
@@ -36,7 +36,7 @@ export default function ForOwners() {
             </Link>
           </div>
         </section>
-        <section className="mx-auto grid max-w-6xl gap-4 px-6 py-12 md:grid-cols-3">
+        <section className="mx-auto grid max-w-[1240px] gap-4 px-6 py-12 md:grid-cols-3">
           {BENEFITS.map((b) => (
             <div key={b.t} className="rounded-2xl bg-white p-5">
               <h2 className="text-lg font-semibold text-navy">{b.t}</h2>
@@ -45,14 +45,14 @@ export default function ForOwners() {
           ))}
         </section>
         <section className="bg-paper">
-          <div className="mx-auto max-w-6xl px-6 py-12">
+          <div className="mx-auto max-w-[1240px] px-6 py-12">
             <h2 className="font-display mb-6 text-3xl text-navy">Тарифы</h2>
             <div className="grid gap-4 md:grid-cols-3" data-testid="tariffs">
               {Object.values(TARIFF_INFO).map((t) => (
                 <div key={t.title} className="rounded-2xl bg-white p-5">
                   <h3 className="text-lg font-semibold text-navy">{t.title}</h3>
                   <p className="font-display mt-2 text-3xl text-gold">{t.commission}</p>
-                  <p className="text-sm text-ink/60">{t.fee ? `+ ${formatRub(t.fee)} в месяц` : "без абонплаты"}</p>
+                  <p className="text-sm text-ink/70">{t.fee ? `+ ${formatRub(t.fee)} в месяц` : "без абонплаты"}</p>
                   <ul className="mt-3 list-inside list-disc text-sm text-ink/80">
                     {t.features.map((f) => (
                       <li key={f}>{f}</li>

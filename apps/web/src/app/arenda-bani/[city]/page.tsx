@@ -81,7 +81,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
         <JsonLd key={i} data={d} />
       ))}
       <section className="bg-navy text-paper">
-        <div className="mx-auto max-w-6xl px-6 py-12">
+        <div className="mx-auto max-w-[1240px] px-6 py-12">
           <h1 className="font-display mb-3 text-4xl">Аренда мобильной бани {inCity(city.name)}</h1>
           <p className="mb-6 max-w-2xl text-paper/80">
             Привезём баню-бочку, квадро, баню на колёсах, чан или купель к дому, на дачу или на базу отдыха. Цена с доставкой — сразу, владелец подтвердит заявку за 10 минут.
@@ -89,7 +89,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
           <SearchForm initial={q} />
         </div>
       </section>
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-[1240px] px-6 py-10">
         <h2 className="font-display mb-6 text-2xl text-navy">
           {baths.length > 0 ? `Бани с доставкой ${inCity(city.name)}: ${baths.length}` : `Скоро ${inCity(city.name)}`}
         </h2>
@@ -107,7 +107,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                   <Link href={`/baths/${b.id}?${toParams(q)}`} className="font-semibold text-navy hover:underline">
                     {b.title}
                   </Link>
-                  <p className="text-sm text-ink/60">
+                  <p className="text-sm text-ink/70">
                     {BATH_TYPES[b.type as keyof typeof BATH_TYPES]} · до {b.capacity} чел.
                     {ratings.get(b.id) && ` · ★ ${ratings.get(b.id)?.avg.toFixed(1)}`}
                   </p>
@@ -119,7 +119,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
         )}
       </section>
       {nearby.length > 0 && (
-        <section className="mx-auto max-w-6xl px-6 pb-6">
+        <section className="mx-auto max-w-[1240px] px-6 pb-6">
           <h2 className="mb-3 text-lg font-semibold text-navy">Рядом</h2>
           <ul className="flex flex-wrap gap-2">
             {nearby.map((c) => (

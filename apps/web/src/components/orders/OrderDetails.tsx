@@ -22,22 +22,22 @@ export function OrderDetails({ v }: { v: OrderView }) {
     <div className="flex flex-col gap-4">
       <section className="rounded-2xl bg-white p-5 text-sm">
         <p>
-          <span className="text-ink/60">Доставка:</span> {dt(v.deliveryAt)}
+          <span className="text-ink/70">Доставка:</span> {dt(v.deliveryAt)}
         </p>
         <p>
-          <span className="text-ink/60">Забор:</span> {dt(v.pickupAt)}
+          <span className="text-ink/70">Забор:</span> {dt(v.pickupAt)}
         </p>
         <p>
-          <span className="text-ink/60">{v.selfPickup ? "Самовывоз:" : "Адрес:"}</span> {v.addressText}
+          <span className="text-ink/70">{v.selfPickup ? "Самовывоз:" : "Адрес:"}</span> {v.addressText}
         </p>
         {v.comment && (
           <p>
-            <span className="text-ink/60">Пожелания:</span> {v.comment}
+            <span className="text-ink/70">Пожелания:</span> {v.comment}
           </p>
         )}
         <p className="mt-2" data-testid="counterpart">
-          <span className="text-ink/60">{v.as === "client" ? "Владелец" : "Клиент"}:</span> {v.counterpart.name}, {v.counterpart.phone}
-          {!v.counterpart.revealed && <span className="text-ink/50"> — телефон откроется за 3 ч до доставки</span>}
+          <span className="text-ink/70">{v.as === "client" ? "Владелец" : "Клиент"}:</span> {v.counterpart.name}, {v.counterpart.phone}
+          {!v.counterpart.revealed && <span className="text-ink/70"> — телефон откроется за 3 ч до доставки</span>}
         </p>
       </section>
 
@@ -54,8 +54,8 @@ export function OrderDetails({ v }: { v: OrderView }) {
           ))}
           <dt className="border-t border-navy/10 pt-2 font-semibold">Итого</dt>
           <dd className="border-t border-navy/10 pt-2 font-semibold">{rub(v.totals.order)}</dd>
-          <dt className="text-ink/60">Залог</dt>
-          <dd className="text-ink/60">{rub(v.totals.deposit)}</dd>
+          <dt className="text-ink/70">Залог</dt>
+          <dd className="text-ink/70">{rub(v.totals.deposit)}</dd>
         </dl>
       </section>
 

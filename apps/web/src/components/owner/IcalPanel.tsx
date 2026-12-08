@@ -64,7 +64,7 @@ function BathIcal({ bath }: { bath: IcalBath }) {
             {copied ? "Скопировано" : "Копировать"}
           </button>
         </div>
-        <span className="text-xs text-ink/60">Ссылка секретная: в ленте только занятость, без данных клиентов.</span>
+        <span className="text-xs text-ink/70">Ссылка секретная: в ленте только занятость, без данных клиентов.</span>
       </div>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -111,7 +111,7 @@ function BathIcal({ bath }: { bath: IcalBath }) {
           }}
         />
       </label>
-      {bath.syncedAt && <p className="text-xs text-ink/60">Последняя синхронизация: {new Date(bath.syncedAt).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}</p>}
+      {bath.syncedAt && <p className="text-xs text-ink/70">Последняя синхронизация: {new Date(bath.syncedAt).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}</p>}
       {bath.note && <Notice kind="error">{bath.note}</Notice>}
       {msg && (
         <Notice kind={msg.kind} testId="ical-message">

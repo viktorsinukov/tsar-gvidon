@@ -27,7 +27,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
             </a>
           ))}
         </nav>
-        <span className="text-sm text-ink/60">
+        <span className="text-sm text-ink/70">
           {r.fromDay} — {r.today}, московское время
         </span>
       </div>
@@ -41,7 +41,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
             <span className="text-right font-semibold" data-testid="value">
               {s.value.toLocaleString("ru-RU")}
             </span>
-            <span className="text-right text-ink/60">{s.fromPrev === null ? "" : `${s.fromPrev.toLocaleString("ru-RU")} %`}</span>
+            <span className="text-right text-ink/70">{s.fromPrev === null ? "" : `${s.fromPrev.toLocaleString("ru-RU")} %`}</span>
           </li>
         ))}
       </ol>
@@ -57,7 +57,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
       <h2 className="mb-3 text-xl font-semibold text-navy">По дням</h2>
       <div className="overflow-x-auto">
       <table className="w-full max-w-xl text-left text-sm">
-        <thead className="text-ink/60">
+        <thead className="text-ink/70">
           <tr>
             <th className="py-1 font-medium">День</th>
             <th className="py-1 font-medium">Поиски</th>
@@ -77,7 +77,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
         </tbody>
       </table>
         </div>
-      <p className="mt-6 text-xs text-ink/60">Просмотры считаются без cookies и идентификаторов: только количество за сутки, без ботов и предзагрузок.</p>
+      <p className="mt-6 text-xs text-ink/70">Просмотры считаются без cookies и идентификаторов: только количество за сутки, без ботов и предзагрузок.</p>
     </>
   );
 }

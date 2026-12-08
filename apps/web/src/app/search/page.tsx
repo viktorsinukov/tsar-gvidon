@@ -259,7 +259,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                         <div className={r.photoId ? undefined : "ph"} style={{ height: "150px", position: "relative", background: "#ebdfca" }}>
                           {r.photoId ? <img src={`/api/media/${r.photoId}?w=640`} alt={r.title} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : "Фото"}
                           {r.photoCount > 1 && <span style={{ position: "absolute", right: "10px", bottom: "10px", padding: "2px 8px", borderRadius: "6px", background: "rgba(12,22,36,.6)", color: "#f3e9d8", font: "700 11px var(--font-manrope)" }}>1 / {r.photoCount}</span>}
-                          {badge && <span style={{ position: "absolute", top: "10px", left: "10px", padding: "3px 8px", borderRadius: "6px", background: badge.bg, color: "#15263b", font: "800 10px var(--font-manrope)", letterSpacing: ".1em" }}>{badge.t}</span>}
+                          {badge && <span style={{ position: "absolute", top: "10px", left: "10px", padding: "3px 8px", borderRadius: "6px", background: badge.bg, color: "#15263b", font: "800 11px var(--font-manrope)", letterSpacing: ".1em" }}>{badge.t}</span>}
                         </div>
                         <div style={{ padding: "12px 16px 16px", display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", fontWeight: 600, color: "#5a4a3c" }}>

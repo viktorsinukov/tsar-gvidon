@@ -70,6 +70,7 @@ export function HeroSearch({ initial, corp = false }: { initial?: Partial<Search
 
   return (
     <form
+      className="gv-search"
       role="search"
       aria-label="Поиск бани"
       style={{ maxWidth: "1240px", margin: "32px auto 0", padding: "0 24px 8px" }}

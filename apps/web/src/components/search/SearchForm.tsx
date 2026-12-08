@@ -99,7 +99,7 @@ export function SearchForm({ initial, compact = false }: { initial?: Partial<Sea
             {items.map((c) => (
               <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
                 <button type="button" onClick={() => pick(c)} className="btn w-full px-3 text-left hover:bg-paper">
-                  {c.name} <span className="text-sm text-ink/60">{c.region}</span>
+                  {c.name} <span className="text-sm text-ink/70">{c.region}</span>
                 </button>
               </li>
             ))}

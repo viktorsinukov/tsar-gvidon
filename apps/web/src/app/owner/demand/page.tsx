@@ -46,19 +46,19 @@ export default async function DemandPage() {
       </p>
       <div className="mb-6 grid grid-cols-3 gap-3">
         <div className="rounded-xl bg-paper p-4">
-          <p className="text-sm text-ink/60">Поисков на 30 дней</p>
+          <p className="text-sm text-ink/70">Поисков на 30 дней</p>
           <p className="text-3xl font-semibold text-navy" data-testid="demand-searches">
             {r.totals.searches}
           </p>
         </div>
         <div className="rounded-xl bg-paper p-4">
-          <p className="text-sm text-ink/60">Не нашли свободную баню</p>
+          <p className="text-sm text-ink/70">Не нашли свободную баню</p>
           <p className="text-3xl font-semibold text-red-800" data-testid="demand-empty">
             {r.totals.empty}
           </p>
         </div>
         <div className="rounded-xl bg-paper p-4">
-          <p className="text-sm text-ink/60">Горячих дат, где вы свободны</p>
+          <p className="text-sm text-ink/70">Горячих дат, где вы свободны</p>
           <p className="text-3xl font-semibold text-emerald-800">{chances.length}</p>
         </div>
       </div>
@@ -80,7 +80,7 @@ export default async function DemandPage() {
             <span className="text-right" data-testid="count">
               {d.searches}
             </span>
-            <span className={`text-right text-xs ${d.free ? "text-emerald-800" : "text-ink/50"}`}>{d.free ? "свободно" : "занято"}</span>
+            <span className={`text-right text-xs ${d.free ? "text-emerald-800" : "text-ink/70"}`}>{d.free ? "свободно" : "занято"}</span>
           </li>
         ))}
       </ol>

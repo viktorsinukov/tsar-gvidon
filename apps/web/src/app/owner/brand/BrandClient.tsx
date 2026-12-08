@@ -24,7 +24,7 @@ export interface BrandCard {
 }
 
 const GREY = "#e2e5ea";
-const GFG = "#a09a92";
+const GFG = "#6f6a64";
 
 /** Вкладки категорий и карточки инвентаря (прототип 5.8). Покупка — в тестовом режиме, без полей карты. */
 export function BrandClient({ cats, items, brandTariff }: { cats: { id: string; label: string; badge: string }[]; items: (BrandCard & { category: string })[]; brandTariff: boolean }) {

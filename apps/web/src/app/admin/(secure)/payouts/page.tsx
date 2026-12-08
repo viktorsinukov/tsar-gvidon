@@ -38,7 +38,7 @@ export default async function AdminPayouts({ searchParams }: { searchParams: Pro
       </div>
       <div className="overflow-x-auto">
       <table className="w-full text-left text-sm" data-testid="payouts">
-        <thead className="text-ink/60">
+        <thead className="text-ink/70">
           <tr>
             <th className="py-2 pr-4 font-medium">Получатель</th>
             <th className="py-2 pr-4 font-medium">Начислено</th>
@@ -53,7 +53,7 @@ export default async function AdminPayouts({ searchParams }: { searchParams: Pro
             return (
               <tr key={p.id} className="border-t border-navy/10">
                 <td className="py-2 pr-4">
-                  {u?.name ?? "—"} <span className="font-mono text-xs text-ink/60">{u ? maskPhone(u.phone) : ""}</span>
+                  {u?.name ?? "—"} <span className="font-mono text-xs text-ink/70">{u ? maskPhone(u.phone) : ""}</span>
                 </td>
                 <td className="py-2 pr-4">{rub(Number(p.accrued))}</td>
                 <td className="py-2 pr-4">{rub(Number(p.withheld))}</td>

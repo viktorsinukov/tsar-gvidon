@@ -21,6 +21,64 @@ html {
   min-height: 44px;
 }
 
+/* Аудит дизайна (8 дек 2026): шапка, заголовки и поля на телефоне */
+@media (max-width: 720px) {
+  /* Шапка: логотип и вход в одну строку, меню — одной строкой с прокруткой, без трёх рядов «пилюль» */
+  .site-header-row {
+    gap: 10px 12px !important;
+    padding: 10px 16px !important;
+    justify-content: space-between;
+  }
+  .site-logo {
+    order: 1;
+  }
+  .site-actions {
+    order: 2;
+    min-height: 40px !important;
+  }
+  .site-nav {
+    order: 3;
+    flex: 1 1 100% !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px 2px;
+    gap: 8px !important;
+  }
+  .site-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .site-pill {
+    flex: none;
+    min-height: 40px !important;
+    padding: 0 14px !important;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  /* Первый экран главной: шапка не наезжает на заголовок, заголовок помещается в 2–3 строки */
+  .hero-inner {
+    padding-top: 150px !important;
+    padding-bottom: 40px !important;
+  }
+  .hero-title {
+    font-size: 48px !important;
+    line-height: 50px !important;
+  }
+  /* Крупные заголовки страниц (56 px) на телефоне — 40 px */
+  h1[style*="56px"] {
+    font-size: 40px !important;
+    line-height: 44px !important;
+  }
+  /* iOS увеличивает страницу при фокусе на поле со шрифтом меньше 16 px */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

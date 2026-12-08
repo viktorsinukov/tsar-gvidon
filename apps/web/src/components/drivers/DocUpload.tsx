@@ -33,7 +33,7 @@ export function DocUpload({ types, docs, vehicleId = null, locked = false }: { t
           return (
             <li key={type} className="flex items-center gap-3 rounded-xl border border-navy/10 bg-white p-3 text-sm" data-testid={`doc-${type}`}>
               <span className="flex-1">
-                {label} {mine.length > 0 ? <span className="text-green-800">✓ загружено</span> : <span className="text-ink/50">— нет</span>}
+                {label} {mine.length > 0 ? <span className="text-green-800">✓ загружено</span> : <span className="text-ink/70">— нет</span>}
               </span>
               {mine.slice(0, 1).map((d) => (
                 // eslint-disable-next-line @next/next/no-img-element -- документ отдаёт API только владельцу и модератору

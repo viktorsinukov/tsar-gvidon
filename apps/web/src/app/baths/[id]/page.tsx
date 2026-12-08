@@ -244,7 +244,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                     Что внутри
                   </h2>
                   <span style={{ fontSize: "12px", color: "#5a4a3c" }}>
-                    заполняет владелец · <span style={{ color: "#3e6a4a", fontWeight: 800 }}>✓</span> есть · <span style={{ color: "#a09a92" }}>—</span> нет
+                    заполняет владелец · <span style={{ color: "#3e6a4a", fontWeight: 800 }}>✓</span> есть · <span style={{ color: "#6f6a64" }}>—</span> нет
                   </span>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px 24px" }} data-testid="checklist">
@@ -263,8 +263,8 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                       <div key={g} style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                         <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: ".12em", color: "#7b3f22", marginBottom: "3px" }}>{def.title.toUpperCase()}</span>
                         {rows.map((it) => (
-                          <div key={it.name} style={{ display: "flex", gap: "6px", fontSize: "13px", lineHeight: "19px", color: it.on ? "#15263b" : "#8a8580" }}>
-                            <span style={{ width: "12px", fontWeight: 800, color: it.on ? "#3e6a4a" : "#a09a92" }}>{it.on ? "✓" : "—"}</span>
+                          <div key={it.name} style={{ display: "flex", gap: "6px", fontSize: "13px", lineHeight: "19px", color: it.on ? "#15263b" : "#6f6a64" }}>
+                            <span style={{ width: "12px", fontWeight: 800, color: it.on ? "#3e6a4a" : "#6f6a64" }}>{it.on ? "✓" : "—"}</span>
                             <span style={{ flex: 1 }}>{it.name}</span>
                             <span style={{ color: "#5a4a3c" }}>{it.on ? it.val : ""}</span>
                           </div>
