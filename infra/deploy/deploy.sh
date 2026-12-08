@@ -40,7 +40,7 @@ yc serverless container revision deploy \
   "${SECRET_ARGS[@]}" >/dev/null
 
 echo "3/3 Проверка"
-for i in $(seq 1 20); do
+for _ in $(seq 1 20); do
   if curl -fsS --max-time 10 "${APP_ORIGIN}/api/health" >/dev/null; then echo "Сайт отвечает: ${APP_ORIGIN}"; exit 0; fi
   sleep 6
 done
