@@ -58,7 +58,7 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
           );
         })}
       </nav>
-      {list.length === 0 ? (
+      {list.length === 0 && !cur ? (
         <p className="muted">{tab.id === "new" ? "Новых заявок рядом нет. Проверьте, что вы «На линии», радиус и дни работы в анкете." : "Здесь пока пусто."}</p>
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-start" }}>

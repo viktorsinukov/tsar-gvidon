@@ -54,6 +54,7 @@ test.describe("Подарочные сертификаты по прототип
     const recCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.192" } });
     const rec = await recCtx.newPage();
     await login(rec, right);
+    await expect(rec).toHaveURL(/\/account$/);
     expect(sqlValue(`SELECT status FROM gift_certificates WHERE code = '${code}'`)).toBe("active");
     await rec.goto("/account/certificates");
     await expect(rec.getByTestId("my-cert")).toContainText("Остаток 10 000 ₽");
@@ -101,6 +102,7 @@ test.describe("Подарочные сертификаты по прототип
     const otherCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.194" } });
     const other = await otherCtx.newPage();
     await login(other, randomPhone());
+    await expect(other).toHaveURL(/\/account$/);
     await other.goto("/account/certificates");
     await other.getByLabel("Код сертификата").fill(code.toLowerCase().replace(/-/g, ""));
     await other.getByRole("button", { name: "Активировать" }).click();
