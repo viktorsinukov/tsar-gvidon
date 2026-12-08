@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { currentSession } from "@/server/session";
 import { OnboardForm } from "./OnboardForm";
 
-export const metadata: Metadata = { title: "Стать владельцем" };
+export const metadata: Metadata = { title: "Стать владельцем", description: "Сдавайте мобильную баню или чан через «Царь Гвидон»: заказы с оплатой, залог у сервиса, комиссия 10 % только с оплаченных заказов." };
 export const dynamic = "force-dynamic";
 
 export default async function BecomeOwnerPage() {

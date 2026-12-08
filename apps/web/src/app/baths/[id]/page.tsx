@@ -13,6 +13,7 @@ import { publicBrand } from "@/server/brand";
 import { dayMon } from "@/lib/format";
 import { DatesForm } from "./DatesForm";
 import { OsmMap } from "@/components/map/OsmMap";
+import { JsonLd } from "@/components/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,20 @@ function shortDt(d: Date): string {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const b = await publicBath((await params).id);
-  return { title: b ? b.title : "Баня не найдена" };
+  if (!b) return { title: "Баня не найдена", robots: { index: false } };
+  const kind = BATH_TYPES[b.type as keyof typeof BATH_TYPES] ?? "Мобильная баня";
+  const city = b.baseAddress ? (b.baseAddress.split(",")[0] ?? "").trim() : "";
+  const from = Math.min(b.pricing.prices.day1, b.pricing.prices.day3plus);
+  const description = [`${kind} «${b.title}» в аренду с доставкой${city ? ` — ${city} и окрестности` : ""}.`, b.capacity ? `До ${b.capacity} человек.` : "", from ? `От ${rub(from)} в сутки, итоговая цена с доставкой сразу.` : "", b.radiusKm ? `Привезём до ${b.radiusKm} км.` : "Самовывоз."].filter(Boolean).join(" ").slice(0, 300);
+  const image = b.photos[0] ? `/api/media/${b.photos[0]}?w=1280` : "/img/og.jpg";
+  return {
+    title: `${b.title} — ${kind.toLowerCase()} в аренду${city ? `, ${city}` : ""}`,
+    description,
+    // Адрес и даты в ссылке не меняют страницу для поисковика: одна каноническая карточка на баню
+    alternates: { canonical: `/baths/${b.id}` },
+    openGraph: { type: "website", title: b.title, description, images: [{ url: image, alt: b.title }] },
+    twitter: { card: "summary_large_image", images: [image] },
+  };
 }
 
 /** Карточка бани по прототипу «3. Карточка бани». */
@@ -108,6 +122,26 @@ export default async function BathPage({ params, searchParams }: { params: Promi
   const [reviews, ratings] = await Promise.all([publicReviews(bath.id), ratingOf([bath.id])]);
   const rating = ratings.get(bath.id);
   const city = bath.baseAddress ? (bath.baseAddress.split(",")[0] ?? "").trim() : null;
+  // Разметка «товар · цена · рейтинг»: звёзды и цена в выдаче Яндекса и Google
+  const site = process.env.APP_ORIGIN ?? "";
+  const productLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: bath.title,
+    description: bath.description || undefined,
+    category: BATH_TYPES[bath.type as keyof typeof BATH_TYPES] ?? "Мобильная баня",
+    image: bath.photos.slice(0, 5).map((id) => `${site}/api/media/${id}?w=1280`),
+    brand: { "@type": "Brand", name: "Царь Гвидон" },
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "RUB",
+      lowPrice: Math.min(bath.pricing.prices.day1, bath.pricing.prices.day3plus) / 100,
+      highPrice: Math.max(bath.pricing.prices.day1, bath.pricing.prices.day3plus) / 100,
+      availability: "https://schema.org/InStock",
+      url: `${site}/baths/${bath.id}`,
+    },
+    ...(rating && rating.count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating.avg, reviewCount: rating.count, bestRating: 5 } } : {}),
+  };
 
   // Календарь: месяц доставки (или текущий).
   const ref = new Date((deliveryAt ?? new Date()).getTime() + 3 * 3_600_000);
@@ -140,6 +174,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
 
   return (
     <main className="p-Sauna" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff", paddingBottom: "64px" }}>
+      <JsonLd data={productLd} />
       <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "14px 24px 0" }}>
         <a href={back} style={{ fontSize: "14px", fontWeight: 700 }}>
           ← К результатам поиска

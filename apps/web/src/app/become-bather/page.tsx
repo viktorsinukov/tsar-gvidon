@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { currentSession } from "@/server/session";
 import { BatherOnboardForm } from "./BatherOnboardForm";
 
-export const metadata: Metadata = { title: "Стать банщиком" };
+export const metadata: Metadata = { title: "Стать банщиком", description: "Парьте гостей мобильных бань «Царь Гвидон»: заявки рядом с вами, своя цена, оплата через сервис." };
 export const dynamic = "force-dynamic";
 
 /** Анкета банщика: квалификацию платформа не проверяет — её подтверждают отзывы гостей. */
