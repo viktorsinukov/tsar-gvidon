@@ -28,8 +28,8 @@ provider "yandex" {
 }
 
 locals {
-  name   = "gvidon-${var.env}"
-  zones  = ["ru-central1-a", "ru-central1-b", "ru-central1-d"]
+  name  = "gvidon-${var.env}"
+  zones = ["ru-central1-a", "ru-central1-b", "ru-central1-d"]
   labels = {
     project = "gvidon"
     env     = var.env
@@ -131,7 +131,7 @@ resource "yandex_resourcemanager_folder_iam_member" "storage_editor" {
 resource "yandex_kms_symmetric_key_iam_binding" "use" {
   symmetric_key_id = yandex_kms_symmetric_key.main.id
   role             = "kms.keys.encrypterDecrypter"
-  members          = [
+  members = [
     "serviceAccount:${yandex_iam_service_account.web.id}",
     "serviceAccount:${yandex_iam_service_account.storage.id}",
     "serviceAccount:${yandex_iam_service_account.cron.id}",
@@ -319,7 +319,7 @@ resource "yandex_lockbox_secret_version" "app" {
 resource "yandex_lockbox_secret_iam_binding" "read" {
   secret_id = yandex_lockbox_secret.app.id
   role      = "lockbox.payloadViewer"
-  members   = [
+  members = [
     "serviceAccount:${yandex_iam_service_account.web.id}",
     "serviceAccount:${yandex_iam_service_account.cron.id}",
   ]
@@ -439,7 +439,7 @@ resource "yandex_resourcemanager_folder_iam_member" "gateway_invoker" {
 resource "yandex_api_gateway" "site" {
   name   = "${local.name}-gw"
   labels = local.labels
-  spec   = templatefile("${path.module}/gateway.yaml.tftpl", {
+  spec = templatefile("${path.module}/gateway.yaml.tftpl", {
     container_id = yandex_serverless_container.web.id
     sa_id        = yandex_iam_service_account.gateway.id
   })
@@ -464,7 +464,7 @@ resource "yandex_function" "cron" {
   execution_timeout  = "30"
   service_account_id = yandex_iam_service_account.cron.id
   user_hash          = data.archive_file.cron.output_sha256
-  environment        = {
+  environment = {
     APP_URL = "https://${var.domain}"
   }
   secrets {
