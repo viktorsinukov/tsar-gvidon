@@ -216,7 +216,9 @@ resource "yandex_mdb_postgresql_cluster" "main" {
     }
     backup_retain_period_days = 14
     performance_diagnostics {
-      enabled = true
+      enabled                      = true
+      sessions_sampling_interval   = 60
+      statements_sampling_interval = 600
     }
     postgresql_config = {
       max_connections            = 200
