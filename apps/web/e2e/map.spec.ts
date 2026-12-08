@@ -13,7 +13,8 @@ test.describe("Карты на подложке OpenStreetMap", () => {
     const map = page.getByTestId("search-map");
     await expect(map).toBeVisible();
     await expect(map.locator('img[src^="https://tile.openstreetmap.org/"]').first()).toBeAttached();
-    await expect(map.getByRole("link", { name: new RegExp(`^${title}: `) })).toBeVisible();
+    // На карте — первые 12 бань выдачи с итоговой ценой на метке
+    await expect(map.locator("a.pin").first()).toHaveAttribute("aria-label", /: \d[\d\s]* ₽$/);
     await expect(map).toContainText("участники OpenStreetMap");
     const before = await map.locator("img").first().getAttribute("src");
     await map.getByRole("button", { name: "Приблизить карту" }).click();
