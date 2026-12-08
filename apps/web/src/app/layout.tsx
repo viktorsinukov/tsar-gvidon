@@ -13,12 +13,18 @@ const manrope = Manrope({ subsets: ["latin", "cyrillic"], variable: "--font-manr
 // Заголовочный шрифт в духе древнерусского полуустава (как в прототипе главной).
 const monomakh = Monomakh({ weight: "400", subsets: ["latin", "cyrillic"], variable: "--font-monomakh", display: "swap" });
 
+/** Описание по умолчанию — только регионы, где сервис работает (без «по всей России»). */
+const SITE_DESCRIPTION = "Баня приедет к вам: бочки, квадро, бани на колёсах, чаны и купели с доставкой в Москве и Подмосковье, Санкт-Петербурге, Краснодарском крае и Татарстане. Итоговая цена с доставкой сразу.";
+
 export function generateMetadata(): Metadata {
   // До запуска сайт закрыт от поисковиков; открывается переменной SITE_INDEXABLE=1.
   const indexable = process.env.SITE_INDEXABLE === "1";
   return {
     title: { default: "Царь Гвидон — аренда мобильных бань с доставкой", template: "%s · Царь Гвидон" },
-    description: "Баня приедет к вам: бочки, квадро, бани на колёсах, чаны и купели с доставкой по всей России.",
+    description: SITE_DESCRIPTION,
+    // Превью ссылок в Telegram, WhatsApp, VK по умолчанию; страницы с фото (карточка бани) задают своё
+    openGraph: { type: "website", siteName: "Царь Гвидон", locale: "ru_RU", title: "Царь Гвидон — аренда мобильных бань с доставкой", description: SITE_DESCRIPTION, images: [{ url: "/img/og.jpg", width: 1200, height: 630, alt: "Мобильная баня-бочка на прицепе у озера" }] },
+    twitter: { card: "summary_large_image", images: ["/img/og.jpg"] },
     robots: { index: indexable, follow: indexable },
     icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
     appleWebApp: { capable: true, title: "Царь Гвидон", statusBarStyle: "black-translucent" },

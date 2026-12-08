@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PublicHeader } from "@/components/PublicHeader";
 
-export const metadata: Metadata = { title: "Контакты", alternates: { canonical: "/kontakty" } };
+export const metadata: Metadata = { title: "Контакты", description: "Поддержка «Царь Гвидон»: помощь с заказом, доставкой, залогом и возвратом. Чат в личном кабинете и телефон поддержки.", alternates: { canonical: "/kontakty" } };
 
 /** Контакты поддержки. Реквизиты оператора появятся после регистрации общества. */
 export default function ContactsPage() {

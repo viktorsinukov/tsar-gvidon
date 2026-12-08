@@ -9,7 +9,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ doc: string }> }): Promise<Metadata> {
   const d = legalDoc((await params).doc);
-  return { title: d?.title ?? "Документ" };
+  return { title: d?.title ?? "Документ", description: d ? `${d.title} сервиса аренды мобильных бань «Царь Гвидон».` : undefined, alternates: d ? { canonical: `/legal/${d.slug}` } : undefined };
 }
 
 export default async function LegalPage({ params }: { params: Promise<{ doc: string }> }) {

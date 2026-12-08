@@ -7,6 +7,7 @@ import { SearchForm } from "@/components/search/SearchForm";
 import { defaultPeriod, toParams } from "@/lib/search";
 import { rub } from "@/lib/format";
 import { ratingOf } from "@/server/reviews";
+import { JsonLd } from "@/components/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -54,8 +55,31 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   const q = { addr: `${city.name}, ${city.region}`, lat: city.lat, lng: city.lng, ...period, self: false, sort: "price" as const };
   const nearby = CITIES.filter((c) => c.region === city.region && c.name !== city.name).slice(0, 12);
 
+  const site = process.env.APP_ORIGIN ?? "";
+  const cityLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: `Аренда мобильной бани ${inCity(city.name)}`,
+      serviceType: "Аренда мобильной бани с доставкой",
+      areaServed: { "@type": "City", name: city.name },
+      provider: { "@type": "Organization", name: "Царь Гвидон", url: site || undefined },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Главная", item: `${site}/` },
+        { "@type": "ListItem", position: 2, name: "Аренда бань по городам", item: `${site}/arenda-bani` },
+        { "@type": "ListItem", position: 3, name: city.name, item: `${site}/arenda-bani/${citySlug(city.name)}` },
+      ],
+    },
+  ];
   return (
     <main>
+      {cityLd.map((d, i) => (
+        <JsonLd key={i} data={d} />
+      ))}
       <section className="bg-navy text-paper">
         <div className="mx-auto max-w-6xl px-6 py-12">
           <h1 className="font-display mb-3 text-4xl">Аренда мобильной бани {inCity(city.name)}</h1>

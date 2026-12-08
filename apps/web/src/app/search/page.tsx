@@ -12,7 +12,8 @@ import { searchBaths, type SearchResult } from "@/server/catalog";
 import { track, trackDemand } from "@/server/metrics";
 import { ratingOf } from "@/server/reviews";
 
-export const metadata: Metadata = { title: "Поиск бани" };
+// Каждая комбинация адреса и дат — новая страница: в индекс не берём, по ссылкам на бани поисковик ходит
+export const metadata: Metadata = { title: "Поиск бани", description: "Свободные мобильные бани и чаны на ваши даты с итоговой ценой и доставкой.", robots: { index: false, follow: true } };
 export const dynamic = "force-dynamic";
 
 const ERR = {
@@ -118,6 +119,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <Wrap>
     <main className="p-Search" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff", minHeight: "980px", display: "flex", flexDirection: "column" }}>
+      <h1 className="sr-only">{q.corp ? "Подбор бань и чанов на мероприятие" : q.addr ? `Свободные бани: ${q.addr}` : "Поиск свободной бани"}</h1>
       <SearchTopBar q={q} />
       {q.corp && (
         <div data-testid="corp-mode" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", padding: "12px 24px", background: "#fbf3e0", borderBottom: "1.5px solid #c9962f", fontSize: "14px" }}>

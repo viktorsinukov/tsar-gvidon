@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { currentSession } from "@/server/session";
 import { DriverOnboardForm } from "./DriverOnboardForm";
 
-export const metadata: Metadata = { title: "Стать водителем" };
+export const metadata: Metadata = { title: "Стать водителем", description: "Доставка и забор мобильных бань рядом с вами: права BE, машина с фаркопом, выплаты раз в 14 дней." };
 export const dynamic = "force-dynamic";
 
 export default async function BecomeDriverPage() {
