@@ -276,7 +276,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                           <span style={{ fontSize: "14px", color: "#5a4a3c" }}>{extras}</span>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto", paddingTop: "4px" }}>
                             <div style={{ display: "flex", flexDirection: "column" }}>
-                              <span style={{ fontSize: "20px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }} data-testid="result-total">
+                              <span style={{ fontSize: "20px", fontWeight: 800, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }} data-testid="result-total">
                                 {rub(r.quote.orderTotal)}
                               </span>
                               <span style={{ fontSize: "12px", color: "#5a4a3c" }} data-testid="result-breakdown">

@@ -173,6 +173,9 @@ async function main() {
   else await base();
   if (await prisma.user.findUnique({ where: { phone: "+79000000006" } })) console.log("Второй этап демо-данных уже есть — пропускаю.");
   else await roles();
+  // Иллюстрации вместо старых заглушек «демо-фото N» у всех демо-бань (повторный запуск на заполненной базе)
+  const demoBaths = await prisma.bath.findMany({ where: { owner: { phone: { startsWith: "+7900000000" } } }, select: { id: true, ownerId: true, type: true } });
+  for (const b of demoBaths) await refreshPhotos(b.ownerId, b.id, (["barrel", "quadro", "on_wheels", "hot_tub"].includes(b.type) ? b.type : "barrel") as ArtType);
 }
 
 async function base() {
