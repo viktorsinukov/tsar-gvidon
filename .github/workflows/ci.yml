@@ -235,7 +235,7 @@ jobs:
           docker build --target runtime -t gvidon-web:ci .
           docker build --target migrate -t gvidon-migrate:ci .
       - name: Миграции из образа применяются
-        run: docker run --rm --network host -e DATABASE_URL gvidon-migrate:ci
+        run: docker run --rm --network host -e DATABASE_URL gvidon-migrate:ci pnpm --filter @gvidon/db migrate:deploy
       - name: Образ запускается без root, видит базу и отвечает
         run: |
           test "$(docker run --rm --entrypoint id gvidon-web:ci -u)" != "0"
