@@ -4,6 +4,7 @@ import { packingList, packingOf } from "@/server/logistics";
 import { navigatorUrl } from "@gvidon/shared";
 import { dayMon, hm, rub } from "@/lib/format";
 import { driveMinutes, mskDay, untilText } from "@/lib/when";
+import { OsmMap } from "@/components/map/OsmMap";
 
 export const metadata: Metadata = { title: "Мои рейсы" };
 
@@ -131,6 +132,20 @@ export default async function DriverTrips({ searchParams }: { searchParams: Prom
               <small>📞 {cur.client.revealed ? cur.client.phone : `${cur.client.phone} · откроется за 3 ч`}</small>
             </div>
           </div>
+          {cur.base && cur.addr && (
+            <div style={{ borderRadius: "12px", overflow: "hidden" }}>
+              <OsmMap
+                height={260}
+                testId="trip-map"
+                ariaLabel={`Карта рейса ${cur.number}`}
+                markers={[
+                  { id: "base", kind: "base", lat: cur.base.lat, lng: cur.base.lng, caption: cur.returnTo },
+                  { id: "addr", kind: cur.leg === "delivery" ? "delivery" : "pickup", lat: cur.addr.lat, lng: cur.addr.lng, caption: cur.address },
+                ]}
+                lines={[{ id: "leg", from: cur.leg === "delivery" ? cur.base : cur.addr, to: cur.leg === "delivery" ? cur.addr : cur.base, label: cur.km !== null ? `${cur.km} км` : undefined, primary: true }]}
+              />
+            </div>
+          )}
           {items.length > 0 && (
             <div data-testid="driver-packing">
               <p style={{ margin: "0 0 6px", font: "800 11px var(--font-manrope)", letterSpacing: ".06em", color: "#5a6472" }}>

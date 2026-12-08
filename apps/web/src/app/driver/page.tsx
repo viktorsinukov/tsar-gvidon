@@ -3,6 +3,7 @@ import { prisma } from "@gvidon/db";
 import { feed, requireDriver } from "@/server/drivers";
 import { dayMon, hm, rub } from "@/lib/format";
 import { FeedActions } from "@/components/drivers/FeedActions";
+import { OsmMap } from "@/components/map/OsmMap";
 
 export const metadata: Metadata = { title: "Лента заказов" };
 
@@ -19,7 +20,7 @@ export default async function DriverFeed({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const onlyFit = sp.fit === "1";
   const leg = LEGS.find((l) => l.id === sp.leg)?.id ?? "all";
-  const [all, profile] = await Promise.all([feed(d.session.userId), prisma.driverProfile.findUniqueOrThrow({ where: { userId: d.session.userId }, select: { cityName: true, radiusKm: true } })]);
+  const [all, profile] = await Promise.all([feed(d.session.userId), prisma.driverProfile.findUniqueOrThrow({ where: { userId: d.session.userId }, select: { cityName: true, radiusKm: true, baseLat: true, baseLng: true } })]);
   const items = all.filter((i) => (!onlyFit || i.fits) && (leg === "all" || i.leg === leg));
   const href = (p: { fit?: boolean; leg?: string }) => {
     const q = new URLSearchParams();
@@ -102,9 +103,22 @@ export default async function DriverFeed({ searchParams }: { searchParams: Promi
         <span style={{ font: "800 11px var(--font-manrope)", letterSpacing: ".06em", color: "#5a6472" }}>
           КАРТА · {all.length} {all.length === 1 ? "ЗАКАЗ" : all.length < 5 && all.length > 1 ? "ЗАКАЗА" : "ЗАКАЗОВ"} В РАДИУСЕ {profile.radiusKm} КМ ОТ {profile.cityName.toUpperCase()}
         </span>
-        <div className="ph" style={{ height: "180px", display: "grid", placeItems: "center" }}>
-          Карта подключится вместе с Яндекс Картами · ● доставка · ● забор · рамка — ваш радиус
+        <div style={{ borderRadius: "12px", overflow: "hidden" }}>
+          <OsmMap
+            height={320}
+            testId="feed-map"
+            ariaLabel={`Карта ленты: ${all.length} рейсов в радиусе ${profile.radiusKm} км`}
+            circles={[{ id: "radius", lat: profile.baseLat, lng: profile.baseLng, radiusKm: profile.radiusKm }]}
+            markers={[
+              { id: "me", kind: "base", lat: profile.baseLat, lng: profile.baseLng, caption: "Вы" },
+              ...all.flatMap((i) => (i.addrPt ? [{ id: i.tripId, kind: i.leg === "delivery" ? ("delivery" as const) : ("pickup" as const), lat: i.addrPt.lat, lng: i.addrPt.lng, label: rub(i.net), caption: `${i.leg === "delivery" ? "доставка" : "забор"} · ${hm(new Date(i.at))}` }] : [])),
+            ]}
+            lines={all.flatMap((i) => (i.basePt && i.addrPt ? [{ id: i.tripId, from: i.basePt, to: i.addrPt, label: i.km !== null ? `${i.km} км` : undefined }] : []))}
+          />
         </div>
+        <span className="muted" style={{ fontSize: "12px" }}>
+          ● тёмная — доставка · ● охра — забор · пунктир — ваш радиус. Точный адрес клиента откроется после назначения.
+        </span>
       </section>
     </>
   );
