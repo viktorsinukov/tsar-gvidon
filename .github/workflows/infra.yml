@@ -1,0 +1,34 @@
+name: Infra
+
+# Проверка описания инфраструктуры (Terraform) и скриптов выкладки — без доступа к облаку.
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/infra.yml", ".github/workflows/deploy.yml", "Dockerfile"]
+  push:
+    branches: [main]
+    paths: ["infra/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Terraform validate, shellcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: terraform fmt / init / validate
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive -diff
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: shellcheck
+        run: shellcheck infra/deploy/deploy.sh
+      - name: node --check
+        run: |
+          node --check infra/migrate/server.mjs
+          node --check infra/cron/index.js

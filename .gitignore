@@ -15,3 +15,11 @@ test-results/
 !.env.example
 *.pem
 *.key
+
+# Terraform: состояние и ключи — только у владельца облака, не в репозитории
+infra/terraform/.terraform/
+infra/terraform/.build/
+infra/terraform/*.tfstate*
+infra/terraform/*.tfvars
+!infra/terraform/example.tfvars
+infra/terraform/.terraform.lock.hcl

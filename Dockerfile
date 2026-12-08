@@ -24,11 +24,14 @@ COPY packages packages
 COPY apps/web apps/web
 RUN pnpm --filter @gvidon/web build
 
-# Отдельный образ для миграций базы (запускается перед выкладкой новой версии)
+# Отдельный образ для миграций базы (запускается перед выкладкой новой версии).
+# В Serverless Containers это закрытый HTTP-сервис: POST /migrate (infra/migrate/server.mjs).
 FROM deps AS migrate
 COPY packages/db packages/db
+COPY infra/migrate/server.mjs ./migrate-server.mjs
 USER node
-CMD ["pnpm", "--filter", "@gvidon/db", "migrate:deploy"]
+ENV PORT=8080
+CMD ["node", "migrate-server.mjs"]
 
 FROM node:22-bookworm-slim AS runtime
 RUN apt-get update \
