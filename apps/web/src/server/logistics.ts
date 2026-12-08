@@ -125,30 +125,37 @@ export type PackingError = "not_found" | "bad_driver" | "trip" | "wrong_status";
 export async function updatePacking(orderId: string, ownerId: string, patch: { toggle?: string; all?: boolean; ready?: boolean; deliveryBy?: string; pickupBy?: string }): Promise<true | PackingError> {
   const o = await prisma.order.findFirst({ where: { id: orderId, bath: { ownerId } }, select: { id: true, status: true, selfPickup: true } });
   if (!o) return "not_found";
-  const cur = (await prisma.orderPacking.findUnique({ where: { orderId } })) ?? { checked: [] as string[], ready: false, deliveryBy: "self", pickupBy: "self" };
-  let checked = cur.checked;
-  if (patch.toggle) {
-    if (!/^[a-z]\d{0,2}x?\d{0,2}$/.test(patch.toggle)) return "not_found";
-    checked = checked.includes(patch.toggle) ? checked.filter((k) => k !== patch.toggle) : [...checked, patch.toggle];
-  }
-  if (patch.all) checked = (await packingList(orderId, ownerId)).flatMap((g) => g.items.map((i) => i.key));
-  const data: { checked: string[]; ready?: boolean; deliveryBy?: string; pickupBy?: string } = { checked };
-  if (patch.ready !== undefined) data.ready = patch.ready;
-  for (const [leg, field] of [["delivery", "deliveryBy"], ["pickup", "pickupBy"]] as const) {
-    const v = patch[field];
-    if (v === undefined || v === cur[field]) continue;
-    if (o.selfPickup) return "wrong_status";
-    if (v !== "self" && v !== "portal") {
-      const d = await prisma.ownerDriver.findFirst({ where: { id: v, ownerId } });
-      if (!d) return "bad_driver";
+  // Отметки приходят очередью быстрых запросов («галочка», «отметить всё», «готово»): каждый читает и пишет
+  // строку под блокировкой, иначе поздний запрос затирает ранний устаревшими отметками.
+  await prisma.orderPacking.createMany({ data: [{ orderId }], skipDuplicates: true });
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT 1 FROM order_packing WHERE order_id = ${orderId}::uuid FOR UPDATE`;
+    const cur = await tx.orderPacking.findUniqueOrThrow({ where: { orderId } });
+    let checked = cur.checked;
+    if (patch.toggle) {
+      if (!/^[a-z]\d{0,2}x?\d{0,2}$/.test(patch.toggle)) return "not_found" as const;
+      checked = checked.includes(patch.toggle) ? checked.filter((k) => k !== patch.toggle) : [...checked, patch.toggle];
     }
-    // Поиск водителя на портале — через рейсы (лента водителей); снять поиск можно, пока его никто не взял.
-    if (v === "portal" || cur[field] === "portal") {
-      const r = await setLegMode(orderId, ownerId, leg, v === "portal" ? "portal" : "self");
-      if (r !== true) return "trip";
+    if (patch.all) checked = (await packingList(orderId, ownerId)).flatMap((g) => g.items.map((i) => i.key));
+    const data: { checked?: string[]; ready?: boolean; deliveryBy?: string; pickupBy?: string } = {};
+    if (patch.toggle || patch.all) data.checked = checked;
+    if (patch.ready !== undefined) data.ready = patch.ready;
+    for (const [leg, field] of [["delivery", "deliveryBy"], ["pickup", "pickupBy"]] as const) {
+      const v = patch[field];
+      if (v === undefined || v === cur[field]) continue;
+      if (o.selfPickup) return "wrong_status" as const;
+      if (v !== "self" && v !== "portal") {
+        const d = await tx.ownerDriver.findFirst({ where: { id: v, ownerId } });
+        if (!d) return "bad_driver" as const;
+      }
+      // Поиск водителя на портале — через рейсы (лента водителей); снять поиск можно, пока его никто не взял.
+      if (v === "portal" || cur[field] === "portal") {
+        const r = await setLegMode(orderId, ownerId, leg, v === "portal" ? "portal" : "self");
+        if (r !== true) return "trip" as const;
+      }
+      data[field] = v;
     }
-    data[field] = v;
-  }
-  await prisma.orderPacking.upsert({ where: { orderId }, create: { orderId, ...data }, update: data });
-  return true;
+    if (Object.keys(data).length) await tx.orderPacking.update({ where: { orderId }, data });
+    return true as const;
+  });
 }
