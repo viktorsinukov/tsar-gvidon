@@ -11,6 +11,7 @@ import { OrdersTable, type OrderRow } from "./OrdersTable";
 export const metadata: Metadata = { title: "Заявки" };
 
 const PILL: Record<OrderStatus, [string, string]> = {
+  awaiting_payment: ["ждёт оплаты", "wait"],
   awaiting_confirmation: ["ждёт вас", "wait"],
   confirmed: ["подтверждена", "ok"],
   in_transit: ["в пути", "navy"],
@@ -43,7 +44,7 @@ export default async function OwnerOrders({ searchParams }: { searchParams: Prom
   const [partner, orders, drivers] = await Promise.all([
     prisma.partnerProfile.findUnique({ where: { userId: ownerId }, select: { tariff: true } }),
     prisma.order.findMany({
-      where: { bath: { ownerId } },
+      where: { bath: { ownerId }, status: { not: "awaiting_payment" } },
       orderBy: [{ deliveryAt: "desc" }],
       take: 200,
       select: {

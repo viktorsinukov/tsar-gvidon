@@ -29,6 +29,7 @@ DATA_ENCRYPTION_KEYS=1:$(openssl rand -base64 32 | tr -d '\n')
 ADMIN_ALLOWED_IPS=
 TRUST_PROXY=0
 SMS_PROVIDER=file
+PAYMENT_PROVIDER=sandbox
 SMS_FILE_PATH=/tmp/gvidon-demo-sms.log
 S3_ENDPOINT=http://localhost:8333
 S3_BUCKET=gvidon-dev

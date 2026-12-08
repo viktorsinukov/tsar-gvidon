@@ -20,6 +20,8 @@ import { publicBrand } from "./brand";
 import { giftFor } from "./reviews";
 import { settleBreach, settleCancellation } from "./ledger";
 import { refundOrder } from "./payments";
+import { paymentProvider, type PaymentProvider } from "./pay/provider";
+import { PAY_WINDOW_MIN, settleGroupPayment, startPayment, sweepUnpaid } from "./pay/flow";
 import { wants } from "./notifyPrefs";
 import { notifyUser } from "./push";
 import { smsSender } from "./sms";
@@ -28,6 +30,7 @@ const CONFIRM_MS = DEFAULT_SETTINGS.timers.ownerConfirmMinutes * 60_000;
 const MAX_PENDING_PER_CLIENT = 5;
 
 export const STATUS_TEXT: Record<OrderStatus, string> = {
+  awaiting_payment: "Ждёт оплаты",
   awaiting_confirmation: "Ждёт подтверждения",
   confirmed: "Подтверждён",
   in_transit: "В пути",
@@ -62,6 +65,7 @@ export type CreateError =
   | "bad_extra"
   | "bad_payment"
   | "brand_taken"
+  | "payment_unavailable"
   | Extract<Quote, { ok: false }>["reason"];
 
 /** Расчёт заказа на сервере — единственный источник итоговой суммы. */
@@ -183,7 +187,8 @@ export async function placeCart(
   clientId: string,
   input: CartInput,
   pay: { method: PayMethod; bonus: number; cert: number; certId: string | null } | null,
-): Promise<{ ids: string[]; groupId: string; paymentId: string | null } | { error: CreateError }> {
+  opts: { provider?: PaymentProvider } = {},
+): Promise<{ ids: string[]; groupId: string; paymentId: string | null; confirmationUrl: string | null } | { error: CreateError }> {
   if (!checkLeadTime(input.deliveryAt)) return { error: "lead_time" };
   if (!input.selfPickup && !input.address) return { error: "need_address" };
   const cart = await priceCart(input, clientId);
@@ -192,7 +197,7 @@ export async function placeCart(
   if (all.some((p) => p.bath.ownerId === clientId)) return { error: "own_bath" };
   if (!input.selfPickup && input.address) for (const p of all) if (!(await inDeliveryZone(p.bath.id, input.address))) return { error: "out_of_zone" };
 
-  const pending = await prisma.order.count({ where: { clientId, status: "awaiting_confirmation" } });
+  const pending = await prisma.order.count({ where: { clientId, status: { in: ["awaiting_payment", "awaiting_confirmation"] } } });
   // Корпоратив сразу отправляет до 10 заявок разным владельцам — лимит ожидающих заявок для него шире
   if (pending + all.length > (input.corp ? MAX_PENDING_PER_CLIENT + 10 : MAX_PENDING_PER_CLIENT)) return { error: "too_many_pending" };
 
@@ -202,6 +207,10 @@ export async function placeCart(
 
   const groupId = randomUUID();
   const now = new Date();
+  // ЮKassa и песочница: деньги замораживаются на странице оплаты, владелец видит заявку только после этого
+  const provider = opts.provider ?? paymentProvider();
+  const asyncPay = !!pay && provider.async;
+  const startStatus = asyncPay ? ("awaiting_payment" as const) : ("awaiting_confirmation" as const);
   try {
     const res = await prisma.$transaction(async (tx) => {
       let paymentId: string | null = null;
@@ -215,7 +224,7 @@ export async function placeCart(
           const { spendCertificate } = await import("./certificates");
           await spendCertificate(tx, clientId, pay.certId, pay.cert, groupId);
         }
-        const p = await tx.payment.create({ data: { clientId, method: pay.method, amount: total - pay.bonus - pay.cert, bonusUsed: pay.bonus, certUsed: pay.cert, deposit } });
+        const p = await tx.payment.create({ data: { clientId, method: pay.method, amount: total - pay.bonus - pay.cert, bonusUsed: pay.bonus, certUsed: pay.cert, deposit, provider: provider.name, status: asyncPay ? "pending" : "paid" } });
         paymentId = p.id;
       }
       if (cart.main.brand.length) {
@@ -241,10 +250,11 @@ export async function placeCart(
             extrasTotal: p.quote.extrasTotal,
             orderTotal: p.quote.orderTotal,
             deposit: p.quote.deposit,
-            confirmBy: new Date(now.getTime() + CONFIRM_MS),
+            confirmBy: new Date(now.getTime() + (asyncPay ? PAY_WINDOW_MIN * 60_000 : CONFIRM_MS)),
             comment: input.comment || null,
             lines: { create: [...linesFor(p, i === 0 ? input.bather : null), ...(i === 0 && cart.gift ? [{ kind: "extra" as const, title: cart.gift.title, quantity: 1, unitPrice: 0, total: 0, meta: { gift: cart.gift.kind, off: cart.gift.amount } }] : [])] },
-            events: { create: { actorId: clientId, type: "created", toStatus: "awaiting_confirmation" } },
+            status: startStatus,
+            events: { create: { actorId: clientId, type: "created", toStatus: startStatus } },
           },
         });
         if (!input.selfPickup && input.address) {
@@ -254,8 +264,15 @@ export async function placeCart(
         await tx.chatThread.create({
           data: {
             orderId: o.id,
-            members: { create: [{ userId: clientId, role: "client" }, { userId: p.bath.ownerId, role: "owner" }] },
-            messages: { create: { text: `Заявка №${o.number} создана${paymentId ? ", оплата прошла" : ""}. Владелец подтвердит её в течение ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут.` } },
+            // Владелец входит в чат, когда оплата прошла (до этого заявки для него нет)
+            members: { create: asyncPay ? [{ userId: clientId, role: "client" }] : [{ userId: clientId, role: "client" }, { userId: p.bath.ownerId, role: "owner" }] },
+            messages: {
+              create: {
+                text: asyncPay
+                  ? `Заявка №${o.number} создана и ждёт оплаты. После оплаты владелец подтвердит её в течение ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут.`
+                  : `Заявка №${o.number} создана${paymentId ? ", оплата прошла" : ""}. Владелец подтвердит её в течение ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут.`,
+              },
+            },
           },
         });
         ids.push(o.id);
@@ -266,14 +283,31 @@ export async function placeCart(
       }
       return { ids, paymentId };
     });
+    if (asyncPay && res.paymentId) {
+      const confirmationUrl = await startPayment(res.paymentId, groupId, provider).catch(async (e: unknown) => {
+        // Провайдер недоступен — сразу снимаем бронь, чтобы даты не висели 15 минут
+        console.error("payment start", e);
+        await prisma.payment.update({ where: { id: res.paymentId! }, data: { expiresAt: new Date() } });
+        await sweepUnpaid();
+        throw new Error("payment_unavailable");
+      });
+      return { ids: res.ids, groupId, paymentId: res.paymentId, confirmationUrl };
+    }
     for (const [i, id] of res.ids.entries()) await notifyNewOrder(id, all[i]!.bath);
-    return { ids: res.ids, groupId, paymentId: res.paymentId };
+    return { ids: res.ids, groupId, paymentId: res.paymentId, confirmationUrl: null };
   } catch (e) {
     if (e instanceof Error && e.message.includes("calendar_blocks_no_overlap")) return { error: "dates_taken" };
     if (e instanceof Error && e.message === "brand_taken") return { error: "brand_taken" };
+    if (e instanceof Error && e.message === "payment_unavailable") return { error: "payment_unavailable" };
     if (e instanceof Error && (e.message === "bad_payment" || e.message.startsWith("cert_"))) return { error: "bad_payment" };
     throw e;
   }
+}
+
+/** Уведомить владельца о новой заявке (после оплаты через ЮKassa). */
+export async function notifyNewOrderById(orderId: string) {
+  const o = await prisma.order.findUnique({ where: { id: orderId }, select: { bath: { select: { ownerId: true, title: true } } } });
+  if (o) await notifyNewOrder(orderId, o.bath);
 }
 
 async function notifyNewOrder(orderId: string, bath: { ownerId: string; title: string }) {
@@ -311,6 +345,8 @@ export async function sweepExpired(): Promise<number> {
     ]);
     await settleBreach(o.id, o.bath.ownerId, o.orderTotal); // штраф 15 % (ТЗ 4.6)
     await refundOrder(o.id, o.orderTotal);
+    const g = await prisma.order.findUnique({ where: { id: o.id }, select: { groupId: true } });
+    await settleGroupPayment(g?.groupId ?? null).catch((e: unknown) => console.error("settle payment", e));
     await systemMessage(o.id, "Владелец не подтвердил заявку за 10 минут. Даты освобождены — подберите другую баню.");
     const client = await prisma.user.findUnique({ where: { id: o.clientId }, select: { phone: true } });
     if (client) await smsSender().send(client.phone, `Заявка №${o.number}: владелец не ответил вовремя. Подберите другую баню на сайте.`).catch(() => undefined);
@@ -407,6 +443,11 @@ export async function move(orderId: string, from: OrderStatus[], to: OrderStatus
   const moved = await prisma.order.updateMany({ where: { id: orderId, status: { in: from } }, data: { status: to, version: { increment: 1 }, ...data } });
   if (moved.count === 0) return false;
   await prisma.orderEvent.create({ data: { orderId, actorId, type: to, toStatus: to, data: eventData as Prisma.InputJsonValue } });
+  // Все заявки группы решены — списать по подтверждённым, остальное разморозить (ЮKassa; в режиме test ничего не делает)
+  if (to === "confirmed" || to === "cancelled" || to === "breached") {
+    const g = await prisma.order.findUnique({ where: { id: orderId }, select: { groupId: true } });
+    await settleGroupPayment(g?.groupId ?? null).catch((e: unknown) => console.error("settle payment", e));
+  }
   // Банщик к заказу: заявка открывается после подтверждения бани и закрывается при отмене или срыве.
   if (to === "confirmed" || to === "cancelled" || to === "breached") {
     const m = await import("./bathers");

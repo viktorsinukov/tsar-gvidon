@@ -4,6 +4,7 @@
  */
 
 export const ORDER_STATUSES = [
+  "awaiting_payment",
   "awaiting_confirmation",
   "confirmed",
   "in_transit",
@@ -18,6 +19,8 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  // ЮKassa: оплата прошла (деньги заморожены) → заявка уходит владельцу; не оплатил вовремя → отмена
+  awaiting_payment: ["awaiting_confirmation", "cancelled"],
   awaiting_confirmation: ["confirmed", "cancelled", "breached"],
   confirmed: ["in_transit", "at_client", "cancelled", "breached"],
   in_transit: ["at_client", "breached"],

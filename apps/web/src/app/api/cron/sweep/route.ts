@@ -7,6 +7,7 @@ import { syncDue } from "@/server/ical";
 import { chargeSubscriptions } from "@/server/ledger";
 import { sweepExpired } from "@/server/orders";
 import { sweepCertificates } from "@/server/certificates";
+import { sweepUnpaid } from "@/server/pay/flow";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,7 @@ export async function GET(req: Request) {
   if (secret.length < 32 || a.length !== b.length || !timingSafeEqual(a, b)) {
     return new NextResponse("Not found", { status: 404 });
   }
+  const unpaid = await sweepUnpaid();
   const processed = await sweepExpired();
   const accepted = await autoAcceptPickups();
   const charged = await chargeSubscriptions();
@@ -31,5 +33,5 @@ export async function GET(req: Request) {
   const purged = new Date().getUTCMinutes() % 15 === 0 || new URL(req.url).searchParams.get("purge") === "1" ? await purgeExpired() : null;
   const calendars = await syncDue();
   const certificates = await sweepCertificates();
-  return NextResponse.json({ ok: true, processed, accepted, charged, osago, purged, calendars, certificates }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: true, unpaid, processed, accepted, charged, osago, purged, calendars, certificates }, { headers: { "Cache-Control": "no-store" } });
 }

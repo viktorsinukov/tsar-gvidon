@@ -8,6 +8,9 @@ import { spendable } from "@/server/certificates";
 import { bonusBalance } from "@/server/referral";
 import { currentSession } from "@/server/session";
 import { audit } from "@/server/staff";
+import { cookies } from "next/headers";
+import { env } from "@/server/env";
+import { paymentProvider, sandboxProvider } from "@/server/pay/provider";
 
 const Body = z
   .object({
@@ -33,11 +36,11 @@ const Body = z
   })
   .strict();
 
-const STATUS: Partial<Record<CreateError, number>> = { bath_not_found: 404, dates_taken: 409, brand_taken: 409, too_many_pending: 429, own_bath: 403 };
+const STATUS: Partial<Record<CreateError, number>> = { payment_unavailable: 503, bath_not_found: 404, dates_taken: 409, brand_taken: 409, too_many_pending: 429, own_bath: 403 };
 
 /**
  * Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер.
- * Тестовый режим: платёжный сервис ещё не подключён — деньги не списываются, заказ и оплата записываются как настоящие.
+ * PAYMENT_PROVIDER=test — деньги не списываются; sandbox / yookassa — в ответе ссылка на страницу оплаты (деньги замораживаются).
  */
 export async function POST(req: Request) {
   const session = await currentSession();
@@ -72,8 +75,11 @@ export async function POST(req: Request) {
       cert = Math.min(c.balance, total - bonus);
     }
   }
-  const r = await placeCart(session.userId, input, { method: d.method, bonus, cert, certId: d.certId });
+  // Сквозные тесты проверяют путь ЮKassa через песочницу, не меняя настройку сервера
+  const e2eSandbox = env().E2E === "1" && (await cookies()).get("gv-e2e-pay")?.value === "sandbox";
+  const provider = e2eSandbox ? sandboxProvider() : paymentProvider();
+  const r = await placeCart(session.userId, input, { method: d.method, bonus, cert, certId: d.certId }, { provider });
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: STATUS[r.error] ?? 422, headers: noStore });
-  await audit(session.userId, "checkout.paid", hashIp(clientIp(req.headers)), { orders: r.ids.length, method: d.method, provider: "test" }, { type: "order_group", id: r.groupId });
-  return NextResponse.json({ ok: true, groupId: r.groupId, ids: r.ids }, { status: 201, headers: noStore });
+  await audit(session.userId, r.confirmationUrl ? "checkout.started" : "checkout.paid", hashIp(clientIp(req.headers)), { orders: r.ids.length, method: d.method, provider: provider.name }, { type: "order_group", id: r.groupId });
+  return NextResponse.json({ ok: true, groupId: r.groupId, ids: r.ids, confirmationUrl: r.confirmationUrl }, { status: 201, headers: noStore });
 }

@@ -10,7 +10,7 @@ import { deleteObject } from "./storage";
  */
 export type DeleteBlocker = "active_orders" | "active_trips" | "unpaid_balance";
 
-const ACTIVE = ["awaiting_confirmation", "confirmed", "in_transit", "at_client", "pickup", "returned"] as const;
+const ACTIVE = ["awaiting_payment", "awaiting_confirmation", "confirmed", "in_transit", "at_client", "pickup", "returned"] as const;
 
 export async function deletionBlockers(userId: string): Promise<DeleteBlocker[]> {
   const [asClient, asOwner, trips, unpaid, payouts] = await Promise.all([

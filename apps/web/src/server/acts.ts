@@ -148,7 +148,7 @@ async function finishSigned(act: { id: string; stage: ActStage; orderId: string;
   } else if (act.stage === "pickup") {
     const r = await prisma.order.updateMany({ where: { id: act.orderId, status: "pickup" }, data: { status: "completed" } });
     if (r.count) {
-      const o = await prisma.order.findUniqueOrThrow({ where: { id: act.orderId }, select: { bathId: true } });
+      const o = await prisma.order.findUniqueOrThrow({ where: { id: act.orderId }, select: { bathId: true, bath: { select: { cleaningFee: true } } } });
       await prisma.$transaction([
         prisma.orderEvent.create({ data: { orderId: act.orderId, actorId, type: auto ? "pickup_auto_accepted" : "pickup_signed", toStatus: "returned" } }),
         prisma.orderEvent.create({ data: { orderId: act.orderId, actorId, type: "completed", toStatus: "completed" } }),
@@ -156,6 +156,13 @@ async function finishSigned(act: { id: string; stage: ActStage; orderId: string;
       ]);
       await settleCompletedOrder(act.orderId);
       await rewardInviter(act.orderId);
+      // Залог: уборка — удерживаем сумму владельца за уборку; повреждения — ждём решения по спору
+      const { returnDeposit } = await import("./pay/flow");
+      const back = await returnDeposit(act.orderId, act.decision === "cleaning" ? (o.bath.cleaningFee ?? 0) : 0, act.decision === "damage").catch((e: unknown) => {
+        console.error("deposit", e);
+        return null;
+      });
+      if (back !== null && back > 0) await systemMessage(act.orderId, `Залог возвращён: ${(back / 100).toLocaleString("ru-RU")} ₽ — деньги придут на карту в течение суток.`);
     }
     await systemMessage(act.orderId, auto ? "Акт забора принят автоматически (24 ч без ответа). Заказ завершён." : "Акт забора подписан. Заказ завершён — будем рады отзыву!");
   }

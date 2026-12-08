@@ -10,7 +10,7 @@ import { dayMon, hm, rub, shortRange } from "@/lib/format";
 export const metadata: Metadata = { title: "Мои заказы" };
 export const dynamic = "force-dynamic";
 
-const ACTIVE: OrderStatus[] = ["awaiting_confirmation", "confirmed", "in_transit", "at_client", "pickup", "returned"];
+const ACTIVE: OrderStatus[] = ["awaiting_payment", "awaiting_confirmation", "confirmed", "in_transit", "at_client", "pickup", "returned"];
 const DAY = 86_400_000;
 
 function plural(n: number, one: string, few: string, many: string) {

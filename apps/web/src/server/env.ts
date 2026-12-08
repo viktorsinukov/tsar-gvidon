@@ -32,6 +32,12 @@ const schema = z
     S3_ACCESS_KEY_ID: z.string().min(1),
     S3_SECRET_ACCESS_KEY: z.string().min(1),
     S3_FORCE_PATH_STYLE: z.enum(["0", "1"]).default("0"),
+    // Оплата: test — деньги не двигаются (по умолчанию); sandbox — путь ЮKassa со страницей оплаты на нашем сайте;
+    // yookassa — ЮKassa API v3 (тестовый магазин: секретный ключ test_…, боевой: live_…)
+    PAYMENT_PROVIDER: z.enum(["test", "sandbox", "yookassa"]).default("test"),
+    YOOKASSA_SHOP_ID: z.string().default(""),
+    YOOKASSA_SECRET_KEY: z.string().default(""),
+    YOOKASSA_API_URL: z.string().url().default("https://api.yookassa.ru/v3"),
     // Telegram-бот для владельцев: off — выключен; file — автотесты; api — боевой (нужны токен, имя и секрет вебхука).
     TELEGRAM_PROVIDER: z.enum(["off", "file", "api"]).default("off"),
     TELEGRAM_BOT_TOKEN: z.string().default(""),
@@ -50,6 +56,11 @@ const schema = z
       if (!/^\w{5,32}$/.test(env.TELEGRAM_BOT_USERNAME)) ctx.addIssue({ code: "custom", message: "TELEGRAM_BOT_USERNAME обязателен, если бот включён" });
       if (env.TELEGRAM_WEBHOOK_SECRET.length < 32) ctx.addIssue({ code: "custom", message: "TELEGRAM_WEBHOOK_SECRET: минимум 32 символа" });
       if (env.TELEGRAM_PROVIDER === "api" && !/^\d+:[\w-]{30,}$/.test(env.TELEGRAM_BOT_TOKEN)) ctx.addIssue({ code: "custom", message: "TELEGRAM_BOT_TOKEN не похож на токен бота" });
+    }
+    if (env.PAYMENT_PROVIDER === "yookassa") {
+      if (!/^\d{4,10}$/.test(env.YOOKASSA_SHOP_ID)) ctx.addIssue({ code: "custom", message: "YOOKASSA_SHOP_ID: числовой идентификатор магазина" });
+      if (!/^(test|live)_[\w-]{20,}$/.test(env.YOOKASSA_SECRET_KEY)) ctx.addIssue({ code: "custom", message: "YOOKASSA_SECRET_KEY: секретный ключ test_… или live_…" });
+      if (env.YOOKASSA_SECRET_KEY.startsWith("live_") && env.DEMO_MODE === "1") ctx.addIssue({ code: "custom", message: "Боевой ключ ЮKassa в демо-режиме запрещён" });
     }
     if (env.WEBPUSH_PROVIDER !== "off") {
       if (!/^[A-Za-z0-9_-]{86,88}$/.test(env.WEBPUSH_PUBLIC_KEY) || !/^[A-Za-z0-9_-]{42,44}$/.test(env.WEBPUSH_PRIVATE_KEY)) ctx.addIssue({ code: "custom", message: "WEBPUSH_PUBLIC_KEY / WEBPUSH_PRIVATE_KEY: нужны ключи VAPID (base64url)" });
