@@ -68,8 +68,11 @@ test.describe("Заявки, лист сборки и доставки (прот
     await panel.getByRole("checkbox", { name: /Огнетушитель/ }).check();
     await expect(panel.getByTestId("packing-count")).toContainText("1 из");
     await panel.getByRole("button", { name: "Отметить всё" }).click();
+    // Отметка «готово» сохраняется на сервере — дожидаемся ответа, прежде чем перезагрузить страницу
+    const saved = owner.waitForResponse((r) => r.url().includes("/packing") && r.request().method() === "PATCH" && (r.request().postData() ?? "").includes('"ready":true'));
     await panel.getByRole("button", { name: "Всё собрано — отметить готовым" }).click();
     await expect(panel.getByTestId("packing-ready")).toHaveText("✓ Собрано — готово к отправке");
+    expect((await saved).ok()).toBe(true);
     await owner.reload();
     await expect(owner.getByTestId(`packing-${number}`).getByTestId("packing-ready")).toHaveText("✓ Собрано — готово к отправке");
 

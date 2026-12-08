@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { api } from "@/components/ui";
 import { rub } from "@/lib/format";
 
@@ -55,10 +55,15 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
   const [state, setState] = useState<Record<string, { checked: string[]; ready: boolean }>>(() => Object.fromEntries(rows.map((r) => [r.id, { checked: r.checked, ready: r.ready }])));
   const [err, setErr] = useState<string | null>(null);
 
-  async function patch(id: string, body: Record<string, unknown>, refresh = false) {
-    const r = await api<{ error?: string }>(`/api/owner/orders/${id}/packing`, "PATCH", body);
-    setErr(r.ok ? null : (ERR[r.data.error ?? ""] ?? "Не получилось сохранить."));
-    if (refresh || !r.ok) router.refresh();
+  // Отметки уходят на сервер строго по очереди — в том порядке, в каком их нажали
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  function patch(id: string, body: Record<string, unknown>, refresh = false) {
+    queue.current = queue.current.then(async () => {
+      const r = await api<{ error?: string }>(`/api/owner/orders/${id}/packing`, "PATCH", body);
+      setErr(r.ok ? null : (ERR[r.data.error ?? ""] ?? "Не получилось сохранить."));
+      if (refresh || !r.ok) router.refresh();
+    });
+    return queue.current;
   }
 
   const th = { textAlign: "left", font: "800 11px var(--font-manrope)", letterSpacing: ".1em", color: "#5a4a3c", padding: "8px 10px" } as const;
