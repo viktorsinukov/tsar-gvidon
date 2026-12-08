@@ -7,7 +7,8 @@ BASE="${1:-http://localhost:3100}"
 OUT="${2:-/tmp/perf}"
 mkdir -p "$OUT"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+SUMMARY="$OUT/summary.md"
+: > "$SUMMARY"
 
 day() { date -u -d "+$1 day +3 hour" +%Y-%m-%dT"$2":00; }
 Q="addr=%D0%98%D1%81%D1%82%D1%80%D0%B0&lat=55.9196&lng=36.8642&from=$(day 10 12)&to=$(day 11 14)"
@@ -43,3 +44,7 @@ lh "Сертификаты" "$BASE/sertifikaty"
 echo "" >> "$SUMMARY"
 docker run --rm --network host -v "$HERE/k6:/scripts:ro" -v "$OUT:/out" -e BASE="$BASE" -e BATH="$BATH" -e OUT=/out \
   grafana/k6:latest run --quiet /scripts/browse.js >> "$SUMMARY" 2>"$OUT/k6.log" || echo "Пороги k6 не выдержаны — см. артефакт perf" >> "$SUMMARY"
+
+# Итог — и в журнал запуска, и в отчёт GitHub Actions
+echo "===== ЗАМЕРЫ СКОРОСТИ ====="
+tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" < "$SUMMARY"
