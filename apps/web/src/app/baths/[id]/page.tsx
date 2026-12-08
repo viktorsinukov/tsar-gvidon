@@ -158,6 +158,9 @@ export default async function BathPage({ params, searchParams }: { params: Promi
   const from = windows.length ? Math.min(...windows.map((w) => w.from)) : null;
   const to = windows.length ? Math.max(...windows.map((w) => w.to)) : null;
   const t = bath.pricing.tariff;
+  // Свёрнутый «Что внутри»: сколько отмечено и первые пункты — чтобы было понятно, что раскрывать
+  const insideOn = (Object.entries(CHECKLIST) as [ChecklistGroup, (typeof CHECKLIST)[ChecklistGroup]][]).flatMap(([g, def]) => Object.entries(def.items).filter(([k]) => k in (bath.checklist[g] ?? {})).map(([, name]) => name));
+  const insideSummary = insideOn.length > 0 ? `${insideOn.slice(0, 3).join(", ")}${insideOn.length > 3 ? ` и ещё ${insideOn.length - 3}` : ""}` : "Владелец ещё не заполнил";
   const deliveryRule = bath.radiusKm
     ? [`до ${bath.radiusKm} км`, t.pricePerKm ? `${rub(t.pricePerKm)}/км` : null, from !== null && to !== null ? `привоз с ${formatHHMM(from)} до ${formatHHMM(to)}` : null].filter(Boolean).join(", ")
     : "только самовывоз";
@@ -238,15 +241,22 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                 </div>
               </div>
 
-              <div className="box">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "12px", flexWrap: "wrap" }}>
-                  <h2 className="h2" style={{ margin: 0 }}>
-                    Что внутри
-                  </h2>
-                  <span style={{ fontSize: "12px", color: "#5a4a3c" }}>
-                    заполняет владелец · <span style={{ color: "#3e6a4a", fontWeight: 800 }}>✓</span> есть · <span style={{ color: "#6f6a64" }}>—</span> нет
+              <details className="box gv-fold" data-testid="inside">
+                <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", cursor: "pointer", listStyle: "none" }}>
+                  <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                    <h2 className="h2" style={{ margin: 0 }}>
+                      Что внутри
+                    </h2>
+                    <span style={{ fontSize: "14px", color: "#5a4a3c" }}>{insideSummary}</span>
                   </span>
-                </div>
+                  <span className="gv-fold-btn" aria-hidden="true">
+                    <span className="gv-fold-closed">Раскрыть ▾</span>
+                    <span className="gv-fold-open">Свернуть ▴</span>
+                  </span>
+                </summary>
+                <span style={{ display: "block", margin: "12px 0", fontSize: "12px", color: "#5a4a3c" }}>
+                  заполняет владелец · <span style={{ color: "#3e6a4a", fontWeight: 800 }}>✓</span> есть · <span style={{ color: "#6f6a64" }}>—</span> нет
+                </span>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px 24px" }} data-testid="checklist">
                   {(Object.entries(CHECKLIST) as [ChecklistGroup, (typeof CHECKLIST)[ChecklistGroup]][]).map(([g, def]) => {
                     const have = bath.checklist[g] ?? {};
@@ -273,34 +283,29 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                     );
                   })}
                 </div>
-              </div>
+              </details>
 
               {bath.kit.length > 0 && (
-                <div className="box">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "12px", flexWrap: "wrap" }}>
-                    <h2 className="h2" style={{ margin: 0 }}>
-                      Входит в комплект
-                    </h2>
-                    <span style={{ fontSize: "12px", color: "#5a4a3c" }}>бесплатно, уже в цене аренды</span>
+                <div className="box" style={{ padding: "16px 20px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "10px", flexWrap: "wrap" }}>
+                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Входит в комплект</h3>
+                    <span style={{ fontSize: "12px", color: "#5a4a3c" }}>бесплатно, уже в цене · больше — в «Добавить к заказу»</span>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "8px 24px" }} data-testid="kit">
+                  <ul style={{ display: "flex", flexWrap: "wrap", gap: "6px", margin: 0, padding: 0, listStyle: "none" }} data-testid="kit">
                     {bath.kit.map((k) => (
-                      <div key={k.item} style={{ display: "flex", gap: "10px", alignItems: "baseline", padding: "8px 0", borderBottom: "1px solid #e6e0d6", fontSize: "14px" }}>
-                        <strong style={{ minWidth: "64px", color: "#9a5b34", fontVariantNumeric: "tabular-nums" }}>{k.qty}</strong>
-                        <span style={{ flex: 1 }}>
-                          <strong>{k.label}</strong>
-                          {k.note && <span style={{ display: "block", fontSize: "12px", color: "#5a4a3c" }}>{k.note}</span>}
-                        </span>
-                      </div>
+                      <li key={k.item} title={k.note || undefined} style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", padding: "6px 12px", borderRadius: "999px", background: "#f6f3ee", border: "1px solid #e6e0d6", fontSize: "14px", lineHeight: "18px" }}>
+                        <strong style={{ color: "#9a5b34", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{k.qty}</strong>
+                        <span>{k.label}</span>
+                      </li>
                     ))}
-                  </div>
-                  <span style={{ display: "block", marginTop: "10px", fontSize: "14px", color: "#5a4a3c" }}>Нужно больше? Дополнительные веники, шапки и полотенца — в блоке «Добавить к заказу» справа.</span>
+                  </ul>
                 </div>
               )}
 
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px", alignItems: "stretch" }} data-testid="calendar-map-row">
               <div className="box">
                 <h2 className="h2">Занятость в {MONTHS[month]}</h2>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "6px", maxWidth: "460px" }} data-testid="busy-calendar">
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "4px" }} data-testid="busy-calendar">
                   {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
                     <span key={d} className="day" style={{ color: "#5a4a3c", height: "24px" }}>
                       {d}
@@ -337,7 +342,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                   <h2 className="h2">Откуда привезут баню</h2>
                   <div style={{ borderRadius: "12px", overflow: "hidden" }}>
                     <OsmMap
-                      height={300}
+                      height={280}
                       testId="bath-zone-map"
                       ariaLabel={`Карта: стоянка бани${bath.radiusKm ? ` и зона доставки ${bath.radiusKm} км` : ""}`}
                       circles={bath.radiusKm ? [{ id: "zone", lat: Math.round(bath.point.lat * 100) / 100, lng: Math.round(bath.point.lng * 100) / 100, radiusKm: bath.radiusKm }] : []}
@@ -348,9 +353,10 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                       lines={point && !q.self ? [{ id: "way", from: { lat: Math.round(bath.point.lat * 100) / 100, lng: Math.round(bath.point.lng * 100) / 100 }, to: point, label: km !== null ? `${Math.round(km)} км` : undefined, primary: true }] : []}
                     />
                   </div>
-                  <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Стоянка показана примерно, с точностью до километра. Пунктир — зона, куда владелец возит баню.</span>
+                  <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Стоянка показана примерно, с точностью до километра. Пунктир — зона, куда владелец возит баню.</span>
                 </div>
               )}
+              </div>
 
               <div className="box">
                 <h2 className="h2">Правила владельца</h2>
@@ -410,26 +416,6 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                 </div>
               )}
 
-              {reviews.length > 0 && (
-                <div className="box">
-                  <h2 className="h2">Отзывы{rating ? ` · ★ ${rating.avg.toFixed(1).replace(".", ",")}` : ""}</h2>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }} data-testid="reviews">
-                    {reviews.map((r) => {
-                      const d = new Date(r.createdAt.getTime() + 3 * 3_600_000);
-                      return (
-                        <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                          <span style={{ fontSize: "14px", color: "#5a4a3c" }}>
-                            {r.author} · {MONTHS_NOM[d.getUTCMonth()]} {d.getUTCFullYear()} · <span style={{ color: "#c9962f" }}>{"★".repeat(r.rating)}</span>
-                            <span style={{ color: "#c9b9a3" }}>{"★".repeat(5 - r.rating)}</span> · заказ подтверждён
-                          </span>
-                          {r.text && <span style={{ lineHeight: "24px" }}>{r.text}</span>}
-                          {r.reply && <span style={{ marginTop: "4px", paddingLeft: "12px", borderLeft: "2px solid #c9962f", color: "#5a4a3c", fontSize: "14px" }}>Владелец: {r.reply}</span>}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
 
             <aside style={{ flex: "1 1 360px", minWidth: "300px", position: "sticky", top: "16px" }} aria-label="Бронирование">
@@ -460,6 +446,26 @@ export default async function BathPage({ params, searchParams }: { params: Promi
               )}
             </aside>
           </div>
+              {reviews.length > 0 && (
+                <div className="box" style={{ marginTop: "24px" }}>
+                  <h2 className="h2">Отзывы{rating ? ` · ★ ${rating.avg.toFixed(1).replace(".", ",")}` : ""}</h2>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }} data-testid="reviews">
+                    {reviews.map((r) => {
+                      const d = new Date(r.createdAt.getTime() + 3 * 3_600_000);
+                      return (
+                        <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                          <span style={{ fontSize: "14px", color: "#5a4a3c" }}>
+                            {r.author} · {MONTHS_NOM[d.getUTCMonth()]} {d.getUTCFullYear()} · <span style={{ color: "#c9962f" }}>{"★".repeat(r.rating)}</span>
+                            <span style={{ color: "#c9b9a3" }}>{"★".repeat(5 - r.rating)}</span> · заказ подтверждён
+                          </span>
+                          {r.text && <span style={{ lineHeight: "24px" }}>{r.text}</span>}
+                          {r.reply && <span style={{ marginTop: "4px", paddingLeft: "12px", borderLeft: "2px solid #c9962f", color: "#5a4a3c", fontSize: "14px" }}>Владелец: {r.reply}</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
         </div>
       </CartProvider>
     </main>
