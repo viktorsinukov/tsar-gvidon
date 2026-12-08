@@ -27,13 +27,14 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const all = await requestsForBather(b.session.userId, b.profile);
   const tabs = [
-    { id: "new", label: "Новые", has: (x: (typeof all)[number]) => !x.mine && x.r.status === "open" },
+    { id: "new", label: "Новые", has: (x: (typeof all)[number]) => x.r.status === "open" && (!x.mine || x.mine.status === "withdrawn" || x.mine.status === "rejected") },
     { id: "sent", label: "Отправлено предложений", has: (x: (typeof all)[number]) => x.mine?.status === "pending" },
     { id: "won", label: "Приняты", has: (x: (typeof all)[number]) => x.mine?.status === "accepted" },
   ];
   const tab = tabs.find((t) => t.id === sp.f) ?? tabs[0]!;
   const list = all.filter(tab.has);
-  const cur = list.find((x) => x.r.id === sp.r) ?? list[0] ?? null;
+  // Выбранная заявка остаётся открытой, даже когда после предложения или отзыва она переходит в другую вкладку
+  const cur = all.find((x) => x.r.id === sp.r) ?? list[0] ?? null;
   const checklist = cur?.order ? sanitizeChecklist(cur.order.bath.checklist) : {};
   const bathFacts = cur?.order
     ? (Object.entries(checklist) as [ChecklistGroup, Record<string, string>][]).flatMap(([g, items]) => Object.entries(items).map(([k, v]) => `${(CHECKLIST[g].items as Record<string, string>)[k] ?? k}${v ? ` ${v}` : ""}`.toLowerCase())).slice(0, 6)

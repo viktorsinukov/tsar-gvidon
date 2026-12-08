@@ -13,7 +13,7 @@ export async function refundOrder(orderId: string, amount: number): Promise<{ to
     const o = await tx.order.findUnique({ where: { id: orderId }, select: { id: true, clientId: true, groupId: true, paymentId: true } });
     if (!o?.paymentId || !o.groupId) return null;
     const key = `refund:${o.id}`;
-    if (await tx.bonusTx.findUnique({ where: { idempotencyKey: key } })) return null;
+    if ((await tx.bonusTx.findUnique({ where: { idempotencyKey: key } })) || (await tx.orderEvent.findFirst({ where: { orderId: o.id, type: "refunded" }, select: { id: true } }))) return null;
     const pay = await tx.payment.findUnique({ where: { id: o.paymentId } });
     if (!pay) return null;
     let left = amount;
@@ -21,9 +21,10 @@ export async function refundOrder(orderId: string, amount: number): Promise<{ to
     left -= toCert;
     const toBonus = Math.min(left, pay.bonusUsed);
     left -= toBonus;
-    // Отметка о возврате (сумма 0, если бонусы не списывались) — защищает от повторного возврата
-    await tx.bonusTx.create({ data: { userId: o.clientId, amount: toBonus, kind: "refund", orderId: o.id, idempotencyKey: key } });
+    if (toBonus > 0) await tx.bonusTx.create({ data: { userId: o.clientId, amount: toBonus, kind: "refund", orderId: o.id, idempotencyKey: key } });
     const toCard = Math.min(left, pay.amount - pay.refunded);
+    // Отметка о возврате в истории заказа — защищает от повторного возврата (бонусная проводка с нулём запрещена)
+    await tx.orderEvent.create({ data: { orderId: o.id, type: "refunded", data: { toCert, toBonus, toCard } } });
     const refunded = pay.refunded + toCard;
     await tx.payment.update({ where: { id: pay.id }, data: { refunded, status: refunded >= pay.amount ? "refunded" : "partially_refunded" } });
     return { toCert, toBonus, toCard };

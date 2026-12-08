@@ -144,6 +144,7 @@ test.describe("Этап 2: владелец заводит баню, модер�
     await page.reload();
     await expect(page.getByTestId("bath-status")).toHaveText("Отклонена");
     await expect(page.getByText("Модератор: Добавьте фото предбанника")).toBeVisible();
+    await page.getByRole("button", { name: /^Шаг 1:/ }).click();
     await page.locator('input[type="file"][accept^="image"]').setInputFiles([{ name: "4.jpg", mimeType: "image/jpeg", buffer: await photo("#2f5d50") }]);
     await expect(page.getByTestId("photos").locator("img")).toHaveCount(4, { timeout: 20_000 });
     await page.getByRole("button", { name: /Правила и видео/ }).click();

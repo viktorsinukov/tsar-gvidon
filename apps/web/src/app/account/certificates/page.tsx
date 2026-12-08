@@ -63,7 +63,7 @@ export default async function CertificatesPage() {
             </div>
             <div style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: "6px" }}>
               <span className="tag" style={{ color: "#d9a532" }}>
-                ПОДАРОК ОТ {c.fromName.toUpperCase()} · {day(c.createdAt).toUpperCase()} {msk(c.createdAt).getUTCFullYear()}
+                ПОДАРОК · ОТ: {c.fromName.toUpperCase()} · {day(c.createdAt).toUpperCase()} {msk(c.createdAt).getUTCFullYear()}
               </span>
               <strong style={{ fontSize: "22px" }}>
                 Остаток {rub(c.balance)} <span style={{ fontSize: "15px", color: "#c9b9a3", fontWeight: 600 }}>из {rub(c.amount)}</span>
