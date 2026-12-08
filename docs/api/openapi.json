@@ -6,6 +6,462 @@
     "description": "Внутренний API сайта и будущих приложений. Сессия — cookie __Host-gv_session (httpOnly), изменяющие запросы принимаются только с Origin сайта. Ответы не кэшируются. Документ создаётся из кода: pnpm --filter @gvidon/web openapi."
   },
   "paths": {
+    "/api/account/bather/offers/{id}/review": {
+      "post": {
+        "summary": "Отзыв о мастере после парения.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "text": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "rating",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/account/bather/offers/{id}": {
+      "post": {
+        "summary": "Клиент выбирает мастера (оплата в тестовом режиме) или отклоняет предложение (прототип 7.2).",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "accept"
+                      },
+                      "method": {
+                        "default": "card",
+                        "type": "string",
+                        "enum": [
+                          "card",
+                          "sbp"
+                        ]
+                      },
+                      "consent": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "method",
+                      "consent"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "reject"
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/account/bather/requests/{id}/cancel": {
+      "post": {
+        "summary": "«Отменить выбор» мастера: раньше чем за сутки — деньги назад, заявка снова открыта.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          }
+        }
+      }
+    },
+    "/api/account/bather/requests/{id}/chat": {
+      "post": {
+        "summary": "«Написать» мастеру из предложения: чат внутри сервиса.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "batherId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "batherId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/account/bather/requests/{id}/health": {
+      "put": {
+        "summary": "Отдельное согласие на обработку данных о здоровье — без него анкету не сохраняем. */ consent: z.literal(true), }) .strict(); /** Анкета здоровья гостей: шифруется, видит только выбранный мастер, удаляется после визита.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "guests": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "age": {
+                          "type": "string",
+                          "maxLength": 3
+                        },
+                        "heart": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "pregnancy": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "allergy": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "ill": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "experience": {
+                          "type": "string",
+                          "maxLength": 60
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "age",
+                        "heart",
+                        "pregnancy",
+                        "allergy",
+                        "ill",
+                        "experience"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "guests",
+                  "consent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/account/payout-details": {
+      "put": {
+        "summary": "«Изменить реквизиты» в выплатах владельца и водителя. Данные шифруются, в ответ ничего не возвращаем.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "driver",
+                      "bather"
+                    ]
+                  },
+                  "holder": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120
+                  },
+                  "account": {
+                    "type": "string",
+                    "pattern": "^\\d{20}$"
+                  },
+                  "bik": {
+                    "type": "string",
+                    "pattern": "^\\d{9}$"
+                  },
+                  "bank": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "role",
+                  "holder",
+                  "account",
+                  "bik",
+                  "bank"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/account/profile": {
+      "patch": {
+        "summary": "«Профиль» клиента (прототип 7.4): имя, почта для чеков, адрес по умолчанию, уведомления о статусе, предложения и скидки.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": ""
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120,
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                      }
+                    ]
+                  },
+                  "defaultAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "statusNotify": {
+                    "type": "boolean"
+                  },
+                  "marketing": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "defaultAddress",
+                  "statusNotify",
+                  "marketing"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
     "/api/acts/{id}/dispute": {
       "post": {
         "summary": "Клиент не согласен с актом забора — спор рассматривает поддержка по фото.",
@@ -207,6 +663,72 @@
         "responses": {
           "200": {
             "description": "Готово"
+          }
+        }
+      }
+    },
+    "/api/admin/brand/{id}": {
+      "patch": {
+        "summary": "Отдел закупок: дата поставки фирменного инвентаря владельцу и «доставлено на стоянку».",
+        "description": "Доступ: сотрудник с 2FA из разрешённой сети (procurement или admin).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "awaiting",
+                      "arrived"
+                    ]
+                  },
+                  "arrivesOn": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "tags": {
+                    "maxItems": 99,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9-]{3,20}$"
+                    }
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "409": {
+            "description": "Конфликт состояния"
+          },
+          "422": {
+            "description": "Ошибка в данных"
           }
         }
       }
@@ -857,6 +1379,683 @@
         }
       }
     },
+    "/api/bather/offers/{id}": {
+      "delete": {
+        "summary": "Отозвать своё предложение, пока клиент не выбрал.",
+        "description": "Доступ: открыто.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "409": {
+            "description": "Конфликт состояния"
+          }
+        }
+      }
+    },
+    "/api/bather/onboard": {
+      "post": {
+        "summary": "«Стать банщиком»: анкета мастера и согласие с правилами (не приехал после подтверждения — штраф и блокировка).",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "radiusKm": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 200
+                  },
+                  "experienceYears": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 60
+                  },
+                  "about": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "rules": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "name",
+                  "city",
+                  "radiusKm",
+                  "experienceYears",
+                  "about",
+                  "rules"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/bather/profile": {
+      "patch": {
+        "summary": "Анкета мастера (прототип 10.0) и «На линии · принимаю заявки».",
+        "description": "Доступ: открыто.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "about": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "experienceYears": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 60
+                  },
+                  "services": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 80
+                        },
+                        "priceFrom": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 500000
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "priceFrom"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "brings": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 60
+                    }
+                  },
+                  "days": {
+                    "maxItems": 7,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    }
+                  },
+                  "fromMinute": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1440
+                  },
+                  "toMinute": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1440
+                  },
+                  "radiusKm": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 200
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "onLine": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/bather/requests/{id}/chat": {
+      "post": {
+        "summary": "«Задать вопрос клиенту»: чат открывается после того, как мастер прислал предложение.",
+        "description": "Доступ: открыто.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "409": {
+            "description": "Конфликт состояния"
+          }
+        }
+      }
+    },
+    "/api/bather/requests/{id}/offer": {
+      "post": {
+        "summary": "Мастер присылает свою цену за всё с выездом (прототип 10.1).",
+        "description": "Доступ: открыто.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "price": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 100000
+                  },
+                  "includes": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 60
+                    }
+                  },
+                  "message": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "price",
+                  "includes",
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/bather/reviews/{id}/reply": {
+      "post": {
+        "summary": "Ответ мастера на отзыв — один раз.",
+        "description": "Доступ: открыто.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "409": {
+            "description": "Конфликт состояния"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/certificates/{id}": {
+      "patch": {
+        "summary": "Покупатель: поменять номер получателя или вернуть деньги, пока подарок не активирован.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "phone"
+                      },
+                      "phone": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 32
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "phone"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "refund"
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/certificates/claim": {
+      "post": {
+        "summary": "«Есть код с открытки?»: без otp — SMS на привязанный номер; с otp — сертификат переходит к вам.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 20
+                  },
+                  "otp": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/certificates": {
+      "post": {
+        "summary": "Покупка подарочного сертификата (тестовая оплата).",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 200000
+                  },
+                  "recipientName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "recipientPhone": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 32
+                  },
+                  "fromName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "message": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "emailTo": {
+                    "type": "string",
+                    "enum": [
+                      "recipient",
+                      "buyer"
+                    ]
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 120,
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sendAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "card",
+                      "sbp"
+                    ]
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "amount",
+                  "recipientName",
+                  "recipientPhone",
+                  "fromName",
+                  "message",
+                  "emailTo",
+                  "email",
+                  "sendAt",
+                  "method",
+                  "consent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/chats/{id}/messages": {
+      "get": {
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          }
+        }
+      },
+      "post": {
+        "summary": "Сообщение в чат из раздела «Чаты» кабинета.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          },
+          "429": {
+            "description": "Слишком часто"
+          }
+        }
+      }
+    },
     "/api/checkout": {
       "post": {
         "summary": "Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер. Тестовый режим: платёжный сервис ещё не подключён — деньги не списываются, заказ и оплата записываются как настоящие.",
@@ -951,6 +2150,30 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
+                  "brand": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "pattern": "^[a-z]{2,12}$"
+                        },
+                        "qty": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "qty"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
                   "bather": {
                     "default": null,
                     "anyOf": [
@@ -1003,6 +2226,19 @@
                     "default": false,
                     "type": "boolean"
                   },
+                  "certId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "consent": {
                     "type": "boolean",
                     "const": true
@@ -1016,10 +2252,12 @@
                   "address",
                   "extras",
                   "also",
+                  "brand",
                   "bather",
                   "comment",
                   "method",
                   "useBonus",
+                  "certId",
                   "consent"
                 ],
                 "additionalProperties": false
@@ -1678,6 +2916,38 @@
           },
           "415": {
             "description": "Неверный тип"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/media/video": {
+      "post": {
+        "summary": "Видеоинструкция к бане: multipart/form-data с полями file и bathId. Тип проверяется по содержимому файла.",
+        "description": "Доступ: владелец.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "description": "Файл и поля формы — см. описание"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "413": {
+            "description": "Слишком большой файл"
           },
           "422": {
             "description": "Ошибка в данных"
@@ -2848,6 +4118,22 @@
                               }
                             ]
                           },
+                          "heatMinutes": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 5,
+                                "maximum": 600
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "manufacturer": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
                           "checklist": {
                             "type": "object",
                             "propertyNames": {
@@ -2980,6 +4266,35 @@
                           "rules": {
                             "type": "string",
                             "maxLength": 3000
+                          },
+                          "reviewGift": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "discount10",
+                                  "brooms"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "videoChapters": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "stove",
+                                "water",
+                                "light",
+                                "tub",
+                                "safety",
+                                "cleanup"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -3101,6 +4416,13 @@
                                   "type": "integer",
                                   "minimum": 0,
                                   "maximum": 1440
+                                },
+                                "leg": {
+                                  "type": "string",
+                                  "enum": [
+                                    "delivery",
+                                    "pickup"
+                                  ]
                                 }
                               },
                               "required": [
@@ -3287,6 +4609,114 @@
         }
       }
     },
+    "/api/owner/brand": {
+      "post": {
+        "summary": "Оплата только в тестовом режиме: без реальных списаний, полей карты нет. */ consent: z.literal(true), }) .strict(); /** «Купить · цена» и «+ докупить» на странице «★ Фирменные допы».",
+        "description": "Доступ: владелец.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,12}$"
+                  },
+                  "more": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "method": {
+                    "default": "card",
+                    "type": "string",
+                    "enum": [
+                      "card",
+                      "sbp",
+                      "invoice"
+                    ]
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "code",
+                  "more",
+                  "method",
+                  "consent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Оплата только в тестовом режиме: без реальных списаний, полей карты нет. */ consent: z.literal(true), }) .strict(); /** «Купить · цена» и «+ докупить» на странице «★ Фирменные допы». */ export async function POST(req: Request) { const owner = await requireOwner(); if (!owner) return NextResponse.json({ error: \"forbidden\" }, { status: 403, headers: noStore }); const parsed = await parseJson(req, Buy); if (\"response\" in parsed) return parsed.response; const r = await buyBrand(owner.session.userId, parsed.data.code, parsed.data.method, parsed.data.more); if (\"error\" in r) return NextResponse.json(r, { status: r.error === \"no_tariff\" ? 403 : 409, headers: noStore }); return NextResponse.json(r, { status: 201, headers: noStore }); } const Patch = z .object({ code: z.string().regex(/^[a-z]{2,12}$/), status: z.enum([\"placed\", \"hidden\"]).optional(), rent: z.number().int().min(0).max(100_000).optional(), }) .strict(); /** «Разместить для клиента», «Скрыть от клиентов», цена аренды.",
+        "description": "Доступ: владелец.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,12}$"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "placed",
+                      "hidden"
+                    ]
+                  },
+                  "rent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
     "/api/owner/calendar/{id}": {
       "delete": {
         "summary": "Снять свою отметку. Заказы сервиса так удалить нельзя.",
@@ -3332,7 +4762,7 @@
         }
       },
       "post": {
-        "summary": "Начало суток по Москве (в России нет перехода на летнее время). */ const mskMidnight = (d: string) => new Date(`${d}T00:00:00+03:00`); /** Занятость всех бань владельца за период (для календаря). */ export async function GET(req: Request) { const owner = await requireOwner(); if (!owner) return NextResponse.json({ error: \"forbidden\" }, { status: 403, headers: noStore }); const url = new URL(req.url); const from = url.searchParams.get(\"from\") ?? \"\"; const to = url.searchParams.get(\"to\") ?? \"\"; if (!DATE.test(from) || !DATE.test(to)) return NextResponse.json({ error: \"validation_failed\" }, { status: 422, headers: noStore }); const start = mskMidnight(from); const end = new Date(mskMidnight(to).getTime() + 86_400_000); if (end.getTime() - start.getTime() > 400 * 86_400_000) return NextResponse.json({ error: \"range_too_large\" }, { status: 422, headers: noStore }); const blocks = await prisma.calendarBlock.findMany({ where: { bath: { ownerId: owner.session.userId }, startsAt: { lt: end }, endsAt: { gt: start } }, orderBy: { startsAt: \"asc\" }, select: { id: true, bathId: true, kind: true, startsAt: true, endsAt: true, note: true }, }); return NextResponse.json({ blocks }, { headers: noStore }); } const Body = z .object({ bathId: z.string().uuid(), kind: z.enum([\"closed\", \"own_order\"]), from: z.string().regex(DATE), to: z.string().regex(DATE), note: z.string().trim().max(200).default(\"\"), }) .strict(); /** Закрыть даты или добавить свой заказ (ТЗ 6.3). Пересечения запрещены базой.",
+        "summary": "Начало суток по Москве (в России нет перехода на летнее время). */ const mskMidnight = (d: string) => new Date(`${d}T00:00:00+03:00`); /** Занятость всех бань владельца за период (для календаря). */ export async function GET(req: Request) { const owner = await requireOwner(); if (!owner) return NextResponse.json({ error: \"forbidden\" }, { status: 403, headers: noStore }); const url = new URL(req.url); const from = url.searchParams.get(\"from\") ?? \"\"; const to = url.searchParams.get(\"to\") ?? \"\"; if (!DATE.test(from) || !DATE.test(to)) return NextResponse.json({ error: \"validation_failed\" }, { status: 422, headers: noStore }); const start = mskMidnight(from); const end = new Date(mskMidnight(to).getTime() + 86_400_000); if (end.getTime() - start.getTime() > 400 * 86_400_000) return NextResponse.json({ error: \"range_too_large\" }, { status: 422, headers: noStore }); const blocks = await prisma.calendarBlock.findMany({ where: { bath: { ownerId: owner.session.userId }, startsAt: { lt: end }, endsAt: { gt: start } }, orderBy: { startsAt: \"asc\" }, select: { id: true, bathId: true, kind: true, startsAt: true, endsAt: true, note: true, orderId: true }, }); const ids = blocks.map((b) => b.orderId).filter((x): x is string => !!x); const waiting = ids.length ? await prisma.order.findMany({ where: { id: { in: ids }, status: \"awaiting_confirmation\" }, select: { id: true } }) : []; const w = new Set(waiting.map((o) => o.id)); return NextResponse.json({ blocks: blocks.map((b) => ({ id: b.id, bathId: b.bathId, kind: b.kind, startsAt: b.startsAt, endsAt: b.endsAt, note: b.note, awaiting: b.orderId ? w.has(b.orderId) : false })) }, { headers: noStore }); } const Body = z .object({ bathId: z.string().uuid(), kind: z.enum([\"closed\", \"own_order\"]), from: z.string().regex(DATE), to: z.string().regex(DATE), note: z.string().trim().max(200).default(\"\"), }) .strict(); /** Закрыть даты или добавить свой заказ (ТЗ 6.3). Пересечения запрещены базой.",
         "description": "Доступ: владелец.",
         "parameters": [],
         "requestBody": {
@@ -3393,6 +4823,221 @@
           },
           "409": {
             "description": "Конфликт состояния"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/owner/delivery": {
+      "patch": {
+        "summary": "«Тариф и зона доставки» (прототип 5.4): цена км, бесплатные км, скидка на чан тем же рейсом, радиус зоны, стоянка. Применяется ко всем баням владельца — изменения сразу видны в карточках.",
+        "description": "Доступ: владелец.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "pricePerKm": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "freeKm": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200
+                  },
+                  "tubDiscount": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 0
+                      },
+                      {
+                        "type": "number",
+                        "const": 25
+                      },
+                      {
+                        "type": "number",
+                        "const": 50
+                      },
+                      {
+                        "type": "number",
+                        "const": 100
+                      }
+                    ]
+                  },
+                  "radiusKm": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 300
+                  },
+                  "returnTo": {
+                    "type": "string",
+                    "enum": [
+                      "base",
+                      "home"
+                    ]
+                  },
+                  "returnAddress": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "base": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "address": {
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 300
+                          },
+                          "lat": {
+                            "type": "number"
+                          },
+                          "lng": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "lat",
+                          "lng"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "pricePerKm",
+                  "freeKm",
+                  "tubDiscount",
+                  "radiusKm",
+                  "returnTo",
+                  "returnAddress",
+                  "base"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/owner/drivers/{id}": {
+      "patch": {
+        "summary": "Свой водитель: «на линии» / «выходной», удалить.",
+        "description": "Доступ: владелец.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "onDuty": {
+                    "type": "boolean"
+                  },
+                  "remove": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/owner/drivers": {
+      "post": {
+        "summary": "«+ Добавить своего водителя» (прототип 5.4). Телефон хранится зашифрованным, в кабинете — маска.",
+        "description": "Доступ: владелец.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 20
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано"
+          },
+          "403": {
+            "description": "Нет прав"
           },
           "422": {
             "description": "Ошибка в данных"
@@ -3497,7 +5142,7 @@
         }
       },
       "post": {
-        "summary": "Список своих допов. */ export async function GET() { const owner = await requireOwner(); if (!owner) return NextResponse.json({ error: \"forbidden\" }, { status: 403, headers: noStore }); const extras = await prisma.ownerExtra.findMany({ where: { ownerId: owner.session.userId }, orderBy: [{ category: \"asc\" }, { createdAt: \"asc\" }], select: { id: true, category: true, title: true, price: true, active: true }, }); return NextResponse.json({ extras: extras.map((e) => ({ ...e, price: e.price / 100 })) }, { headers: noStore }); } const Body = z .object({ category: z.enum([\"brooms\", \"herbs_oils\", \"textile\", \"tub\", \"firewood_site\", \"tea\"]), title: z.string().trim().min(2).max(80), price: z.number().int().min(0).max(100_000), }) .strict(); const MAX_EXTRAS = 100; /** Добавить доп (веники, чан, полотенца и т. п.).",
+        "summary": "Список своих допов. */ export async function GET() { const owner = await requireOwner(); if (!owner) return NextResponse.json({ error: \"forbidden\" }, { status: 403, headers: noStore }); const extras = await prisma.ownerExtra.findMany({ where: { ownerId: owner.session.userId }, orderBy: [{ category: \"asc\" }, { createdAt: \"asc\" }], select: { id: true, category: true, title: true, price: true, active: true }, }); return NextResponse.json({ extras: extras.map((e) => ({ ...e, price: e.price / 100 })) }, { headers: noStore }); } const Body = z .object({ category: z.enum([\"brooms\", \"herbs_oils\", \"textile\", \"tub\", \"firewood_site\", \"tea\"]), title: z.string().trim().min(2).max(80), note: z.string().trim().max(80).optional(), price: z.number().int().min(0).max(100_000), }) .strict(); const MAX_EXTRAS = 100; /** Добавить доп (веники, чан, полотенца и т. п.).",
         "description": "Доступ: владелец.",
         "parameters": [],
         "requestBody": {
@@ -3522,6 +5167,10 @@
                   "title": {
                     "type": "string",
                     "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": "string",
                     "maxLength": 80
                   },
                   "price": {
@@ -3612,6 +5261,137 @@
           },
           "409": {
             "description": "Конфликт состояния"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/owner/orders/{id}/packing": {
+      "patch": {
+        "summary": "Лист сборки и «кто везёт» по заказу (прототип 5.3).",
+        "description": "Доступ: владелец.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "toggle": {
+                    "type": "string",
+                    "maxLength": 8
+                  },
+                  "all": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "ready": {
+                    "type": "boolean"
+                  },
+                  "deliveryBy": {
+                    "type": "string",
+                    "pattern": "^(self|portal|[0-9a-f-]{36})$"
+                  },
+                  "pickupBy": {
+                    "type": "string",
+                    "pattern": "^(self|portal|[0-9a-f-]{36})$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "409": {
+            "description": "Конфликт состояния"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/owner/review-gift": {
+      "patch": {
+        "summary": "«Подарок за отзыв» (прототип 5.6): для одной бани или для всех сразу. Скидку даёт владелец — платформа за это не берёт.",
+        "description": "Доступ: владелец.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "bathId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "gift": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "discount10",
+                          "brooms"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "bathId",
+                  "gift"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
           },
           "422": {
             "description": "Ошибка в данных"
@@ -3762,6 +5542,21 @@
           },
           "403": {
             "description": "Нет прав"
+          }
+        }
+      }
+    },
+    "/api/payouts/act": {
+      "get": {
+        "summary": "«Скачать акт сверки»: все начисления и удержания за период одним файлом (CSV, открывается в Excel).",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
           }
         }
       }
