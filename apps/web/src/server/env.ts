@@ -12,7 +12,11 @@ const schema = z
     APP_ORIGIN: z.string().url().optional(),
     OTP_PEPPER: z.string().min(32, "OTP_PEPPER: минимум 32 символа"),
     SESSION_SECRET: z.string().min(32, "SESSION_SECRET: минимум 32 символа"),
-    SMS_PROVIDER: z.enum(["console", "file", "smsaero"]).default("console"),
+    SMS_PROVIDER: z.enum(["console", "file", "smsaero", "smsru"]).default("console"),
+    // SMS-шлюз: SMS Aero — логин (e-mail кабинета) + API-ключ + подпись; SMS.ru — api_id (+ подпись, если согласована)
+    SMS_LOGIN: z.string().default(""),
+    SMS_API_KEY: z.string().default(""),
+    SMS_SENDER: z.string().default(""),
     SMS_FILE_PATH: z.string().default("/tmp/gvidon-sms.log"),
     // Почта (открытки сертификатов): off — не отправляется, file — тесты и демо
     EMAIL_PROVIDER: z.enum(["off", "file"]).default("off"),
@@ -62,6 +66,12 @@ const schema = z
       if (!/^(test|live)_[\w-]{20,}$/.test(env.YOOKASSA_SECRET_KEY)) ctx.addIssue({ code: "custom", message: "YOOKASSA_SECRET_KEY: секретный ключ test_… или live_…" });
       if (env.YOOKASSA_SECRET_KEY.startsWith("live_") && env.DEMO_MODE === "1") ctx.addIssue({ code: "custom", message: "Боевой ключ ЮKassa в демо-режиме запрещён" });
     }
+    if (env.SMS_PROVIDER === "smsaero") {
+      if (!/^\S+@\S+$/.test(env.SMS_LOGIN)) ctx.addIssue({ code: "custom", message: "SMS_LOGIN: e-mail кабинета SMS Aero" });
+      if (env.SMS_API_KEY.length < 16) ctx.addIssue({ code: "custom", message: "SMS_API_KEY: ключ API SMS Aero" });
+      if (!/^[\w .-]{2,11}$/.test(env.SMS_SENDER)) ctx.addIssue({ code: "custom", message: "SMS_SENDER: подпись отправителя (до 11 символов)" });
+    }
+    if (env.SMS_PROVIDER === "smsru" && env.SMS_API_KEY.length < 16) ctx.addIssue({ code: "custom", message: "SMS_API_KEY: api_id SMS.ru" });
     if (env.WEBPUSH_PROVIDER !== "off") {
       if (!/^[A-Za-z0-9_-]{86,88}$/.test(env.WEBPUSH_PUBLIC_KEY) || !/^[A-Za-z0-9_-]{42,44}$/.test(env.WEBPUSH_PRIVATE_KEY)) ctx.addIssue({ code: "custom", message: "WEBPUSH_PUBLIC_KEY / WEBPUSH_PRIVATE_KEY: нужны ключи VAPID (base64url)" });
       if (!/^(mailto:|https:\/\/)/.test(env.WEBPUSH_SUBJECT)) ctx.addIssue({ code: "custom", message: "WEBPUSH_SUBJECT: mailto: или https://" });
