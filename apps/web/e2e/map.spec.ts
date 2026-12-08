@@ -17,9 +17,10 @@ test.describe("Карты на подложке OpenStreetMap", () => {
     await expect(map.locator("a.pin").first()).toHaveAttribute("aria-label", /: \d[\d\s]* ₽$/);
     await expect(map).toContainText("участники OpenStreetMap");
     const before = await map.locator("img").first().getAttribute("src");
-    await map.getByRole("button", { name: "Приблизить карту" }).click();
-    await expect.poll(async () => map.locator("img").first().getAttribute("src")).not.toBe(before);
     await map.getByRole("button", { name: "Отдалить карту" }).click();
+    await expect.poll(async () => map.locator("img").first().getAttribute("src")).not.toBe(before);
+    await map.getByRole("button", { name: "Приблизить карту" }).click();
+    await expect.poll(async () => map.locator("img").first().getAttribute("src")).toBe(before);
 
     await page.goto(`/baths/${id}?addr=Истра&lat=55.9196&lng=36.8642`);
     const zone = page.getByTestId("bath-zone-map");

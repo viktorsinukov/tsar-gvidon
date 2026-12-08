@@ -123,7 +123,8 @@ export function OsmMap({
       const h = Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y));
       if (w <= size.w - 120 && h <= size.h - 120) break;
     }
-    if (pts.length === 1) z = Math.min(z, 12);
+    // Не приближаем сильнее уровня улиц района: точки рядом друг с другом не должны «упираться» в дома
+    z = Math.min(z, pts.length === 1 ? 12 : 14);
     const ps = pts.map((p) => project(p, z));
     setView({ z, cx: (Math.max(...ps.map((p) => p.x)) + Math.min(...ps.map((p) => p.x))) / 2, cy: (Math.max(...ps.map((p) => p.y)) + Math.min(...ps.map((p) => p.y))) / 2 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
