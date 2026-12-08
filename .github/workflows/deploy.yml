@@ -50,3 +50,42 @@ jobs:
           echo "### Образы опубликованы" >> "$GITHUB_STEP_SUMMARY"
           echo "- \`$REGISTRY/gvidon-web:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- \`$REGISTRY/gvidon-migrate:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Миграции и новая ревизия сайта
+    needs: images
+    # Включается, когда инфраструктура создана (infra/README.md) и в репозитории заданы переменные контейнеров
+    if: vars.YC_WEB_CONTAINER_ID != ''
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Yandex Cloud CLI
+        env:
+          YC_SA_JSON_CREDENTIALS: ${{ secrets.YC_SA_JSON_CREDENTIALS }}
+        run: |
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n
+          echo "$HOME/yc/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf '%s' "$YC_SA_JSON_CREDENTIALS" > "$RUNNER_TEMP/sa.json"
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/sa.json"
+          "$HOME/yc/bin/yc" config set folder-id "${{ vars.YC_FOLDER_ID }}"
+          rm -f "$RUNNER_TEMP/sa.json"
+      - name: Выкладка
+        env:
+          TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+          YC_REGISTRY_ID: ${{ vars.YC_REGISTRY_ID }}
+          YC_WEB_CONTAINER_ID: ${{ vars.YC_WEB_CONTAINER_ID }}
+          YC_MIGRATE_CONTAINER_ID: ${{ vars.YC_MIGRATE_CONTAINER_ID }}
+          YC_WEB_SA_ID: ${{ vars.YC_WEB_SA_ID }}
+          YC_NETWORK_ID: ${{ vars.YC_NETWORK_ID }}
+          YC_LOCKBOX_SECRET_ID: ${{ vars.YC_LOCKBOX_SECRET_ID }}
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          ADMIN_ALLOWED_IPS: ${{ vars.ADMIN_ALLOWED_IPS }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          SMS_PROVIDER: ${{ vars.SMS_PROVIDER }}
+          PAYMENT_PROVIDER: ${{ vars.PAYMENT_PROVIDER }}
+          MIN_INSTANCES: ${{ vars.MIN_INSTANCES }}
+        run: bash infra/deploy/deploy.sh
