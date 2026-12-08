@@ -16,14 +16,15 @@ function expectedOrigin(req: NextRequest): string {
 }
 
 /**
- * Только демо в GitHub Codespaces: туннель переписывает Origin браузера на http://localhost:<порт>.
+ * Только демо в GitHub Codespaces: туннель переписывает Origin браузера на http(s)://localhost:<порт>.
  * Принимаем такой Origin, лишь если запрос пришёл через туннель на наш адрес (X-Forwarded-Host = APP_ORIGIN)
  * и браузер сам пометил его как same-origin (Sec-Fetch-Site подделать со страницы нельзя).
  */
 function codespacesTunnelOrigin(req: NextRequest, origin: string): boolean {
   if (process.env.DEMO_MODE !== "1" || !process.env.APP_ORIGIN) return false;
   const host = req.headers.get("host") ?? "";
-  if (!/^localhost:\d+$/.test(host) || origin !== `http://${host}`) return false;
+  // Туннель подставляет и http://, и https://localhost:<порт> — в зависимости от браузера
+  if (!/^localhost:\d+$/.test(host) || (origin !== `http://${host}` && origin !== `https://${host}`)) return false;
   let appHost: string;
   try {
     appHost = new URL(process.env.APP_ORIGIN).host;
