@@ -176,7 +176,7 @@ export function ChoiceActions({ requestId, offerId, done, reviewed }: { requestI
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }} data-testid="bather-review-form">
         <div role="radiogroup" aria-label="Оценка мастера" style={{ display: "flex", gap: "4px" }}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`Мастеру ${n} из 5`} onClick={() => setRating(n)} style={{ border: 0, background: "transparent", fontSize: "22px", color: n <= rating ? "#c9962f" : "#a09a92", cursor: "pointer" }}>
+            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`Мастеру ${n} из 5`} onClick={() => setRating(n)} style={{ border: 0, background: "transparent", fontSize: "22px", color: n <= rating ? "#c9962f" : "#6f6a64", cursor: "pointer" }}>
               ★
             </button>
           ))}

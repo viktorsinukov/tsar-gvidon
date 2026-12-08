@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import type { City } from "@gvidon/shared";
 import { defaultPeriod, toParams, type SearchQuery } from "@/lib/search";
 
-const lbl = { display: "flex", flexDirection: "column", padding: "4px 12px", font: "800 10px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" } as const;
+const lbl = { display: "flex", flexDirection: "column", padding: "4px 12px", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" } as const;
 const inp = { border: 0, background: "transparent", font: "600 15px var(--font-manrope)", color: "#15263b", padding: 0, outline: "none", minWidth: 0, width: "100%" } as const;
 
-/** Шапка выдачи по прототипу «2. Поиск»: название, строка «Куда / Когда / Найти», «Войти». Фильтры сохраняются. */
+/** Шапка выдачи по прототипу «2. Поиск»: название, строка «Куда / Когда / Найти» (вход — в общей шапке). Фильтры сохраняются. */
 export function SearchTopBar({ q }: { q: SearchQuery }) {
   const router = useRouter();
   const period = defaultPeriod();
@@ -89,9 +89,6 @@ export function SearchTopBar({ q }: { q: SearchQuery }) {
             </p>
           )}
         </form>
-        <a href="/account" style={{ color: "#f3e9d8", fontWeight: 700, textDecoration: "none" }}>
-          Войти
-        </a>
       </div>
     </div>
   );

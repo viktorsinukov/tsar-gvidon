@@ -57,7 +57,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       </form>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm" data-testid="leads-table">
-          <thead className="text-ink/60">
+          <thead className="text-ink/70">
             <tr>
               <th className="py-2 pr-3 font-medium">Имя</th>
               <th className="py-2 pr-3 font-medium">Город</th>
@@ -88,7 +88,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       </div>
       <nav className="mt-4 flex gap-3 text-sm">
         {page > 1 && <a href={`${q(status)}&page=${page - 1}`}>← Назад</a>}
-        <span className="text-ink/60">
+        <span className="text-ink/70">
           {total === 0 ? "Ничего не найдено" : `${(page - 1) * 50 + 1}–${Math.min(page * 50, total)} из ${total}`}
         </span>
         {page * 50 < total && <a href={`${q(status)}&page=${page + 1}`}>Дальше →</a>}
@@ -100,7 +100,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 function Stat({ label, value, testId }: { label: string; value: number; testId?: string }) {
   return (
     <div className="rounded-xl bg-paper p-3" data-testid={testId}>
-      <p className="text-xs text-ink/60">{label}</p>
+      <p className="text-xs text-ink/70">{label}</p>
       <p className="text-2xl font-semibold text-navy">{value.toLocaleString("ru-RU")}</p>
     </div>
   );

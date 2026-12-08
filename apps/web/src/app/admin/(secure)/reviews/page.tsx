@@ -21,7 +21,7 @@ export default async function AdminReviews() {
                 <span className="font-medium">{r.bath.title}</span> · <span className="text-gold">{"★".repeat(r.rating)}</span>
               </p>
               {r.text && <p>{r.text}</p>}
-              {r.reply && <p className="text-ink/60">Ответ: {r.reply}</p>}
+              {r.reply && <p className="text-ink/70">Ответ: {r.reply}</p>}
             </div>
             <ReviewToggle id={r.id} hidden={r.status === "hidden"} />
           </li>

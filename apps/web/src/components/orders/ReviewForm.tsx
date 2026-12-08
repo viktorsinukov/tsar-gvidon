@@ -31,7 +31,7 @@ export function ReviewForm({ orderId }: { orderId: string }) {
       <h2 className="font-semibold text-navy">Как прошло?</h2>
       <div role="radiogroup" aria-label="Оценка" className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} из 5`} onClick={() => setRating(n)} className={`btn w-11 rounded-full text-xl ${n <= rating ? "text-gold" : "text-ink/30"}`}>
+          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} из 5`} onClick={() => setRating(n)} className={`btn w-11 rounded-full text-xl ${n <= rating ? "text-gold" : "text-ink/70"}`}>
             ★
           </button>
         ))}

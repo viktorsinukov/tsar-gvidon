@@ -81,7 +81,7 @@ function DocGrid({ types, docs }: { types: Record<string, string>; docs: { id: s
                 <img src={d.url} alt={label} className="h-16 w-24 rounded object-cover" />
               </a>
             ) : (
-              <span className="flex h-16 w-24 items-center justify-center rounded border border-dashed border-navy/20 text-ink/40">нет</span>
+              <span className="flex h-16 w-24 items-center justify-center rounded border border-dashed border-navy/20 text-ink/70">нет</span>
             )}
             <span>{label}</span>
           </li>

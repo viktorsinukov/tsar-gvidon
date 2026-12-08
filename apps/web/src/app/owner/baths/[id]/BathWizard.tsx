@@ -588,7 +588,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                             <input type="checkbox" checked={c.on} onChange={() => setCat((rows) => rows.map((r, j) => (j === i ? { ...r, on: !r.on } : r)))} />
                             <span style={{ display: "flex", flexDirection: "column" }}>
                               {c.title}
-                              <span style={{ fontSize: "11px", fontWeight: 500, color: "#8a8580" }}>{c.note}</span>
+                              <span style={{ fontSize: "11px", fontWeight: 500, color: "#6f6a64" }}>{c.note}</span>
                             </span>
                           </label>
                           <input aria-label={`${c.title}: цена`} inputMode="numeric" value={c.price} onChange={(e) => setCat((rows) => rows.map((r, j) => (j === i ? { ...r, price: Math.max(0, Math.min(100_000, Number(e.target.value.replace(/\D/g, "")) || 0)) } : r)))} style={{ ...inp, width: "110px", height: "38px", textAlign: "right" }} />

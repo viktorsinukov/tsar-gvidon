@@ -19,7 +19,7 @@ export default async function BrandQueuePage() {
       <h1 className="font-display mb-2 text-3xl text-navy">Фирменные допы: поставки</h1>
       <p className="mb-6 text-sm text-ink/70">Владелец видит статус у себя: «Заказ в обработке» → «Ожидаем поставку · дата» → «Доставлено на стоянку».</p>
       {rows.length === 0 ? (
-        <p className="text-ink/60" data-testid="brand-queue-empty">
+        <p className="text-ink/70" data-testid="brand-queue-empty">
           Поставок в работе нет.
         </p>
       ) : (

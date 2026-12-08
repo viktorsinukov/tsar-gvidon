@@ -211,7 +211,7 @@ export function OsmMap({
           const a = at(l.from);
           const b = at(l.to);
           return (
-            <span key={`ll${l.id}`} style={{ position: "absolute", left: (a.x + b.x) / 2, top: (a.y + b.y) / 2, transform: "translate(-50%,-50%)", padding: "2px 8px", borderRadius: "10px", background: l.primary ? "#2fa83e" : "#ffffff", color: l.primary ? "#ffffff" : "#333333", border: l.primary ? "none" : "1px solid #d6d6d0", font: "800 11px var(--font-manrope)", pointerEvents: "none", whiteSpace: "nowrap" }}>
+            <span key={`ll${l.id}`} style={{ position: "absolute", left: (a.x + b.x) / 2, top: (a.y + b.y) / 2, transform: "translate(-50%,-50%)", padding: "2px 8px", borderRadius: "10px", background: l.primary ? "#23803a" : "#ffffff", color: l.primary ? "#ffffff" : "#333333", border: l.primary ? "none" : "1px solid #d6d6d0", font: "800 11px var(--font-manrope)", pointerEvents: "none", whiteSpace: "nowrap" }}>
               {l.label}
             </span>
           );

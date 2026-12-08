@@ -73,7 +73,7 @@ export function ExtrasClient() {
         {extras.map((x) => (
           <li key={x.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-navy/10 px-3 py-2 text-sm">
             <span className="rounded bg-paper px-2 py-0.5 text-xs">{EXTRA_CATEGORIES[x.category]}</span>
-            <span className={x.active ? "" : "text-ink/50 line-through"}>{x.title}</span>
+            <span className={x.active ? "" : "text-ink/70 line-through"}>{x.title}</span>
             <span className="font-medium">{x.price.toLocaleString("ru-RU")} ₽</span>
             <span className="ml-auto flex gap-3">
               <button type="button" className="btn text-navy underline" onClick={() => void api(`/api/owner/extras/${x.id}`, "PATCH", { active: !x.active }).then(load)}>

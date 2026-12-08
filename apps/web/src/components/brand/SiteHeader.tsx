@@ -21,20 +21,20 @@ const round = { display: "inline-flex", alignItems: "center", justifyContent: "c
 export async function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const session = await currentSession();
   return (
-    <header data-testid="site-header" style={overlay ? { position: "absolute", top: 0, left: 0, right: 0, zIndex: 3, color: "#f3e9d8" } : { background: "#15263b", color: "#f3e9d8" }}>
-      <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "14px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px" }}>
-        <a href="/" aria-label="Царь Гвидон — на главную" style={{ textDecoration: "none" }}>
+    <header data-testid="site-header" className="site-header" style={overlay ? { position: "absolute", top: 0, left: 0, right: 0, zIndex: 3, color: "#f3e9d8" } : { background: "#15263b", color: "#f3e9d8" }}>
+      <div className="site-header-row" style={{ maxWidth: "1240px", margin: "0 auto", padding: "14px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px" }}>
+        <a href="/" aria-label="Царь Гвидон — на главную" className="site-logo" style={{ textDecoration: "none" }}>
           <BrandLogo />
         </a>
-        <nav style={{ display: "flex", flexWrap: "wrap", gap: "10px", flex: "1 1 auto", justifyContent: "center", fontSize: "15px", fontWeight: 600 }} aria-label="Основное меню">
+        <nav className="site-nav" style={{ display: "flex", flexWrap: "wrap", gap: "10px", flex: "1 1 auto", justifyContent: "center", fontSize: "15px", fontWeight: 600 }} aria-label="Основное меню">
           {SITE_MENU.map((m) => (
-            <a key={m.href} href={m.href} style={pill}>
+            <a key={m.href} href={m.href} className="site-pill" style={pill}>
               {m.label}
             </a>
           ))}
         </nav>
         {session ? (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
+          <span className="site-actions" style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
             <CartButton style={{ ...round, background: "#c9962f", color: "#15263b" }} />
             <a href="/account" aria-label="Личный кабинет" title="Личный кабинет" style={{ ...round, background: "rgba(12,22,36,.38)", color: "#f3e9d8" }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -44,7 +44,7 @@ export async function SiteHeader({ overlay = false }: { overlay?: boolean }) {
             </a>
           </span>
         ) : (
-          <a href="/login" style={{ display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "0 22px", border: "1.5px solid #c9962f", borderRadius: "999px", background: "#c9962f", color: "#15263b", textDecoration: "none", fontWeight: 800, fontSize: "15px" }}>
+          <a href="/login" className="site-actions" style={{ display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "0 22px", border: "1.5px solid #c9962f", borderRadius: "999px", background: "#c9962f", color: "#15263b", textDecoration: "none", fontWeight: 800, fontSize: "15px" }}>
             Войти
           </a>
         )}

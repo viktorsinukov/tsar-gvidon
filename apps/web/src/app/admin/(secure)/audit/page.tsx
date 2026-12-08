@@ -42,10 +42,10 @@ export default async function AuditPage() {
   return (
     <>
       <h1 className="font-display mb-2 text-3xl text-navy">Журнал действий</h1>
-      <p className="mb-6 text-sm text-ink/60">Записи нельзя изменить или удалить — это запрещено на уровне базы.</p>
+      <p className="mb-6 text-sm text-ink/70">Записи нельзя изменить или удалить — это запрещено на уровне базы.</p>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm" data-testid="audit-table">
-          <thead className="text-ink/60">
+          <thead className="text-ink/70">
             <tr>
               <th className="py-2 pr-4 font-medium">Время (МСК)</th>
               <th className="py-2 pr-4 font-medium">Действие</th>

@@ -31,7 +31,7 @@ export default async function ModerationItem({ params }: { params: Promise<{ id:
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-display text-3xl text-navy">{v.title}</h1>
         <StatusBadge status={v.status} />
-        <span className="text-ink/60">{BATH_TYPES[v.type as keyof typeof BATH_TYPES]}</span>
+        <span className="text-ink/70">{BATH_TYPES[v.type as keyof typeof BATH_TYPES]}</span>
       </div>
 
       <section className="grid gap-4 md:grid-cols-2">
@@ -85,7 +85,7 @@ export default async function ModerationItem({ params }: { params: Promise<{ id:
           <h2 className="mb-2 font-semibold text-navy">Что внутри</h2>
           {(Object.entries(v.checklist) as [ChecklistGroup, Record<string, string>][]).map(([g, items]) => (
             <p key={g}>
-              <span className="text-ink/60">{CHECKLIST[g].title}:</span> {Object.entries(items).map(([i, val]) => `${(CHECKLIST[g].items as Record<string, string>)[i]}${val ? ` (${val})` : ""}`).join(", ")}
+              <span className="text-ink/70">{CHECKLIST[g].title}:</span> {Object.entries(items).map(([i, val]) => `${(CHECKLIST[g].items as Record<string, string>)[i]}${val ? ` (${val})` : ""}`).join(", ")}
             </p>
           ))}
         </div>

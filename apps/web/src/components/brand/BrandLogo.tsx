@@ -9,7 +9,7 @@ export function BrandLogo({ size = 44, wordSize = 26, color = "#f3e9d8", tagline
       </span>
       <span style={{ display: "flex", flexDirection: "column" }}>
         <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: wordSize, lineHeight: `${wordSize}px` }}>Царь Гвидон</span>
-        {tagline && <span style={{ fontSize: "10px", fontWeight: 800, letterSpacing: ".14em", color: "#c9962f" }}>СЕТЬ МОБИЛЬНЫХ БАНЬ</span>}
+        {tagline && <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: ".14em", color: "#c9962f" }}>СЕТЬ МОБИЛЬНЫХ БАНЬ</span>}
       </span>
     </span>
   );

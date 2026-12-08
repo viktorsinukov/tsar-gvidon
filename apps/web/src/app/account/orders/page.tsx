@@ -137,7 +137,7 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, 100%), 1fr))", gap: "8px" }} data-testid="order-steps">
                 {steps.map((x) => (
                   <div key={x.t} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px", borderRadius: "12px", background: x.state === "now" ? "#fbf3e0" : "transparent" }}>
-                    <span style={{ color: x.state === "done" ? "#3e6a4a" : x.state === "now" ? "#c9962f" : "#a09a92", fontWeight: 800 }}>{x.state === "done" ? "✓" : x.state === "now" ? "●" : "○"}</span>
+                    <span style={{ color: x.state === "done" ? "#3e6a4a" : x.state === "now" ? "#c9962f" : "#6f6a64", fontWeight: 800 }}>{x.state === "done" ? "✓" : x.state === "now" ? "●" : "○"}</span>
                     <strong style={{ fontSize: "15px" }}>{x.t}</strong>
                     <span className="muted" style={{ fontSize: "13px" }}>
                       {x.sub}

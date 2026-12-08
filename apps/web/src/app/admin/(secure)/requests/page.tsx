@@ -37,13 +37,13 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
         ))}
       </nav>
       {rows.length === 0 ? (
-        <p className="text-ink/60" data-testid="requests-empty">
+        <p className="text-ink/70" data-testid="requests-empty">
           Заявок нет.
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm" data-testid="requests-table">
-            <thead className="text-ink/60">
+            <thead className="text-ink/70">
               <tr>
                 <th className="py-2 pr-3">Когда</th>
                 <th className="py-2 pr-3">Что</th>
@@ -61,7 +61,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                   <td className="py-2 pr-3">{r.name}</td>
                   <td className="py-2 pr-3 text-ink/80">
                     {[r.city, r.eventDate, r.guests ? `${r.guests} гостей` : null].filter(Boolean).join(" · ")}
-                    {r.comment && <div className="mt-1 text-ink/60">{r.comment}</div>}
+                    {r.comment && <div className="mt-1 text-ink/70">{r.comment}</div>}
                   </td>
                   <RequestRowActions id={r.id} last4={r.phoneLast4} status={r.status} note={r.note ?? ""} statuses={REQUEST_STATUS_TEXT} />
                 </tr>

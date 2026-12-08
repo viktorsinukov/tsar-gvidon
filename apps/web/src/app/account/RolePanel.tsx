@@ -54,7 +54,7 @@ export function RolePanel({ roles, activeRole }: { roles: string[]; activeRole: 
             </button>
           ))}
         </div>
-        <p className="mt-3 text-sm text-ink/60" data-testid="active-role">
+        <p className="mt-3 text-sm text-ink/70" data-testid="active-role">
           Сейчас: {LABELS[active] ?? active}
         </p>
       </div>

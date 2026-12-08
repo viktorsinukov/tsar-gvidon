@@ -219,7 +219,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                                           style={{ width: "18px", height: "18px", margin: 0, accentColor: "#3e6a4a" }}
                                         />
                                         <span style={{ flex: 1, textDecoration: on ? "line-through" : "none", color: on ? "#7a8590" : "#15263b" }}>
-                                          <b>{it.name}</b> {it.note && <span style={{ fontSize: "11px", color: "#8a8580" }}>{it.note}</span>}
+                                          <b>{it.name}</b> {it.note && <span style={{ fontSize: "11px", color: "#6f6a64" }}>{it.note}</span>}
                                         </span>
                                         <strong style={{ fontSize: "12px", whiteSpace: "nowrap" }}>{it.qty}</strong>
                                       </label>

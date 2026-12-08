@@ -22,7 +22,7 @@ function card(r: OwnerBrandRow, now: Date): BrandCard & { category: string } {
           : placed
             ? "✓ Доступно клиентам всех ваших бань"
             : "Скрыто от клиентов";
-  const statusFg = !s ? "#8a8580" : placed ? "#3e6a4a" : s === "processing" || s === "awaiting" ? "#9a5b34" : s === "arrived" ? "#15263b" : "#7b3f22";
+  const statusFg = !s ? "#6f6a64" : placed ? "#3e6a4a" : s === "processing" || s === "awaiting" ? "#9a5b34" : s === "arrived" ? "#15263b" : "#7b3f22";
   const upcoming = r.busy.filter((b) => b.to > now).sort((a, b) => a.from.getTime() - b.from.getTime());
   const next = upcoming[0];
   const qty = stock?.qty ?? 0;

@@ -35,7 +35,7 @@ export function LeadImport() {
           }}
         />
       </label>
-      <p className="text-xs text-ink/60">Колонки: телефон, имя, город, источник, ссылка. Номера шифруются; уже зарегистрированные на сайте отмечаются сами.</p>
+      <p className="text-xs text-ink/70">Колонки: телефон, имя, город, источник, ссылка. Номера шифруются; уже зарегистрированные на сайте отмечаются сами.</p>
       {msg && (
         <Notice kind={msg.kind} testId="lead-import-message">
           {msg.text}

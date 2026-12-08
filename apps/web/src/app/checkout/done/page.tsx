@@ -37,9 +37,9 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
   const flow = [
     ["✓", "Оплачено", "залог заморожен", "#3e6a4a", "#ffffff"],
     ["●", "Владелец подтверждает", `до ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут`, "#c9962f", "#fbf3e0"],
-    ["○", "Баня в пути", `${short(first.deliveryAt)}, статус в кабинете`, "#a09a92", "#ffffff"],
-    ["○", "Приёмка с фото", "акт приёмки откроется в кабинете", "#a09a92", "#ffffff"],
-    ["○", "Сдача и залог", "разморозим после сдачи", "#a09a92", "#ffffff"],
+    ["○", "Баня в пути", `${short(first.deliveryAt)}, статус в кабинете`, "#8a8580", "#ffffff"],
+    ["○", "Приёмка с фото", "акт приёмки откроется в кабинете", "#8a8580", "#ffffff"],
+    ["○", "Сдача и залог", "разморозим после сдачи", "#8a8580", "#ffffff"],
   ] as const;
 
   return (

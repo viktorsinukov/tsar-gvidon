@@ -22,7 +22,7 @@ export default async function AdminHome() {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {cards.map((c) => (
           <div key={c.label} className="rounded-xl bg-paper p-4">
-            <p className="text-sm text-ink/60">{c.label}</p>
+            <p className="text-sm text-ink/70">{c.label}</p>
             <p className="text-3xl font-semibold text-navy" data-testid={`metric-${c.label}`}>
               {c.value}
             </p>

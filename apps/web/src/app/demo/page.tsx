@@ -29,7 +29,7 @@ export default async function DemoPage() {
         {DEMO_ACCOUNTS.map((a) => (
           <li key={a.phone} className="rounded-xl bg-white p-3 text-sm">
             <b className="font-mono">+7 {a.phone.replace(/(\d{3})(\d{3})(\d{2})(\d{2})/, "$1 $2-$3-$4")}</b> — {a.role}
-            <span className="block text-ink/60">{a.hint}</span>
+            <span className="block text-ink/70">{a.hint}</span>
           </li>
         ))}
       </ul>
@@ -51,12 +51,12 @@ export default async function DemoPage() {
 
       <h2 className="mb-2 text-xl font-semibold text-navy">Последние SMS</h2>
       {sms.length === 0 ? (
-        <p className="text-sm text-ink/60">Пока пусто.</p>
+        <p className="text-sm text-ink/70">Пока пусто.</p>
       ) : (
         <ul className="flex flex-col gap-2" data-testid="demo-sms">
           {sms.map((m, i) => (
             <li key={i} className="rounded-xl bg-white p-3 text-sm">
-              <span className="font-mono text-ink/60">{m.phone}</span> · {new Date(m.at).toLocaleTimeString("ru-RU", { timeZone: "Europe/Moscow" })}
+              <span className="font-mono text-ink/70">{m.phone}</span> · {new Date(m.at).toLocaleTimeString("ru-RU", { timeZone: "Europe/Moscow" })}
               <span className="block">{m.text}</span>
             </li>
           ))}

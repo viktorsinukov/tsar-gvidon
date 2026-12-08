@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-dvh bg-white">
       <header className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-6 py-3">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-6 px-6 py-3">
           <span className="font-display text-lg">Гвидон · админка</span>
           <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {NAV.map((n) => (
@@ -46,7 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </span>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+      <main className="mx-auto max-w-[1240px] px-6 py-8">{children}</main>
     </div>
   );
 }

@@ -180,7 +180,7 @@ export default async function OwnerHome() {
                 </div>
                 <strong style={{ fontSize: "15px" }}>{item.title}</strong>
                 <span style={{ fontSize: "12px", color: "#5a4a3c" }}>{item.branding}</span>
-                <span style={{ fontSize: "12px", fontWeight: 800, color: own ? (on ? "#3e6a4a" : "#7b3f22") : "#8a8580" }}>
+                <span style={{ fontSize: "12px", fontWeight: 800, color: own ? (on ? "#3e6a4a" : "#7b3f22") : "#6f6a64" }}>
                   {own ? (on ? "✓ Куплено · клиенты видят" : ready ? "Куплено · скрыто от клиентов" : "Куплено · ждём поставку") : "Не куплено"}
                 </span>
                 {own ? (

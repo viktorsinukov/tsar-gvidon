@@ -57,7 +57,7 @@ export function TelegramCard({ linked, enabled }: { linked: boolean; enabled: bo
               Подключить Telegram
             </Button>
           )}
-          {url && <p className="text-xs text-ink/60">Ссылка одноразовая и действует 15 минут. После нажатия «Start» обновите страницу.</p>}
+          {url && <p className="text-xs text-ink/70">Ссылка одноразовая и действует 15 минут. После нажатия «Start» обновите страницу.</p>}
         </>
       )}
       {error && <Notice kind="error">{error}</Notice>}
