@@ -13,7 +13,7 @@ function plural(n: number, one: string, few: string, many: string) {
 export async function clientNav(userId: string): Promise<{ who: string; nav: CabNavItem[] }> {
   const [user, active, certs, offers, chats] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true, phone: true } }),
-    prisma.order.findFirst({ where: { clientId: userId, status: { in: ["awaiting_confirmation", "confirmed", "in_transit", "at_client", "pickup", "returned"] } }, orderBy: { deliveryAt: "asc" }, select: { id: true, number: true } }),
+    prisma.order.findFirst({ where: { clientId: userId, status: { in: ["awaiting_payment", "awaiting_confirmation", "confirmed", "in_transit", "at_client", "pickup", "returned"] } }, orderBy: { deliveryAt: "asc" }, select: { id: true, number: true } }),
     prisma.giftCertificate.count({ where: { recipientUserId: userId, status: "active", balance: { gt: 0 } } }),
     prisma.batherOffer.count({ where: { status: "pending", request: { clientId: userId, status: "open" } } }),
     prisma.chatThread.count({ where: { members: { some: { userId, role: "client" } } } }),

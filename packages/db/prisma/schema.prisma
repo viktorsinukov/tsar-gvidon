@@ -382,6 +382,7 @@ model CalendarBlock {
 // ───────────── Заказы ─────────────
 
 enum OrderStatus {
+  awaiting_payment // ЮKassa: заказ создан, клиент ещё на странице оплаты; владельцу не виден
   awaiting_confirmation
   confirmed
   in_transit
@@ -411,6 +412,9 @@ model Order {
   orderTotal    Int         @map("order_total")
   deposit       Int
   confirmBy     DateTime    @map("confirm_by") @db.Timestamptz(3)
+  // Залог после сдачи: held — у платформы, returned — возвращён (за вычетом удержания), disputed — ждёт решения спора
+  depositState  String      @default("held") @map("deposit_state")
+  depositReturned Int       @default(0) @map("deposit_returned")
   comment       String?     // пожелания клиента к заказу
   cancelReason  String?     @map("cancel_reason")
   // Заказ из одной корзины: баня + чан/купель того же владельца на те же даты — общая оплата
@@ -961,7 +965,10 @@ enum PaymentMethod {
 }
 
 enum PaymentStatus {
-  paid      // списано (в тестовом режиме — условно)
+  pending    // ЮKassa: клиент ещё не оплатил
+  authorized // ЮKassa: деньги заморожены на карте, ждём решения владельца
+  canceled   // заморозка снята или оплата не прошла — деньги не списаны
+  paid       // списано (в тестовом режиме — условно)
   refunded
   partially_refunded
 }
@@ -979,6 +986,11 @@ model Payment {
   certUsed    Int           @default(0) @map("cert_used")
   deposit     Int           @default(0) // залог, «заморожен»
   refunded    Int           @default(0)
+  // Платёжный сервис (ЮKassa): id платежа, ссылка на страницу оплаты, сколько фактически списано
+  providerPaymentId String?  @unique @map("provider_payment_id")
+  confirmationUrl   String?  @map("confirmation_url")
+  captured          Int      @default(0)
+  expiresAt         DateTime? @map("expires_at") @db.Timestamptz(3)
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 

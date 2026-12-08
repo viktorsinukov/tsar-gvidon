@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS } from "@gvidon/shared";
 import { Countdown } from "@/components/orders/Countdown";
 import { rub } from "@/lib/format";
 import { currentSession } from "@/server/session";
+import { syncProviderPayment } from "@/server/pay/flow";
 
 export const metadata: Metadata = { title: "Бронь отправлена" };
 export const dynamic = "force-dynamic";
@@ -22,6 +23,12 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
   if (!s) redirect("/login?next=/account/orders");
   const g = (await searchParams).g ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(g)) notFound();
+  // Вернулись со страницы ЮKassa раньше уведомления — спрашиваем статус сами
+  const waiting = await prisma.order.findFirst({ where: { groupId: g, clientId: s.userId, status: "awaiting_payment" }, select: { paymentId: true } });
+  if (waiting?.paymentId) {
+    const pr = await prisma.payment.findUnique({ where: { id: waiting.paymentId }, select: { providerPaymentId: true, provider: true } });
+    if (pr?.providerPaymentId && pr.provider === "yookassa") await syncProviderPayment(pr.providerPaymentId).catch((e: unknown) => console.error("payment sync", e));
+  }
   const orders = await prisma.order.findMany({
     where: { groupId: g, clientId: s.userId },
     orderBy: { number: "asc" },
@@ -29,7 +36,41 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
   });
   if (orders.length === 0) notFound();
   const first = orders[0]!;
-  const payment = first.paymentId ? await prisma.payment.findUnique({ where: { id: first.paymentId }, select: { amount: true, bonusUsed: true, deposit: true } }) : null;
+  const payment = first.paymentId ? await prisma.payment.findUnique({ where: { id: first.paymentId }, select: { amount: true, bonusUsed: true, deposit: true, status: true, confirmationUrl: true } }) : null;
+  if (first.status === "awaiting_payment" || (first.status === "cancelled" && payment?.status === "canceled")) {
+    const pending = first.status === "awaiting_payment";
+    return (
+      <main className="p-BookingDesktop" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff" }}>
+        {pending && <meta httpEquiv="refresh" content="5" />}
+        <div style={{ maxWidth: "720px", margin: "0 auto", padding: "48px 24px 64px", display: "flex", flexDirection: "column", gap: "16px" }}>
+          <section className="card" style={{ background: pending ? "#fbf3e0" : "#fbebeb", border: `2px solid ${pending ? "#c9962f" : "#8a2c2c"}` }} data-testid={pending ? "payment-pending" : "payment-failed"}>
+            <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 800 }}>{pending ? "Ждём подтверждения оплаты" : "Оплата не прошла"}</h1>
+            <p style={{ margin: 0, fontSize: "16px", lineHeight: "24px", color: "#5a4a3c" }}>
+              {pending
+                ? "Банк ещё не сообщил результат. Страница обновится сама. Даты держатся за вами 15 минут — если оплату не завершить, бронь снимется, деньги не спишутся."
+                : "Деньги не списаны, даты освобождены. Попробуйте ещё раз — другой картой или через СБП."}
+            </p>
+            <ul style={{ margin: 0, padding: 0, listStyle: "none", fontSize: "14px" }}>
+              {orders.map((o) => (
+                <li key={o.id}>
+                  Заказ №{o.number} · {o.bath.title} · {rub(o.orderTotal)}
+                </li>
+              ))}
+            </ul>
+            {pending && payment?.confirmationUrl ? (
+              <a className="pbtn" href={payment.confirmationUrl} style={{ alignSelf: "flex-start" }}>
+                Вернуться к оплате
+              </a>
+            ) : (
+              <a className="pbtn" href="/search" style={{ alignSelf: "flex-start" }}>
+                Подобрать баню снова
+              </a>
+            )}
+          </section>
+        </div>
+      </main>
+    );
+  }
   const total = orders.reduce((a, o) => a + o.orderTotal, 0);
   const deposit = orders.reduce((a, o) => a + o.deposit, 0);
   const freeUntil = new Date(first.deliveryAt.getTime() - DEFAULT_SETTINGS.cancellation.freeBeforeHours * 3_600_000);

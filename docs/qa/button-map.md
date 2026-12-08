@@ -2,7 +2,7 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **218**, нажимаются в тестах: **211**, исключения с причиной: **7**, без теста: **0**.
+Всего кнопок: **220**, нажимаются в тестах: **213**, исключения с причиной: **7**, без теста: **0**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
@@ -14,7 +14,7 @@
 | /account/bather | Мастеру … из 5 | открыть / переключить на экране | bather.spec.ts |
 | /account/bather | Написать мастеру: … | обработчик chat | bather.spec.ts |
 | /account/bather | Написать мастеру: … | обработчик chat | bather.spec.ts |
-| /account/bather | Оплатить | — | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts |
+| /account/bather | Оплатить | — | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts, payments.spec.ts |
 | /account/bather | Оставить отзыв мастеру | — | bather.spec.ts |
 | /account/bather | Отклонить: … | обработчик act | bather.spec.ts |
 | /account/bather | Отмена | — | bather.spec.ts, buttons.spec.ts, money.spec.ts, owner-brand.spec.ts |
@@ -64,7 +64,7 @@
 | /checkout | {name} | открыть / переключить на экране | booking.spec.ts |
 | /checkout | 🎁 Списать бонусы — на балансе · бонусы за друзей, вывести нельзя — только оплатить заказ | открыть / переключить на экране | booking.spec.ts |
 | /checkout | Дальше — оплата / Дальше — вход по SMS | — | booking.spec.ts, cart.spec.ts, owner-brand.spec.ts |
-| /checkout | Оплатить | обработчик submit | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts |
+| /checkout | Оплатить | обработчик submit | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts, payments.spec.ts |
 | /login | Изменить номер | — | buttons.spec.ts, certificates.spec.ts |
 | /login | Повторно через … с / Отправить код ещё раз | — | auth.spec.ts, buttons.spec.ts |
 | /login | Получить код / Войти | отправка формы | auth.spec.ts, buttons.spec.ts, certificates.spec.ts, content.spec.ts, security.spec.ts, site-header.spec.ts |
@@ -106,7 +106,7 @@
 | /owner/brand | {c.label} | открыть / переключить на экране | owner-brand.spec.ts |
 | /owner/brand | Докупить: … | открыть / переключить на экране | owner-brand.spec.ts |
 | /owner/brand | Купить · | открыть / переключить на экране | owner-brand.spec.ts |
-| /owner/brand | Оплатить | обработчик send | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts |
+| /owner/brand | Оплатить | обработчик send | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts, payments.spec.ts |
 | /owner/brand | Отмена | открыть / переключить на экране | bather.spec.ts, buttons.spec.ts, money.spec.ts, owner-brand.spec.ts |
 | /owner/brand | Разместить для клиента: … | обработчик send | owner-brand.spec.ts |
 | /owner/brand | Скрыть от клиентов: … | обработчик send | owner-brand.spec.ts |
@@ -152,12 +152,14 @@
 | /owner/services | Поднять: … | — | money.spec.ts |
 | /owner/services | Подтвердить | — | admin.spec.ts, certificates.spec.ts, money.spec.ts, owner-home.spec.ts |
 | /owner/services | Текущий тариф | — | money.spec.ts |
+| /pay/sandbox/[id] | Оплатить (тестовая карта) | обработчик go | payments.spec.ts |
+| /pay/sandbox/[id] | Отказаться от оплаты | обработчик go | payments.spec.ts |
 | /search | Показать | отправка формы | buttons.spec.ts, money.spec.ts, owner.spec.ts |
 | /sertifikaty | {rub(v)} | обработчик set | certificates.spec.ts |
 | /sertifikaty | В день праздника | обработчик set | certificates.spec.ts |
 | /sertifikaty | Мне — вручу сам | обработчик set | certificates.spec.ts |
 | /sertifikaty | На почту получателя | обработчик set | certificates.spec.ts |
-| /sertifikaty | Оплатить … / Войти и оплатить … | отправка формы | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts |
+| /sertifikaty | Оплатить … / Войти и оплатить … | отправка формы | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts, payments.spec.ts |
 | /sertifikaty | Сразу после оплаты | обработчик set | certificates.spec.ts |
 | /sertifikaty | Увеличить сумму | обработчик set | certificates.spec.ts |
 | /sertifikaty | Уменьшить сумму | обработчик set | certificates.spec.ts |
@@ -194,7 +196,7 @@
 | компонент orders/BreachActions.tsx | Баню не привезли | — | breach.spec.ts |
 | компонент orders/BreachActions.tsx | Забронировать замену | — | breach.spec.ts |
 | компонент orders/BreachActions.tsx | Не отказываться | — | buttons.spec.ts |
-| компонент orders/BreachActions.tsx | Отказаться | — | breach.spec.ts, buttons.spec.ts |
+| компонент orders/BreachActions.tsx | Отказаться | — | breach.spec.ts, buttons.spec.ts, payments.spec.ts |
 | компонент orders/BreachActions.tsx | Отказаться и принять штраф | — | breach.spec.ts |
 | компонент orders/BreachActions.tsx | Отказаться от заказа | — | breach.spec.ts, buttons.spec.ts |
 | компонент orders/BreachActions.tsx | Отказаться от рейса | — | breach.spec.ts |

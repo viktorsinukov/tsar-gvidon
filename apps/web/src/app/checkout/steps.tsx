@@ -49,6 +49,7 @@ const ERRORS: Record<string, string> = {
   outside_windows: "Владелец не возит в это время.",
   bad_payment: "Оплата не прошла: проверьте бонусы и сертификат.",
   brand_taken: "Фирменную вещь на эти даты уже забрал другой клиент. Уберите её из заказа.",
+  payment_unavailable: "Платёжный сервис сейчас не отвечает. Даты свободны — попробуйте ещё раз через минуту.",
 };
 
 const PAYS = [
@@ -75,9 +76,17 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
     setBusy(true);
     setError(null);
     const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, method, useBonus: bonus, consent, certId: method === "certificate" ? certId : null }) });
-    const d = (await r.json().catch(() => ({}))) as { groupId?: string; error?: string };
+    const d = (await r.json().catch(() => ({}))) as { groupId?: string; error?: string; confirmationUrl?: string | null };
+    if (!r.ok || !d.groupId) {
+      setBusy(false);
+      return setError(ERRORS[d.error ?? ""] ?? "Не удалось оформить заказ.");
+    }
+    // ЮKassa: страница оплаты банка; после неё ЮKassa вернёт клиента на «Заказ оформлен»
+    if (d.confirmationUrl) {
+      window.location.assign(d.confirmationUrl);
+      return;
+    }
     setBusy(false);
-    if (!r.ok || !d.groupId) return setError(ERRORS[d.error ?? ""] ?? "Не удалось оформить заказ.");
     router.replace(`/checkout/done?g=${d.groupId}`);
   }
 

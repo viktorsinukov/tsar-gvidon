@@ -2,6 +2,7 @@ import type { OrderView } from "@/server/orders";
 import { dt, rub } from "@/lib/format";
 
 const STATUS_CLS: Record<string, string> = {
+  awaiting_payment: "bg-amber-100 text-amber-900",
   awaiting_confirmation: "bg-amber-100 text-amber-900",
   confirmed: "bg-emerald-100 text-emerald-900",
   cancelled: "bg-gray-200 text-gray-700",
