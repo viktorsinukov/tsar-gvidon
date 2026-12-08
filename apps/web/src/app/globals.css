@@ -195,6 +195,11 @@ html {
   .cab .cnav {
     gap: 8px !important;
     padding: 10px 12px !important;
+    /* строка разделов прокручивается внутри, сама панель — не шире экрана */
+    width: 100%;
+    max-width: 100vw;
+    min-width: 0;
+    box-sizing: border-box;
   }
   .cab .cnav .cnav-brand {
     flex: 0 0 auto !important;
@@ -211,6 +216,8 @@ html {
   .cab .cnav .cnav-links {
     display: flex;
     flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
     gap: 6px;
     overflow-x: auto;
     scrollbar-width: none;
