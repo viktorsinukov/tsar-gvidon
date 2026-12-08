@@ -129,7 +129,7 @@ test.describe("Банщик к заказу (прототипы 7.2 и 10.x)", (
     await client.getByRole("button", { name: "Выбрать и оплатить: Андрей Соколов" }).click();
     await expect(client.getByTestId("bather-confirm")).toContainText("тестовый режим");
     await client.getByTestId("bather-confirm").getByRole("button", { name: /^Оплатить/ }).click();
-    await expect(client.getByTestId("bather-offer")).toContainText("✓ Выбран и оплачен");
+    await expect(client.getByTestId("bather-offer").filter({ hasText: "Андрей Соколов" })).toContainText("✓ Выбран и оплачен");
     // Передумал (до визита больше суток) — деньги назад, заявка снова открыта; Андрей обновляет цену, клиент выбирает снова
     await client.getByRole("button", { name: "Отменить выбор" }).click();
     await expect(client.getByTestId("bather-offer")).toHaveCount(2);
@@ -141,7 +141,7 @@ test.describe("Банщик к заказу (прототипы 7.2 и 10.x)", (
     await client.reload();
     await client.getByRole("button", { name: "Выбрать и оплатить: Андрей Соколов" }).click();
     await client.getByTestId("bather-confirm").getByRole("button", { name: /^Оплатить/ }).click();
-    await expect(client.getByTestId("bather-offer")).toContainText("✓ Выбран и оплачен");
+    await expect(client.getByTestId("bather-offer").filter({ hasText: "Андрей Соколов" })).toContainText("✓ Выбран и оплачен");
 
     // Мастер видит выезд и анкету (только после выбора)
     await andrey.page.goto("/master/jobs");
