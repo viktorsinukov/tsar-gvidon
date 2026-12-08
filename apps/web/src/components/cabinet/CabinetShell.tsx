@@ -22,14 +22,17 @@ export function CabinetShell({ title = "Царь Гвидон", who, nav, active
         <span className="cnav-brand" style={{ padding: "0 14px 14px", fontSize: "14px", color: "#c9b9a3" }}>
           {who}
         </span>
-        <CabNavLinks nav={nav} active={active} />
+        {/* На компьютере — столбец (обёртка «прозрачная»), на телефоне — одна строка разделов с прокруткой */}
+        <div className="cnav-links">
+          <CabNavLinks nav={nav} active={active} />
+          {(bottom ?? []).map((b) => (
+            <a key={b.href} href={b.href} className={`cnav-bottom${b.accent ? " add" : ""}`} style={b.accent ? undefined : { justifyContent: "center" }}>
+              {b.label}
+            </a>
+          ))}
+        </div>
         <span className="cnav-spacer" style={{ flex: 1 }} />
-        {footer}
-        {(bottom ?? []).map((b) => (
-          <a key={b.href} href={b.href} className={b.accent ? "add" : undefined} style={b.accent ? undefined : { justifyContent: "center" }}>
-            {b.label}
-          </a>
-        ))}
+        {footer && <div className="cnav-footer">{footer}</div>}
       </nav>
       <main className="cmain">
         {banner}

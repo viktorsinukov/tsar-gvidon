@@ -97,7 +97,7 @@ async function main() {
   for (const [n, p] of [["09-driver", "/driver"], ["09b-driver-trips", "/driver/trips"], ["09c-driver-calendar", "/driver/calendar"], ["09d-driver-payouts", "/driver/payouts"], ["09e-driver-profile", "/driver/profile"]] as const) await shoot(driver, n, p, true);
 
   const master = await loginAs(browser, "9000000006", "198.51.100.253").catch(() => null);
-  if (master) for (const [n, p] of [["10-master", "/master"], ["10b-master-profile", "/master/profile"]] as const) await shoot(master, n, p, true);
+  if (master) for (const [n, p] of [["10-master", "/master"], ["10b-master-requests", "/master/requests"]] as const) await shoot(master, n, p, true);
 
   await browser.close();
   await prisma.$disconnect();
