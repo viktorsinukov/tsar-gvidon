@@ -21,7 +21,8 @@ const Body = z
       .refine((a) => isValidPoint(a.lat, a.lng))
       .nullable(),
     extras: z.array(z.object({ id: z.string().uuid(), qty: z.number().int().min(1).max(20) }).strict()).max(30),
-    also: z.array(z.string().uuid()).max(5).default([]),
+    also: z.array(z.string().uuid()).max(9).default([]),
+    corp: z.boolean().optional(),
     brand: z.array(z.object({ code: z.string().regex(/^[a-z]{2,12}$/), qty: z.number().int().min(1).max(10) }).strict()).max(20).default([]),
     bather: z.object({ hours: z.number().int().min(1).max(12), adults: z.number().int().min(1).max(12), kids: z.number().int().min(0).max(10) }).strict().nullable().default(null),
     comment: z.string().trim().max(1000).default(""),
@@ -53,7 +54,8 @@ export async function POST(req: Request) {
     extras: d.extras,
     brand: d.brand,
     comment: d.comment,
-    also: d.also,
+    also: d.corp ? d.also : d.also.slice(0, 5),
+    corp: d.corp ?? false,
     bather: d.bather,
   };
   // Бонусы и сертификат: списываем сколько есть, но не больше суммы заказа — точную сумму проверит транзакция.

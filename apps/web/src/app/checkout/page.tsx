@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=) */
 import type { Metadata } from "next";
+import { RememberCart } from "@/components/brand/CartButton";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BATH_TYPES, DEFAULT_SETTINGS, QUOTE_FAILURE_TEXT, cancellationSchedule } from "@gvidon/shared";
@@ -47,7 +48,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const wanted = Number(Array.isArray(raw.step) ? raw.step[0] : raw.step) || 1;
   const step = wanted >= 3 && !session ? 2 : wanted === 2 && session ? 3 : Math.min(3, Math.max(1, wanted));
 
-  const input = { bathId: cart.bathId, deliveryAt, pickupAt, selfPickup: q.self, address, extras: cart.extras, brand: cart.brand, comment: cart.comment, also: cart.also, bather: cart.bather };
+  const input = { bathId: cart.bathId, deliveryAt, pickupAt, selfPickup: q.self, address, extras: cart.extras, brand: cart.brand, comment: cart.comment, also: cart.also, bather: cart.bather, corp: cart.corp ?? false };
   const priced = await priceCart(input, session?.userId);
   const base = await priceOrder({ ...input, extras: [], brand: [] });
   if ("error" in base) notFound();
@@ -60,12 +61,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const rating = ratings.get(bath.id);
 
   const header = (
-    <header style={{ minHeight: "72px", padding: "0 48px", background: "#15263b", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
-      <a href="/" style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "28px", color: "#f3e9d8", textDecoration: "none" }}>
-        Царь Гвидон
-      </a>
-      <span style={{ fontSize: "14px", color: "#e8dcc6" }}>Защищённая оплата · поддержка 9:00–23:00</span>
-    </header>
+    <p style={{ maxWidth: "1240px", margin: "0 auto", padding: "12px 24px 0", fontSize: "13px", color: "#5a4a3c" }}>🔒 Защищённая оплата · поддержка 9:00–23:00</p>
   );
 
   if ("error" in priced) {
@@ -150,6 +146,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     extras: cart.extras,
     brand: cart.brand,
     also: cart.also,
+    corp: cart.corp ?? false,
     bather: cart.bather,
     comment: cart.comment,
   };
@@ -157,6 +154,12 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   return (
     <main className="p-BookingDesktop" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff" }}>
       {header}
+      <RememberCart count={all.length} />
+      {cart.corp && (
+        <p data-testid="corp-checkout" style={{ maxWidth: "1240px", margin: "12px auto 0", padding: "12px 16px", borderRadius: "12px", background: "#fbf3e0", border: "1.5px solid #c9962f", fontSize: "14px", lineHeight: "21px", boxSizing: "border-box" }}>
+          <b>Корпоративный заказ: {all.length} {plural(all.length, "баня", "бани", "бань")} и чанов в одном оформлении.</b> Оплата одна, а каждый владелец получит свою заявку и подтвердит её отдельно. Если кто-то откажет — вернём деньги за его баню и предложим замену.
+        </p>
+      )}
       <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "28px 24px 48px", display: "flex", flexDirection: "column", gap: "24px" }}>
         <a href={bathHref} style={{ fontSize: "14px", fontWeight: 700, color: "#15263b", textDecoration: "none" }}>
           ← Вернуться к бане

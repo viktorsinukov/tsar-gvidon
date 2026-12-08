@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { HeaderGate } from "@/components/HeaderGate";
+import { SiteHeader } from "@/components/brand/SiteHeader";
 import { Manrope, Monomakh } from "next/font/google";
 import { headers } from "next/headers";
 import { CookieConsent } from "@/components/CookieConsent";
@@ -38,6 +40,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </a>
         )}
         <CookieConsent metrikaId={process.env.YM_COUNTER_ID ?? ""} nonce={nonce} />
+        <HeaderGate>
+          <SiteHeader />
+        </HeaderGate>
         <div className="flex-1">{children}</div>
         <FooterGate>
           <SiteFooter />

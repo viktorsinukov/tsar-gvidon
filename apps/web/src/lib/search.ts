@@ -20,6 +20,8 @@ export interface SearchQuery {
   rating?: number | undefined; // не ниже, напр. 4.5
   tub?: boolean | undefined; // у владельца есть чан или купель
   hourly?: boolean | undefined;
+  /** Корпоратив: в выдаче галочками выбирают несколько бань и чанов в один заказ. */
+  corp?: boolean | undefined;
   sort: SortKey | "rating";
 }
 
@@ -65,6 +67,7 @@ export function parseQuery(raw: Raw): SearchQuery {
     cap: Number.isInteger(cap) && cap > 0 && cap <= 100 ? cap : undefined,
     max: Number.isInteger(max) && max > 0 && max <= 10_000_000 ? max : undefined,
     hourly: one(raw.hourly) === "1" || undefined,
+    corp: one(raw.corp) === "1" || undefined,
     sort: sort === "distance" || sort === "popular" || sort === "rating" ? sort : "price",
   };
 }
@@ -85,6 +88,7 @@ export function toParams(q: Partial<SearchQuery>): string {
   if (q.cap) p.set("cap", String(q.cap));
   if (q.max) p.set("max", String(q.max));
   if (q.hourly) p.set("hourly", "1");
+  if (q.corp) p.set("corp", "1");
   if (q.sort && q.sort !== "price") p.set("sort", q.sort);
   return p.toString();
 }

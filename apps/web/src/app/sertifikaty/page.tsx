@@ -24,19 +24,14 @@ export default async function GiftPage() {
   const me = s ? await prisma.user.findUnique({ where: { id: s.userId }, select: { phone: true, name: true } }) : null;
   return (
     <main className="p-GiftCert" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff" }}>
-      <header style={{ background: "#15263b", color: "#f3e9d8" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-          <a href="/" style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "26px", color: "#f3e9d8", textDecoration: "none" }}>
-            Царь Гвидон
-          </a>
-          <a href="/account/certificates" style={{ color: "#f3e9d8", fontWeight: 700, textDecoration: "none" }}>
-            Мои сертификаты
-          </a>
-        </div>
-      </header>
       <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "32px 24px 56px", display: "flex", flexDirection: "column", gap: "24px" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <span className="tag">ПОДАРОЧНЫЙ СЕРТИФИКАТ</span>
+          <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "12px" }}>
+            <span className="tag">ПОДАРОЧНЫЙ СЕРТИФИКАТ</span>
+            <a href="/account/certificates" style={{ fontWeight: 700, fontSize: "14px" }}>
+              Мои сертификаты →
+            </a>
+          </span>
           <h1 style={{ margin: 0, fontFamily: "var(--font-monomakh), serif", fontWeight: 400, fontSize: "56px", lineHeight: "58px" }}>Баня в подарок</h1>
           <p style={{ margin: 0, fontSize: "18px", lineHeight: "28px", color: "#5a4a3c", maxWidth: "720px" }}>Любая сумма — получатель потратит её на баню, чан, допы или банщика, целиком или частями. Укажите телефон получателя: сертификат закрепится за этим номером, даже если у человека ещё нет профиля.</p>
         </div>

@@ -140,14 +140,11 @@ export default async function BathPage({ params, searchParams }: { params: Promi
 
   return (
     <main className="p-Sauna" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff", paddingBottom: "64px" }}>
-      <header style={{ background: "#15263b", padding: "14px 24px", display: "flex", alignItems: "center", gap: "24px" }}>
-        <a href="/" style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "24px", color: "#f3e9d8", textDecoration: "none" }}>
-          Царь Гвидон
-        </a>
-        <a href={back} style={{ color: "#e8dcc6", fontSize: "14px", fontWeight: 600 }}>
+      <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "14px 24px 0" }}>
+        <a href={back} style={{ fontSize: "14px", fontWeight: 700 }}>
           ← К результатам поиска
         </a>
-      </header>
+      </div>
       <CartProvider>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "24px 24px 0" }}>
           <div data-testid="bath-photos" style={{ display: "grid", gridTemplateColumns: photos.length > 1 ? "2fr 1fr 1fr" : "1fr", gridTemplateRows: "200px 200px", gap: "8px", borderRadius: "20px", overflow: "hidden" }}>

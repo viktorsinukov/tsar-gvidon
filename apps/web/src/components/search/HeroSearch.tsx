@@ -9,7 +9,7 @@ import { defaultPeriod, toParams, type SearchQuery } from "@/lib/search";
  * Поиск на первом экране по прототипу «1. Главная»: вкладки «С доставкой / Самовывоз»,
  * поля «Куда привезти», «Привезти», «Забрать» и золотая «Найти баню». Время — по Москве.
  */
-export function HeroSearch({ initial }: { initial?: Partial<SearchQuery> }) {
+export function HeroSearch({ initial, corp = false }: { initial?: Partial<SearchQuery>; corp?: boolean }) {
   const router = useRouter();
   const period = defaultPeriod();
   const [addr, setAddr] = useState(initial?.addr ?? "");
@@ -60,7 +60,7 @@ export function HeroSearch({ initial }: { initial?: Partial<SearchQuery> }) {
     setError(null);
     if (!self && !point) return setError("Выберите адрес из подсказок или определите местоположение");
     if (to <= from) return setError("Забор должен быть позже доставки");
-    router.push(`/search?${toParams({ addr, lat: point?.lat ?? null, lng: point?.lng ?? null, from, to, self })}`);
+    router.push(`/search?${toParams({ addr, lat: point?.lat ?? null, lng: point?.lng ?? null, from, to, self, corp: corp || undefined })}`);
   }
 
   const tab = (on: boolean) =>
@@ -125,7 +125,7 @@ export function HeroSearch({ initial }: { initial?: Partial<SearchQuery> }) {
           <input id="hs-to" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} required />
         </div>
         <button type="submit" className="btn-gold" style={{ flex: "0 1 200px", minHeight: "64px" }}>
-          Найти баню
+          {corp ? "Подобрать бани и чаны" : "Найти баню"}
         </button>
       </div>
       {error && (

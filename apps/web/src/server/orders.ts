@@ -107,6 +107,8 @@ export interface CartInput extends OrderInput {
   /** Чаны, купели и другие бани того же владельца на те же даты — «Ещё у этого владельца». */
   also: string[];
   bather: BatherWish | null;
+  /** Корпоратив: бани и чаны разных владельцев (до 10) в одном оформлении и одной оплате. */
+  corp?: boolean;
 }
 
 export type PayMethod = "card" | "sbp" | "certificate" | "invoice";
@@ -151,14 +153,14 @@ export async function priceCart(input: CartInput, clientId?: string): Promise<{ 
     } else if (g?.kind === "brooms") gift = { id: g.id, kind: g.kind, title: "Веники — подарок за отзыв", amount: 0 };
   }
   const also: PricedOk[] = [];
-  for (const id of [...new Set(input.also)].filter((x) => x !== input.bathId).slice(0, 5)) {
+  for (const id of [...new Set(input.also)].filter((x) => x !== input.bathId).slice(0, input.corp ? 9 : 5)) {
     const p = await priceOrder({ ...input, bathId: id, extras: [], brand: [] });
     if ("error" in p) return { error: p.error as CreateError };
-    if (p.bath.ownerId !== main.bath.ownerId) return { error: "bath_not_found" };
+    if (p.bath.ownerId !== main.bath.ownerId && !input.corp) return { error: "bath_not_found" };
     if (!p.quote.ok) return { error: p.quote.reason };
     if (p.bath.busy.some((b) => new Date(b.from) < input.pickupAt && new Date(b.to) > input.deliveryAt)) return { error: "dates_taken" };
     // Чан или купель тем же рейсом — скидка владельца на доставку второго предмета (прототип 5.4).
-    if (TUB_TYPES.has(p.bath.type) && !input.selfPickup) {
+    if (TUB_TYPES.has(p.bath.type) && !input.selfPickup && p.bath.ownerId === main.bath.ownerId) {
       const pct = (await prisma.partnerProfile.findUnique({ where: { userId: p.bath.ownerId }, select: { tubDiscountPct: true } }))?.tubDiscountPct ?? 0;
       also.push({ ...(p as PricedOk), quote: discountDelivery(p.quote, pct) });
       continue;
@@ -191,7 +193,8 @@ export async function placeCart(
   if (!input.selfPickup && input.address) for (const p of all) if (!(await inDeliveryZone(p.bath.id, input.address))) return { error: "out_of_zone" };
 
   const pending = await prisma.order.count({ where: { clientId, status: "awaiting_confirmation" } });
-  if (pending + all.length > MAX_PENDING_PER_CLIENT) return { error: "too_many_pending" };
+  // Корпоратив сразу отправляет до 10 заявок разным владельцам — лимит ожидающих заявок для него шире
+  if (pending + all.length > (input.corp ? MAX_PENDING_PER_CLIENT + 10 : MAX_PENDING_PER_CLIENT)) return { error: "too_many_pending" };
 
   const total = all.reduce((s, p) => s + p.quote.orderTotal, 0);
   const deposit = all.reduce((s, p) => s + p.quote.deposit, 0);

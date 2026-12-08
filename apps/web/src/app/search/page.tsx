@@ -1,10 +1,11 @@
 /* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=) */
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { BATH_TYPES } from "@gvidon/shared";
 import { AutoSubmitSelect } from "@/components/search/AutoSubmit";
 import { SearchMap } from "@/components/search/SearchMap";
 import { SearchTopBar } from "@/components/search/SearchTopBar";
+import { CorpPickBar, CorpPickBox, CorpPickProvider } from "@/components/search/CorpPick";
 import { mskToDate, parseQuery, toParams, type SearchQuery } from "@/lib/search";
 import { rub } from "@/lib/format";
 import { searchBaths, type SearchResult } from "@/server/catalog";
@@ -113,9 +114,20 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   ];
   const resetAll = href({ types: undefined, type: undefined, tub: undefined, cap: undefined, min: undefined, max: undefined, rating: undefined, hourly: undefined });
 
+  const Wrap = q.corp ? CorpPickProvider : Fragment;
   return (
+    <Wrap>
     <main className="p-Search" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff", minHeight: "980px", display: "flex", flexDirection: "column" }}>
       <SearchTopBar q={q} />
+      {q.corp && (
+        <div data-testid="corp-mode" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", padding: "12px 24px", background: "#fbf3e0", borderBottom: "1.5px solid #c9962f", fontSize: "14px" }}>
+          <span className="tag">КОРПОРАТИВ</span>
+          <span style={{ flex: "1 1 320px" }}>Отметьте галочками несколько бань и чанов — они поедут на ваш адрес в одном заказе. Оплата одна, каждый владелец подтверждает свою баню.</span>
+          <a href={`/search?${toParams({ ...q, corp: undefined })}`} style={{ fontWeight: 700 }}>
+            Обычный поиск
+          </a>
+        </div>
+      )}
 
       <div style={{ padding: "14px 24px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", borderBottom: "1px solid #e2e5ea" }} aria-label="Фильтры">
         <Chip label={types.length ? `Вид бани: ${types.map((t) => (BATH_TYPES[t as keyof typeof BATH_TYPES] ?? t).toLowerCase()).join(", ")}` : "Вид бани"} on={types.length > 0} testId="filter-type">
@@ -239,7 +251,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   const extras = [r.baseCity, !q.self && r.distanceKm !== null ? `${Math.round(r.distanceKm)} км до вас` : null, r.extraCats.map((c) => EXTRA_WORD[c] ?? c).slice(0, 2).join(", ") || null].filter(Boolean).join(" · ");
                   const link = `/baths/${r.id}?${toParams(q)}`;
                   return (
-                    <li key={r.id}>
+                    <li key={r.id} style={{ position: "relative" }}>
+                      {q.corp && <CorpPickBox id={r.id} title={r.title} />}
                       <a href={link} aria-label={`${r.title}: подробнее`} style={{ display: "flex", flexDirection: "column", borderRadius: "14px", overflow: "hidden", background: "#f4f5f7", textDecoration: "none", color: "#15263b", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)", outline: i === 0 ? "2px solid #c9962f" : "0", height: "100%" }}>
                         <div className={r.photoId ? undefined : "ph"} style={{ height: "150px", position: "relative", background: "#ebdfca" }}>
                           {r.photoId ? <img src={`/api/media/${r.photoId}?w=640`} alt={r.title} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : "Фото"}
@@ -283,6 +296,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </div>
         </>
       )}
+      {q.corp && Array.isArray(all) && <CorpPickBar items={results.map((r) => ({ id: r.id, title: r.title, total: r.quote.orderTotal }))} qs={toParams({ ...q, corp: undefined })} />}
     </main>
+    </Wrap>
   );
 }
