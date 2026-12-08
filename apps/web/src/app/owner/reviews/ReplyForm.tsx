@@ -27,7 +27,7 @@ export function ReplyForm({ reviewId }: { reviewId: string }) {
         if (r.ok) router.refresh();
       }}
     >
-      <textarea aria-label="Ответ на отзыв" value={text} maxLength={1000} rows={2} onChange={(e) => setText(e.target.value)} placeholder="Спасибо за отзыв!" style={{ flex: "1 1 300px", padding: "10px 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", font: "500 14px var(--font-manrope)", color: "#15263b", resize: "vertical" }} />
+      <textarea aria-label="Ответ на отзыв" value={text} maxLength={1000} rows={2} onChange={(e) => setText(e.target.value)} placeholder="Спасибо за отзыв!" style={{ flex: "1 1 300px", padding: "10px 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", font: "500 14px var(--font-manrope)", color: "#15263b", resize: "vertical" }} />
       <button type="submit" className="pbtn dark" disabled={busy || text.trim().length < 2}>
         Отправить ответ
       </button>

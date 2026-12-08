@@ -38,9 +38,9 @@ export default async function GiftPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "12px" }}>
           {STEPS.map(([t, d], i) => (
             <div key={t} className="card" style={{ padding: "16px", gap: "4px" }}>
-              <strong style={{ fontSize: "22px", color: "#9a5b34" }}>{i + 1}</strong>
+              <strong style={{ fontSize: "24px", color: "#9a5b34" }}>{i + 1}</strong>
               <strong>{t}</strong>
-              <span className="muted" style={{ fontSize: "13px", lineHeight: "19px" }}>
+              <span className="muted" style={{ fontSize: "14px", lineHeight: "19px" }}>
                 {d}
               </span>
             </div>

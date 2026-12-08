@@ -61,7 +61,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const rating = ratings.get(bath.id);
 
   const header = (
-    <p style={{ maxWidth: "1240px", margin: "0 auto", padding: "12px 24px 0", fontSize: "13px", color: "#5a4a3c" }}>🔒 Защищённая оплата · поддержка 9:00–23:00</p>
+    <p style={{ maxWidth: "1240px", margin: "0 auto", padding: "12px 24px 0", fontSize: "14px", color: "#5a4a3c" }}>🔒 Защищённая оплата · поддержка 9:00–23:00</p>
   );
 
   if ("error" in priced) {
@@ -123,7 +123,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
             {label}
           </>
         );
-        const st = { display: "flex", alignItems: "center", gap: "10px", padding: "12px 14px", borderRadius: "12px", borderBottom: `4px solid ${cur || done ? "#c9962f" : "#e2e5ea"}`, background: cur ? "#fbf3e0" : "#f4f5f7", font: "700 14px var(--font-manrope)", color: "#15263b", textDecoration: "none" } as const;
+        const st = { display: "flex", alignItems: "center", gap: "10px", padding: "12px 14px", borderRadius: "12px", borderBottom: `4px solid ${cur || done ? "#c9962f" : "#e6e0d6"}`, background: cur ? "#fbf3e0" : "#f6f3ee", font: "700 14px var(--font-manrope)", color: "#15263b", textDecoration: "none" } as const;
         return done && n === 1 ? (
           <a key={label} href={self({}, 1)} style={st} aria-current={cur ? "step" : undefined}>
             {inner}
@@ -165,7 +165,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
           ← Вернуться к бане
         </a>
         {stepNav}
-        <p style={{ margin: 0, padding: "10px 14px", borderRadius: "10px", background: "#efdcae", fontSize: "14px", fontWeight: 600 }} data-testid="test-mode">
+        <p style={{ margin: 0, padding: "10px 14px", borderRadius: "12px", background: "#efdcae", fontSize: "14px", fontWeight: 600 }} data-testid="test-mode">
           Тестовый режим оплаты: деньги не списываются, всё остальное — как при настоящей брони.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "flex-start" }}>
@@ -205,7 +205,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                       АДРЕС<span className="inp" style={{ display: "flex", alignItems: "center", letterSpacing: "normal", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{q.self ? "самовывоз" : q.addr || "ваш адрес"}</span>
                     </div>
                   </div>
-                  <span style={{ fontSize: "13px", color: "#5a4a3c" }}>
+                  <span style={{ fontSize: "14px", color: "#5a4a3c" }}>
                     {[km !== null ? `${km} км от базы владельца` : q.self ? "заберёте со стоянки владельца" : null, site ? `нужна ровная площадка ${site}` : null, access ? `подъезд: ${access}` : null].filter(Boolean).join(" · ")}
                   </span>
                 </section>
@@ -221,13 +221,13 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column" }} data-testid="checkout-lines">
                       {lines.map((l) => (
-                        <div key={l.name} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 0", borderBottom: "1px solid #e2e5ea", flexWrap: "wrap" }}>
-                          <span style={{ flex: "none", minWidth: "110px", padding: "2px 8px", borderRadius: "6px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".1em", color: "#7b3f22", textAlign: "center" }}>{l.kind}</span>
+                        <div key={l.name} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 0", borderBottom: "1px solid #e6e0d6", flexWrap: "wrap" }}>
+                          <span style={{ flex: "none", minWidth: "110px", padding: "2px 8px", borderRadius: "8px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".1em", color: "#7b3f22", textAlign: "center" }}>{l.kind}</span>
                           <span style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: "160px" }}>
-                            <strong style={{ fontSize: "15px" }}>{l.name}</strong>
+                            <strong style={{ fontSize: "16px" }}>{l.name}</strong>
                             {l.note && <span style={{ fontSize: "12px", color: "#5a4a3c" }}>{l.note}</span>}
                           </span>
-                          <strong style={{ fontSize: "15px", whiteSpace: "nowrap" }}>{l.price}</strong>
+                          <strong style={{ fontSize: "16px", whiteSpace: "nowrap" }}>{l.price}</strong>
                           {l.remove ? (
                             <a href={l.remove} aria-label={`Убрать: ${l.name}`} style={{ width: "32px", height: "32px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", background: "#ffffff", textDecoration: "none", fontWeight: 800 }}>
                               ×
@@ -274,7 +274,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
             {step === 2 && (
               <section className="card" style={{ maxWidth: "520px" }}>
                 <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 800 }}>Вход по номеру телефона</h1>
-                <span style={{ fontSize: "15px", lineHeight: "22px", color: "#5a4a3c" }}>Отдельная регистрация не нужна: аккаунт создастся сам. В личном кабинете будут заказ, чат и видеоинструкция к бане.</span>
+                <span style={{ fontSize: "16px", lineHeight: "22px", color: "#5a4a3c" }}>Отдельная регистрация не нужна: аккаунт создастся сам. В личном кабинете будут заказ, чат и видеоинструкция к бане.</span>
                 <LoginForm next={self({}, 3)} />
                 <a href={self({}, 1)} className="ghost" style={{ display: "inline-flex", alignItems: "center", alignSelf: "flex-start", textDecoration: "none" }}>
                   Назад
@@ -288,7 +288,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                 <section className="card" data-testid="cancellation-scale">
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px" }}>
                     <h2 className="h2">Если планы изменятся</h2>
-                    <span style={{ fontSize: "13px", color: "#5a4a3c" }}>доставка {short(deliveryAt)}</span>
+                    <span style={{ fontSize: "14px", color: "#5a4a3c" }}>доставка {short(deliveryAt)}</span>
                   </div>
                   {[
                     { tag: "БЕСПЛАТНО", when: `до ${short(sched.freeUntil)}`, what: `больше ${c.freeBeforeHours} ч до доставки — отмена бесплатно`, sum: `вернём ${rub(total)}`, bg: "#e5f4e4", fg: "#2f5a3a" },
@@ -299,12 +299,12 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                       <span style={{ minWidth: "120px", font: "800 11px var(--font-manrope)", letterSpacing: ".1em", color: r.fg }}>{r.tag}</span>
                       <span style={{ flex: 1, display: "flex", flexDirection: "column", fontSize: "14px", minWidth: "180px" }}>
                         <strong>{r.when}</strong>
-                        <span style={{ color: "#5a4a3c", fontSize: "13px" }}>{r.what}</span>
+                        <span style={{ color: "#5a4a3c", fontSize: "14px" }}>{r.what}</span>
                       </span>
                       <strong style={{ color: r.fg }}>{r.sum}</strong>
                     </div>
                   ))}
-                  <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Отменить можно в личном кабинете в один клик. Залог в любом случае разморозим полностью. Время — московское.</span>
+                  <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Отменить можно в личном кабинете в один клик. Залог в любом случае разморозим полностью. Время — московское.</span>
                 </section>
                 <section className="card">
                   <h2 className="h2">Что произойдёт с деньгами</h2>
@@ -327,10 +327,10 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
             )}
           </div>
 
-          <aside style={{ flex: "1 1 360px", minWidth: "300px", position: "sticky", top: "16px", display: "flex", flexDirection: "column", gap: "10px", padding: "24px", borderRadius: "16px", background: "#f4f5f7", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }} aria-label="Ваш заказ" data-testid="checkout-summary">
+          <aside style={{ flex: "1 1 360px", minWidth: "300px", position: "sticky", top: "16px", display: "flex", flexDirection: "column", gap: "10px", padding: "24px", borderRadius: "20px", background: "#f6f3ee", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }} aria-label="Ваш заказ" data-testid="checkout-summary">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <h2 className="h2">Ваш заказ</h2>
-              <span style={{ fontSize: "13px", color: "#5a4a3c" }}>
+              <span style={{ fontSize: "14px", color: "#5a4a3c" }}>
                 {short(deliveryAt).split(",")[0]} – {short(pickupAt).split(",")[0]} · {daily ? `${days} ${plural(days, "день", "дня", "дней")}` : `${days} ч`}
               </span>
             </div>
@@ -396,7 +396,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                 </div>
               </>
             )}
-            <div className="row" style={{ fontSize: "18px", fontWeight: 800, paddingTop: "10px", borderTop: "1px solid #e2e5ea", marginTop: "4px" }}>
+            <div className="row" style={{ fontSize: "18px", fontWeight: 800, paddingTop: "10px", borderTop: "1px solid #e6e0d6", marginTop: "4px" }}>
               <span>К оплате сейчас</span>
               <span data-testid="checkout-total">{rub(total)}</span>
             </div>

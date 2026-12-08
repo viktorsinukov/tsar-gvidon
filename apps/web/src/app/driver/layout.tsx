@@ -53,7 +53,7 @@ export default async function DriverLayout({ children }: { children: React.React
       bottom={[{ href: "/account/chats?support=1", label: "Поддержка 24/7" }]}
       banner={
         STATUS[driver.status] ? (
-          <p className="card" style={{ background: "#fbf3e2", borderColor: "#e8d2a6", color: "#7a5a1c", fontWeight: 600 }} data-testid="driver-status">
+          <p className="card" style={{ background: "#fbf3e0", borderColor: "#efdcae", color: "#7b5a12", fontWeight: 600 }} data-testid="driver-status">
             {STATUS[driver.status]}
           </p>
         ) : undefined

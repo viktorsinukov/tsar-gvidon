@@ -23,22 +23,22 @@ type Code = keyof typeof NAME;
 export function TariffActions({ code, current, brandRequested }: { code: Code; current: Code; brandRequested: boolean }) {
   const { busy, run } = useAction();
   const [asking, setAsking] = useState(false);
-  const btn = { minHeight: "48px", width: "100%", borderRadius: "12px", border: 0, font: "800 15px var(--font-manrope)", cursor: "pointer" } as const;
+  const btn = { minHeight: "48px", width: "100%", borderRadius: "12px", border: 0, font: "800 16px var(--font-manrope)", cursor: "pointer" } as const;
   if (code === current)
     return (
-      <button type="button" disabled style={{ ...btn, background: "#e2e5ea", color: "#5a4a3c", cursor: "default" }}>
+      <button type="button" disabled style={{ ...btn, background: "#e6e0d6", color: "#5a4a3c", cursor: "default" }}>
         Текущий тариф
       </button>
     );
   if (code === "brand" && brandRequested) return <p style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#3e6a4a" }}>Заявка отправлена — менеджер свяжется с вами.</p>;
-  if (code !== "brand" && current === "brand") return <p style={{ margin: 0, fontSize: "13px", color: "#5a4a3c" }}>Смена с «Бренда» — по договору, через менеджера.</p>;
+  if (code !== "brand" && current === "brand") return <p style={{ margin: 0, fontSize: "14px", color: "#5a4a3c" }}>Смена с «Бренда» — по договору, через менеджера.</p>;
   const text =
     code === "brand"
       ? "Заявка на тариф «Бренд»: пришлём макет логотипа по фото вашей бани и набор фирменного текстиля. Комиссия 7 % — после проверки брендирования."
       : `Переход с «${NAME[current]}» на «${NAME[code]}». Комиссия ${code === "priority" ? "10 %, абонплата 5 000 ₽/мес списывается из выплат" : "15 %, позиции в поиске станут стартовыми"}.`;
   return asking ? (
-    <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "10px", borderRadius: "10px", border: "1.5px solid #15263b", background: "#ffffff" }} data-testid={`confirm-${code}`}>
-      <span style={{ fontSize: "13px", lineHeight: "18px" }}>{text}</span>
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "10px", borderRadius: "12px", border: "1.5px solid #15263b", background: "#ffffff" }} data-testid={`confirm-${code}`}>
+      <span style={{ fontSize: "14px", lineHeight: "18px" }}>{text}</span>
       <div style={{ display: "flex", gap: "8px" }}>
         <button type="button" disabled={busy} className="pbtn dark" onClick={() => void run("/api/owner/tariff", code === "brand" ? { action: "request_brand" } : { action: "switch", tariff: code })}>
           Подтвердить
@@ -63,7 +63,7 @@ export function ServiceToggle({ code, active, title }: { code: string; active: b
       disabled={busy}
       aria-label={`${active ? "Отключить" : "Подключить"}: ${title}`}
       onClick={() => void run("/api/owner/services", { code, active: !active })}
-      style={{ minHeight: "36px", padding: "0 14px", borderRadius: "8px", border: active ? "1.5px solid #15263b" : 0, background: active ? "transparent" : "#c9962f", font: "800 13px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
+      style={{ minHeight: "44px", padding: "0 14px", borderRadius: "8px", border: active ? "1.5px solid #15263b" : 0, background: active ? "transparent" : "#c9962f", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
     >
       {active ? "Отключить" : "Подключить"}
     </button>

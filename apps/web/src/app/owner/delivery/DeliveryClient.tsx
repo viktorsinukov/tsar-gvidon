@@ -7,9 +7,9 @@ import { api } from "@/components/ui";
 import { OsmMap } from "@/components/map/OsmMap";
 
 const rubR = (r: number) => `${r.toLocaleString("ru-RU")} ₽`;
-const chip = (on: boolean) => ({ minHeight: "36px", padding: "0 12px", borderRadius: "10px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", color: on ? "#ffffff" : "#15263b", font: "800 13px var(--font-manrope)", cursor: "pointer" }) as const;
-const stepBtn = { width: "36px", height: "36px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "800 18px var(--font-manrope)", color: "#15263b", cursor: "pointer" } as const;
-const valBox = { minWidth: "88px", height: "36px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "10px", border: "1.5px solid #15263b", font: "800 16px var(--font-manrope)" } as const;
+const chip = (on: boolean) => ({ minHeight: "44px", padding: "0 12px", borderRadius: "12px", border: `1.5px solid ${on ? "#15263b" : "#e6e0d6"}`, background: on ? "#15263b" : "#ffffff", color: on ? "#ffffff" : "#15263b", font: "800 14px var(--font-manrope)", cursor: "pointer" }) as const;
+const stepBtn = { width: "36px", height: "36px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 18px var(--font-manrope)", color: "#15263b", cursor: "pointer" } as const;
+const valBox = { minWidth: "88px", height: "36px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "12px", border: "1.5px solid #15263b", font: "800 16px var(--font-manrope)" } as const;
 
 /** Свои и наёмные водители (прототип 5.4). */
 export function DriversBlock({ drivers, hired }: { drivers: { id: string; name: string; phone: string; onDuty: boolean; today: string }[]; hired: { id: string; number: number; bath: string; task: string; status: string; ok: boolean }[] }) {
@@ -42,7 +42,7 @@ export function DriversBlock({ drivers, hired }: { drivers: { id: string; name: 
               ["hired", "Наёмные водители"],
             ] as const
           ).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ minHeight: "38px", padding: "0 16px", borderRadius: "9px", border: 0, background: tab === id ? "#15263b" : "transparent", color: tab === id ? "#ffffff" : "#15263b", font: "800 14px var(--font-manrope)", cursor: "pointer" }}>
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ minHeight: "44px", padding: "0 16px", borderRadius: "9px", border: 0, background: tab === id ? "#15263b" : "transparent", color: tab === id ? "#ffffff" : "#15263b", font: "800 14px var(--font-manrope)", cursor: "pointer" }}>
               {label}
             </button>
           ))}
@@ -92,7 +92,7 @@ export function DriversBlock({ drivers, hired }: { drivers: { id: string; name: 
               <button type="button" aria-label={`${d.onDuty ? "На линии" : "Выходной"}: ${d.name}`} onClick={() => void patch(d.id, { onDuty: !d.onDuty })} className={d.onDuty ? "pill ok" : "pill"} style={{ border: 0, cursor: "pointer" }}>
                 {d.onDuty ? "на линии" : "выходной"}
               </button>
-              <button type="button" aria-label={`Удалить водителя: ${d.name}`} onClick={() => void patch(d.id, { remove: true })} style={{ border: 0, background: "transparent", color: "#8a2c2c", textDecoration: "underline", font: "700 13px var(--font-manrope)", cursor: "pointer" }}>
+              <button type="button" aria-label={`Удалить водителя: ${d.name}`} onClick={() => void patch(d.id, { remove: true })} style={{ border: 0, background: "transparent", color: "#8a2c2c", textDecoration: "underline", font: "700 14px var(--font-manrope)", cursor: "pointer" }}>
                 Удалить
               </button>
             </div>
@@ -164,13 +164,13 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
     <section className="card" aria-label="Тариф и зона доставки" data-testid="tariff-block">
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
         <h2>Тариф и зона доставки</h2>
-        <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Изменения сразу видны клиентам в карточке бани</span>
+        <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Изменения сразу видны клиентам в карточке бани</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(380px, 100%), 1fr))", gap: "16px", alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px", borderRadius: "12px", background: "#ffffff" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-              <strong style={{ fontSize: "15px" }}>Цена за 1 км пути</strong>
+              <strong style={{ fontSize: "16px" }}>Цена за 1 км пути</strong>
               <span style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                 <button type="button" aria-label="Цена за км меньше" onClick={() => set({ pricePerKm: Math.max(0, t.pricePerKm - 10) })} style={stepBtn}>
                   −
@@ -187,7 +187,7 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px", borderRadius: "12px", background: "#ffffff" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-              <strong style={{ fontSize: "15px" }}>Бесплатные километры для клиента</strong>
+              <strong style={{ fontSize: "16px" }}>Бесплатные километры для клиента</strong>
               <span style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                 <button type="button" aria-label="Бесплатных км меньше" onClick={() => set({ freeKm: Math.max(0, t.freeKm - 1) })} style={stepBtn}>
                   −
@@ -205,7 +205,7 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
             </span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px", borderRadius: "12px", background: "#ffffff" }}>
-            <strong style={{ fontSize: "15px" }}>Чан или купель вместе с баней, одним рейсом</strong>
+            <strong style={{ fontSize: "16px" }}>Чан или купель вместе с баней, одним рейсом</strong>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }} role="radiogroup" aria-label="Скидка на доставку чана">
               {(
                 [
@@ -224,7 +224,7 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px", borderRadius: "12px", background: "#fbf3e0", border: "1.5px solid #c9962f" }} data-testid="calc">
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-              <strong style={{ fontSize: "15px" }}>Так посчитаем клиенту</strong>
+              <strong style={{ fontSize: "16px" }}>Так посчитаем клиенту</strong>
               <span style={{ display: "flex", gap: "4px" }} role="radiogroup" aria-label="Расстояние для примера">
                 {[5, 9, 21, 35].map((v) => (
                   <button key={v} type="button" role="radio" aria-checked={ex === v} onClick={() => setEx(v)} style={chip(ex === v)}>
@@ -247,9 +247,9 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e2e5ea" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e6e0d6" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px" }}>
-              <strong style={{ fontSize: "15px" }}>📍 Место стоянки бань</strong>
+              <strong style={{ fontSize: "16px" }}>📍 Место стоянки бань</strong>
               <span style={{ fontSize: "12px", color: "#5a4a3c" }}>отсюда считаем километры</span>
             </div>
             <div style={{ position: "relative" }}>
@@ -268,10 +268,10 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
                     if (res.ok) setItems(((await res.json()) as { items: City[] }).items);
                   }, 200);
                 }}
-                style={{ width: "100%", boxSizing: "border-box", minHeight: "44px", padding: "0 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", font: "700 14px var(--font-manrope)", color: "#15263b" }}
+                style={{ width: "100%", boxSizing: "border-box", minHeight: "44px", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", font: "700 14px var(--font-manrope)", color: "#15263b" }}
               />
               {items.length > 0 && (
-                <ul role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, margin: "4px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "10px", boxShadow: "0 8px 24px rgba(21,38,59,.18)" }}>
+                <ul role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, margin: "4px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "12px", boxShadow: "0 8px 24px rgba(21,38,59,.18)" }}>
                   {items.map((c) => (
                     <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
                       <button
@@ -283,7 +283,7 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
                           setItems([]);
                           setMsg(null);
                         }}
-                        style={{ width: "100%", minHeight: "40px", padding: "0 12px", border: 0, background: "#fff", textAlign: "left", font: "600 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
+                        style={{ width: "100%", minHeight: "44px", padding: "0 12px", border: 0, background: "#fff", textAlign: "left", font: "600 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
                       >
                         {c.name} <span style={{ color: "#5a4a3c", fontSize: "12px" }}>{c.region}</span>
                       </button>
@@ -292,7 +292,7 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
                 </ul>
               )}
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", fontSize: "14px" }}>
               <span>После аренды везём:</span>
               {(
                 [
@@ -300,16 +300,16 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
                   ["home", "другой адрес (к дому)"],
                 ] as const
               ).map(([v, l]) => (
-                <button key={v} type="button" aria-pressed={t.returnTo === v} onClick={() => set({ returnTo: v })} style={{ ...chip(t.returnTo === v), borderRadius: "999px", minHeight: "32px" }}>
+                <button key={v} type="button" aria-pressed={t.returnTo === v} onClick={() => set({ returnTo: v })} style={{ ...chip(t.returnTo === v), borderRadius: "999px", minHeight: "44px" }}>
                   {l}
                 </button>
               ))}
             </div>
-            {t.returnTo === "home" && <input aria-label="Адрес возврата" value={t.returnAddress} onChange={(e) => set({ returnAddress: e.target.value })} placeholder="Куда везти баню после аренды" style={{ minHeight: "40px", padding: "0 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", font: "600 14px var(--font-manrope)" }} />}
+            {t.returnTo === "home" && <input aria-label="Адрес возврата" value={t.returnAddress} onChange={(e) => set({ returnAddress: e.target.value })} placeholder="Куда везти баню после аренды" style={{ minHeight: "44px", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", font: "600 14px var(--font-manrope)" }} />}
             <span style={{ fontSize: "12px", color: "#5a4a3c", lineHeight: "17px" }}>Доставка к клиенту считается от места стоянки, возврат — до выбранного адреса. Если бани стоят в разных местах — стоянка задаётся в карточке каждой бани.</span>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-            <strong style={{ fontSize: "15px" }}>Где показывать мои бани</strong>
+            <strong style={{ fontSize: "16px" }}>Где показывать мои бани</strong>
             <span style={{ display: "flex", flexWrap: "wrap", gap: "4px" }} role="radiogroup" aria-label="Радиус зоны">
               {[20, 30, 50].map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={t.radiusKm === v} onClick={() => set({ radiusKm: v })} style={chip(t.radiusKm === v)}>
@@ -327,7 +327,7 @@ export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; 
               <input type="number" min={5} max={300} value={t.radiusKm} onChange={(e) => set({ radiusKm: Math.max(5, Math.min(300, Number(e.target.value) || 5)) })} />
             </label>
           )}
-          <div style={{ borderRadius: "12px", overflow: "hidden", border: "1px solid #e2e5ea" }}>
+          <div style={{ borderRadius: "12px", overflow: "hidden", border: "1px solid #e6e0d6" }}>
             <OsmMap
               height={300}
               testId="zone-map"

@@ -111,7 +111,7 @@ export default async function MasterJobs() {
             {upcoming
               .filter((j) => j.health.length)
               .map((j) => (
-                <p key={j.id} style={{ fontSize: "13px" }} data-testid="job-health">
+                <p key={j.id} style={{ fontSize: "14px" }} data-testid="job-health">
                   Заказ {j.order?.number}: {j.health.map((g) => `${g.name} (${g.age || "—"}): сердце — ${g.heart}, аллергия — ${g.allergy}, опыт — ${g.experience}`).join("; ")}
                 </p>
               ))}
@@ -154,12 +154,12 @@ export default async function MasterJobs() {
           </p>
         )}
         {reviews.map((rv) => (
-          <div key={rv.id} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "10px 0", borderBottom: "1px solid #e2e5ea" }} data-testid="master-review">
-            <span style={{ fontSize: "13px" }}>
+          <div key={rv.id} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "10px 0", borderBottom: "1px solid #e6e0d6" }} data-testid="master-review">
+            <span style={{ fontSize: "14px" }}>
               <b>{(clients.find((c) => c.id === rv.clientId)?.name ?? "Гость").split(/\s+/)[0]}</b> · {dayMon(rv.createdAt)} · <span style={{ color: "#c9962f" }}>{"★".repeat(rv.rating)}</span>
             </span>
             {rv.text && <span style={{ fontSize: "14px" }}>{rv.text}</span>}
-            {rv.reply ? <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Ваш ответ: {rv.reply}</span> : <ReviewReply id={rv.id} />}
+            {rv.reply ? <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Ваш ответ: {rv.reply}</span> : <ReviewReply id={rv.id} />}
           </div>
         ))}
       </section>

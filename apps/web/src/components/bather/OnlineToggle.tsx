@@ -24,7 +24,7 @@ export function OnlineToggle({ onLine, area }: { onLine: boolean; area: string }
         }}
         style={{ display: "flex", alignItems: "center", gap: "8px", border: 0, padding: 0, background: "transparent", color: on ? "#7fd18b" : "#c9b9a3", font: "700 14px var(--font-manrope)", cursor: "pointer", textAlign: "left" }}
       >
-        <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: on ? "#3fbf55" : "#a09a92" }} />
+        <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: on ? "#3fbf55" : "#6f6a64" }} />
         {on ? "На линии · принимаю заявки" : "Не на линии · заявки не приходят"}
       </button>
       <span style={{ fontSize: "12px", color: "#c9b9a3" }}>{area}</span>

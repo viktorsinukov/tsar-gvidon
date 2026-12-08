@@ -37,7 +37,7 @@ function card(r: OwnerBrandRow, now: Date): BrandCard & { category: string } {
       const n = brandFree(qty, r.busy, next.from, next.to);
       const when = range(next.from, next.to);
       free = n > 0 ? `Свободно ${n} из ${qty} на ${when}` : `Все заняты на ${when} · свободно с ${dayMon(next.to)}`;
-      busyFg = n > 0 ? "#3e6a4a" : "#b23a3a";
+      busyFg = n > 0 ? "#3e6a4a" : "#8a2c2c";
       busy = upcoming.map((b) => `${b.qty > 1 ? `${b.qty} шт заняты` : "Занят"} ${range(b.from, b.to)} · ${b.bathTitle}, заказ ${b.orderNumber}`).join("; ");
     } else {
       free = `Свободно ${qty} из ${qty}`;
@@ -59,8 +59,8 @@ function card(r: OwnerBrandRow, now: Date): BrandCard & { category: string } {
     free,
     busy,
     busyFg,
-    bg: placed ? "#fbf3e0" : "#f4f5f7",
-    border: placed ? "#c9962f" : s ? "#9a5b34" : "#e2e5ea",
+    bg: placed ? "#fbf3e0" : "#f6f3ee",
+    border: placed ? "#c9962f" : s ? "#9a5b34" : "#e6e0d6",
     actions: r.actions,
   };
 }
@@ -80,11 +80,11 @@ export default async function OwnerBrandPage() {
     <>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
         <h1 className="ch">★ Фирменные допы «Царь Гвидон»</h1>
-        <span className="muted" style={{ fontSize: "13px" }} data-testid="brand-owned">
+        <span className="muted" style={{ fontSize: "14px" }} data-testid="brand-owned">
           Куплено позиций: {data.owned} · для всех {data.baths} ваших бань
         </span>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", borderRadius: "12px", background: data.brandTariff ? "#e5f4e4" : "#fbebeb", border: `1.5px solid ${data.brandTariff ? "#3e6a4a" : "#b23a3a"}` }} data-testid="brand-tariff">
+      <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", borderRadius: "12px", background: data.brandTariff ? "#e5f4e4" : "#fbebeb", border: `1.5px solid ${data.brandTariff ? "#3e6a4a" : "#8a2c2c"}` }} data-testid="brand-tariff">
         <span style={{ fontSize: "18px" }}>{data.brandTariff ? "✓" : "🔒"}</span>
         <span style={{ flex: 1, fontSize: "14px", lineHeight: "20px" }}>
           {data.brandTariff ? "Ваш тариф «Бренд» — фирменные допы доступны: покупайте и сдавайте в аренду." : "Фирменные допы доступны только на тарифе «Бренд» (комиссия 7 %). Сейчас кнопки неактивны."}
@@ -95,7 +95,7 @@ export default async function OwnerBrandPage() {
           </a>
         )}
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", padding: "10px 14px", borderRadius: "12px", background: "#f4f5f7", fontSize: "13px", lineHeight: "18px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", padding: "10px 14px", borderRadius: "12px", background: "#f6f3ee", fontSize: "14px", lineHeight: "18px" }}>
         <strong style={{ whiteSpace: "nowrap" }}>Как работает:</strong>
         <span style={{ flex: "1 1 300px" }}>
           Инвентарь не привязан к бане — он общий для всех ваших бань и купелей. Клиент любой вашей бани может его заказать. Если вещь уже уехала к другому клиенту, на эти даты её не взять — клиент увидит, с какого числа она свободна. Нужно сдавать одновременно в несколько бань — купите несколько штук.

@@ -129,7 +129,7 @@ export function QrMaterials({ url, qrSvg, qrPng, partner }: { url: string; qrSvg
             <div className="rounded-lg bg-white p-2">
               <img src={qrPng} alt="QR-код" className="size-36" />
             </div>
-            <p className="font-mono text-[10px] text-gold">{short}</p>
+            <p className="font-mono text-[11px] text-gold">{short}</p>
           </div>
         )}
       </div>

@@ -99,27 +99,27 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
             <div className="grid3">
               <div style={box}>
                 <span className="tag">ПРИВЕЗУТ</span>
-                <strong style={{ fontSize: "17px" }}>
+                <strong style={{ fontSize: "18px" }}>
                   {dayMon(deliveryAt)}, {hm(deliveryAt)}
                 </strong>
-                <span className="muted" style={{ fontSize: "13px" }}>
+                <span className="muted" style={{ fontSize: "14px" }}>
                   окно {hm(new Date(deliveryAt.getTime() - 30 * 60_000))}–{hm(new Date(deliveryAt.getTime() + 60 * 60_000))}
                 </span>
               </div>
               <div style={box}>
                 <span className="tag">ЗАБЕРУТ</span>
-                <strong style={{ fontSize: "17px" }}>
+                <strong style={{ fontSize: "18px" }}>
                   {dayMon(pickupAt)}, {hm(pickupAt)}
                 </strong>
-                <span className="muted" style={{ fontSize: "13px" }}>
+                <span className="muted" style={{ fontSize: "14px" }}>
                   сдать чистой
                 </span>
               </div>
               <div style={box}>
                 <span className="tag">{v.selfPickup ? "САМОВЫВОЗ" : "АДРЕС"}</span>
-                <strong style={{ fontSize: "17px" }}>{v.addressText}</strong>
+                <strong style={{ fontSize: "18px" }}>{v.addressText}</strong>
                 {v.comment && (
-                  <span className="muted" style={{ fontSize: "13px" }}>
+                  <span className="muted" style={{ fontSize: "14px" }}>
                     {v.comment}
                   </span>
                 )}
@@ -146,30 +146,30 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
             <section className="card" aria-label="Когда баню привезут">
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "8px" }}>
                 <h2>Когда баню привезут</h2>
-                <span className="muted" style={{ fontSize: "13px" }}>
+                <span className="muted" style={{ fontSize: "14px" }}>
                   {dayOf ? "сегодня" : "откроется в день доставки"}
                 </span>
               </div>
               <div className="grid3">
                 <div style={box}>
                   <strong style={{ fontSize: "14px" }}>1. Приёмка с фото</strong>
-                  <span className="muted" style={{ fontSize: "13px" }}>
+                  <span className="muted" style={{ fontSize: "14px" }}>
                     Владелец снимает баню снаружи и внутри — это акт. Заметили повреждение — отметьте сразу.
                   </span>
-                  <a href="#acts" className="pbtn line" style={{ minHeight: "40px", pointerEvents: live ? "auto" : "none", opacity: live ? 1 : 0.5 }}>
+                  <a href="#acts" className="pbtn line" style={{ minHeight: "44px", pointerEvents: live ? "auto" : "none", opacity: live ? 1 : 0.5 }}>
                     К акту приёмки
                   </a>
                 </div>
                 <div style={box}>
                   <strong style={{ fontSize: "14px" }}>2. Видеоинструкция</strong>
-                  <span className="muted" style={{ fontSize: "13px" }}>
+                  <span className="muted" style={{ fontSize: "14px" }}>
                     Как растопить печь, вода, свет, купель — по главам.
                   </span>
                   <VideoButton url={video ? `/api/media/${video.id}` : null} open={dayOf || live} />
                 </div>
                 <div style={box}>
                   <strong style={{ fontSize: "14px" }}>3. Продлить</strong>
-                  <span className="muted" style={{ fontSize: "13px" }}>
+                  <span className="muted" style={{ fontSize: "14px" }}>
                     На час или сутки, если баня свободна после вас. Владелец подтвердит в чате.
                   </span>
                   <AskOwner orderId={v.id} label="Продлить" text="Прошу продлить аренду, если баня свободна после нас. Подскажите, на сколько можно и сколько это будет стоить." enabled={live} testId="ask-extend" />
@@ -179,9 +179,9 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
           )}
 
           {(v.status === "awaiting_confirmation" || v.status === "confirmed") && (
-            <section className="card" style={{ background: "#ffffff", border: "1px solid #e2e5ea" }} id="cancel" aria-label="Отмена">
+            <section className="card" style={{ background: "#ffffff", border: "1px solid #e6e0d6" }} id="cancel" aria-label="Отмена">
               <h2>Отмена</h2>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", borderRadius: "12px", overflow: "hidden", fontSize: "13px" }} data-testid="cancel-scale">
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", borderRadius: "12px", overflow: "hidden", fontSize: "14px" }} data-testid="cancel-scale">
                 <div style={{ padding: "10px 12px", background: "#e5f4e4" }}>
                   <b>до {dayMon(new Date(v.schedule.freeUntil))}, {hm(new Date(v.schedule.freeUntil))}</b>
                   <br />
@@ -200,7 +200,7 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
                   удержим 30 % · {rub(v.schedule.lateRetained)}
                 </div>
               </div>
-              <span className="muted" style={{ fontSize: "13px" }}>
+              <span className="muted" style={{ fontSize: "14px" }}>
                 {v.status === "awaiting_confirmation" ? "Пока владелец не подтвердил — отмена бесплатна." : now < new Date(v.schedule.freeUntil) ? "Сейчас отмена бесплатная." : "Удержание — по шкале выше на момент отмены."} Залог разморозим в любом случае.
               </span>
               {v.canCancel && <ClientActions orderId={v.id} confirmed={v.status === "confirmed"} />}
@@ -254,8 +254,8 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
                   <dd style={{ margin: 0, textAlign: "right" }}>{rub(g.orderTotal)}</dd>
                 </div>
               ))}
-              <dt style={{ margin: 0, paddingTop: "10px", borderTop: "1px solid #e2e5ea", fontWeight: 800, fontSize: "17px" }}>{["cancelled", "breached"].includes(v.status) ? "Итого" : "Оплачено"}</dt>
-              <dd style={{ margin: 0, paddingTop: "10px", borderTop: "1px solid #e2e5ea", fontWeight: 800, fontSize: "17px", textAlign: "right" }}>{rub(paid)}</dd>
+              <dt style={{ margin: 0, paddingTop: "10px", borderTop: "1px solid #e6e0d6", fontWeight: 800, fontSize: "18px" }}>{["cancelled", "breached"].includes(v.status) ? "Итого" : "Оплачено"}</dt>
+              <dd style={{ margin: 0, paddingTop: "10px", borderTop: "1px solid #e6e0d6", fontWeight: 800, fontSize: "18px", textAlign: "right" }}>{rub(paid)}</dd>
               <dt style={{ margin: 0, color: "#3e6a4a", fontWeight: 700 }}>Залог заморожен</dt>
               <dd style={{ margin: 0, color: "#3e6a4a", fontWeight: 700, textAlign: "right" }}>{rub(deposit)}</dd>
               {request && (

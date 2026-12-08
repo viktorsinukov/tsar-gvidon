@@ -19,7 +19,7 @@ export function OfferForm({ requestId, offerId: offerIdProp, initial, status: st
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [hidden, setHidden] = useState(false);
   const net = Math.round(price * 0.9);
-  const step = { width: "36px", height: "36px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" } as const;
+  const step = { width: "36px", height: "36px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" } as const;
   const ERR: Record<string, string> = { closed: "Заявка уже закрыта — клиент выбрал мастера или срок вышел.", too_far: "Адрес дальше вашего радиуса выезда.", bad_price: "Цена — от 500 ₽.", own: "Это ваш собственный заказ." };
   if (hidden) return <p className="muted">Заявка скрыта. Обновите страницу, чтобы снова её увидеть.</p>;
   if (status === "accepted") return <p style={{ margin: 0, fontWeight: 700, color: "#2f5a3a" }}>✓ Клиент выбрал вас и оплатил — детали в «Выездах».</p>;
@@ -46,23 +46,23 @@ export function OfferForm({ requestId, offerId: offerIdProp, initial, status: st
         <button type="button" aria-label="Цена: меньше" style={step} onClick={() => setPrice((p) => Math.max(500, p - 500))}>
           −
         </button>
-        <strong style={{ minWidth: "110px", textAlign: "center", fontSize: "22px" }} data-testid="offer-price">
+        <strong style={{ minWidth: "110px", textAlign: "center", fontSize: "24px" }} data-testid="offer-price">
           {rubR(price)}
         </strong>
         <button type="button" aria-label="Цена: больше" style={step} onClick={() => setPrice((p) => Math.min(100_000, p + 500))}>
           +
         </button>
-        <span className="muted" style={{ fontSize: "13px" }}>
+        <span className="muted" style={{ fontSize: "14px" }}>
           Вы получите {rubR(net)} — минус 10 % комиссии сервиса
         </span>
       </div>
       <label className="f">
         ЧТО ВХОДИТ
-        <textarea aria-label="Что входит" rows={3} value={includes} maxLength={600} onChange={(e) => setIncludes(e.target.value)} style={{ padding: "10px 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", font: "500 14px var(--font-manrope)", letterSpacing: 0 }} placeholder="3 часа, вся компания. Классическое парение каждому. Свои веники дуб + берёза." />
+        <textarea aria-label="Что входит" rows={3} value={includes} maxLength={600} onChange={(e) => setIncludes(e.target.value)} style={{ padding: "10px 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", font: "500 14px var(--font-manrope)", letterSpacing: 0 }} placeholder="3 часа, вся компания. Классическое парение каждому. Свои веники дуб + берёза." />
       </label>
       <label className="f">
         СООБЩЕНИЕ КЛИЕНТУ
-        <textarea aria-label="Сообщение клиенту" rows={2} value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} style={{ padding: "10px 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", font: "500 14px var(--font-manrope)", letterSpacing: 0 }} placeholder="Приеду, когда баня прогреется." />
+        <textarea aria-label="Сообщение клиенту" rows={2} value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} style={{ padding: "10px 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", font: "500 14px var(--font-manrope)", letterSpacing: 0 }} placeholder="Приеду, когда баня прогреется." />
       </label>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
         <button type="submit" className="pbtn">
@@ -83,7 +83,7 @@ export function OfferForm({ requestId, offerId: offerIdProp, initial, status: st
           <button
             type="button"
             className="pbtn line"
-            style={{ borderColor: "#e2e5ea" }}
+            style={{ borderColor: "#e6e0d6" }}
             onClick={async () => {
               const r = await api(`/api/bather/offers/${offerId}`, "DELETE");
               if (r.ok) setMine({ id: offerId, status: "withdrawn" });
@@ -93,7 +93,7 @@ export function OfferForm({ requestId, offerId: offerIdProp, initial, status: st
             Отозвать предложение
           </button>
         ) : (
-          <button type="button" className="pbtn line" style={{ borderColor: "#e2e5ea" }} onClick={() => setHidden(true)}>
+          <button type="button" className="pbtn line" style={{ borderColor: "#e6e0d6" }} onClick={() => setHidden(true)}>
             Не интересно
           </button>
         )}

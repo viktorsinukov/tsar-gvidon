@@ -37,23 +37,23 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
   const flow = [
     ["✓", "Оплачено", "залог заморожен", "#3e6a4a", "#ffffff"],
     ["●", "Владелец подтверждает", `до ${DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут`, "#c9962f", "#fbf3e0"],
-    ["○", "Баня в пути", `${short(first.deliveryAt)}, статус в кабинете`, "#8a8580", "#ffffff"],
-    ["○", "Приёмка с фото", "акт приёмки откроется в кабинете", "#8a8580", "#ffffff"],
-    ["○", "Сдача и залог", "разморозим после сдачи", "#8a8580", "#ffffff"],
+    ["○", "Баня в пути", `${short(first.deliveryAt)}, статус в кабинете`, "#6f6a64", "#ffffff"],
+    ["○", "Приёмка с фото", "акт приёмки откроется в кабинете", "#6f6a64", "#ffffff"],
+    ["○", "Сдача и залог", "разморозим после сдачи", "#6f6a64", "#ffffff"],
   ] as const;
 
   return (
     <main className="p-BookingDesktop" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff" }}>
       <ClearCart />
-      <p style={{ maxWidth: "1240px", margin: "0 auto", padding: "12px 24px 0", fontSize: "13px", color: "#5a4a3c" }}>🔒 Защищённая оплата · поддержка 9:00–23:00</p>
+      <p style={{ maxWidth: "1240px", margin: "0 auto", padding: "12px 24px 0", fontSize: "14px", color: "#5a4a3c" }}>🔒 Защищённая оплата · поддержка 9:00–23:00</p>
       <div style={{ maxWidth: "860px", margin: "0 auto", padding: "40px 24px 64px", display: "flex", flexDirection: "column", gap: "20px" }}>
         <section className="card" style={{ background: "#fbf3e0", border: "2px solid #c9962f" }} data-testid="booking-sent">
           <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
-            <span style={{ fontSize: "34px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{first.status === "awaiting_confirmation" ? <Countdown until={first.confirmBy.toISOString()} label="" /> : "✓"}</span>
+            <span style={{ fontSize: "32px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{first.status === "awaiting_confirmation" ? <Countdown until={first.confirmBy.toISOString()} label="" /> : "✓"}</span>
             <span className="tag">{first.status === "awaiting_confirmation" ? "НА ПОДТВЕРЖДЕНИЕ" : "ПОДТВЕРЖДЕНО"}</span>
           </div>
           <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 800 }}>Бронь отправлена владельцу</h1>
-          <p style={{ margin: 0, fontSize: "15px", lineHeight: "24px", color: "#5a4a3c" }}>
+          <p style={{ margin: 0, fontSize: "16px", lineHeight: "24px", color: "#5a4a3c" }}>
             Оплачено {rub(payment?.amount ?? total)}
             {payment && payment.bonusUsed > 0 ? ` и ${rub(payment.bonusUsed)} бонусами` : ""}, залог {rub(payment?.deposit ?? deposit)} заморожен. Обычно подтверждают за пару минут — пришлём SMS и пуш. Не подтвердит за {DEFAULT_SETTINGS.timers.ownerConfirmMinutes} минут — предложим похожую баню рядом или вернём деньги полностью. Бесплатная отмена — до {short(freeUntil)}.
           </p>
@@ -68,11 +68,11 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
         <section className="card">
           <h2 className="h2">Что дальше</h2>
           {flow.map(([mark, title, note, fg, bg]) => (
-            <div key={title} style={{ display: "flex", gap: "12px", alignItems: "center", padding: "10px 12px", borderRadius: "10px", background: bg }}>
+            <div key={title} style={{ display: "flex", gap: "12px", alignItems: "center", padding: "10px 12px", borderRadius: "12px", background: bg }}>
               <span style={{ width: "24px", textAlign: "center", fontWeight: 800, color: fg }}>{mark}</span>
               <span style={{ display: "flex", flexDirection: "column" }}>
                 <strong>{title}</strong>
-                <span style={{ fontSize: "13px", color: "#5a4a3c" }}>{note}</span>
+                <span style={{ fontSize: "14px", color: "#5a4a3c" }}>{note}</span>
               </span>
             </div>
           ))}

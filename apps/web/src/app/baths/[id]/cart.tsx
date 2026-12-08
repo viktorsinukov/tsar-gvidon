@@ -96,13 +96,13 @@ export function AlsoCards({ options }: { options: AlsoOption[] }) {
       {options.map((x) => {
         const on = Boolean(also[x.id]);
         return (
-          <div key={x.id} style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "14px", background: "#ffffff", border: `2px solid ${on ? "#c9962f" : "#e2e5ea"}` }}>
+          <div key={x.id} style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: `2px solid ${on ? "#c9962f" : "#e6e0d6"}` }}>
             <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
               {x.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- фото отдаёт наш API с ресайзом
-                <img src={x.photo} alt={x.title} style={{ width: "96px", height: "64px", borderRadius: "10px", objectFit: "cover", flex: "none" }} />
+                <img src={x.photo} alt={x.title} style={{ width: "96px", height: "64px", borderRadius: "12px", objectFit: "cover", flex: "none" }} />
               ) : (
-                <div className="ph" style={{ width: "96px", height: "64px", borderRadius: "10px", flex: "none" }}>
+                <div className="ph" style={{ width: "96px", height: "64px", borderRadius: "12px", flex: "none" }}>
                   {x.type}
                 </div>
               )}
@@ -111,20 +111,20 @@ export function AlsoCards({ options }: { options: AlsoOption[] }) {
                 <span style={{ fontSize: "12px", color: "#5a4a3c" }}>{x.sub}</span>
               </div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px" }}>
-              <div className="row" style={{ fontSize: "13px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "14px" }}>
+              <div className="row" style={{ fontSize: "14px" }}>
                 <span>Аренда, {x.rentLabel}</span>
                 <span>{rub(x.rent)}</span>
               </div>
-              <div className="row" style={{ fontSize: "13px" }}>
+              <div className="row" style={{ fontSize: "14px" }}>
                 <span>Доставка и забор</span>
                 <span>{rub(x.delivery)}</span>
               </div>
-              <div className="row" style={{ fontSize: "13px", color: "#3e6a4a", fontWeight: 700 }}>
+              <div className="row" style={{ fontSize: "14px", color: "#3e6a4a", fontWeight: 700 }}>
                 <span>Залог — заморозим</span>
                 <span>{rub(x.deposit)}</span>
               </div>
-              <div className="row" style={{ fontSize: "15px", fontWeight: 800, paddingTop: "6px", borderTop: "1px solid #e2e5ea" }}>
+              <div className="row" style={{ fontSize: "16px", fontWeight: 800, paddingTop: "6px", borderTop: "1px solid #e6e0d6" }}>
                 <span>Итого к оплате</span>
                 <span>{rub(x.total)}</span>
               </div>
@@ -133,7 +133,7 @@ export function AlsoCards({ options }: { options: AlsoOption[] }) {
               type="button"
               onClick={() => toggleAlso(x.id)}
               aria-pressed={on}
-              style={{ minHeight: "44px", borderRadius: "10px", border: on ? "1.5px solid #c9962f" : 0, background: on ? "#fbf3e0" : "#c9962f", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
+              style={{ minHeight: "44px", borderRadius: "12px", border: on ? "1.5px solid #c9962f" : 0, background: on ? "#fbf3e0" : "#c9962f", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
             >
               {on ? "✓ В корзине — убрать" : `Заказать · ${rub(x.total)}`}
             </button>
@@ -188,17 +188,17 @@ export function BathCart({
   const ex = chosen.map((e) => `${e.id}:${qty[e.id]}`).join(",");
   const br = brandOn.map((b) => `${b.code}:${bq(b.code)}`).join(",");
   const href = `${checkoutBase}${ex ? `&ex=${encodeURIComponent(ex)}` : ""}${br ? `&br=${encodeURIComponent(br)}` : ""}${alsoOn.length ? `&also=${alsoOn.map((x) => x.id).join(",")}` : ""}${bather.sent ? `&bather=${bather.h}-${bather.a}-${bather.k}` : ""}`;
-  const fieldBox = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" } as const;
+  const fieldBox = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "12px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" } as const;
   const fieldVal = { font: "600 14px var(--font-manrope)", color: "#15263b", letterSpacing: "normal" } as const;
-  const opt = (on: boolean) => ({ flex: "none", minWidth: "40px", height: "40px", padding: "0 10px", borderRadius: "10px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", font: "800 14px var(--font-manrope)", color: on ? "#ffffff" : "#15263b", cursor: "pointer" }) as const;
+  const opt = (on: boolean) => ({ flex: "none", minWidth: "40px", height: "40px", padding: "0 10px", borderRadius: "12px", border: `1.5px solid ${on ? "#15263b" : "#e6e0d6"}`, background: on ? "#15263b" : "#ffffff", font: "800 14px var(--font-manrope)", color: on ? "#ffffff" : "#15263b", cursor: "pointer" }) as const;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "24px", borderRadius: "20px", background: "#f4f5f7", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "24px", borderRadius: "20px", background: "#f6f3ee", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <span style={{ fontSize: "28px", fontWeight: 800 }} data-testid="offer-total">
           {rub(pay)}
         </span>
-        <span style={{ fontSize: "13px", color: "#5a4a3c" }}>итого за {offer.periodLabel}</span>
+        <span style={{ fontSize: "14px", color: "#5a4a3c" }}>итого за {offer.periodLabel}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
         <div style={fieldBox}>
@@ -219,7 +219,7 @@ export function BathCart({
             const on = t.id === tab;
             const n = t.id === "bather" ? (bather.sent ? 1 : 0) : t.id === "brand" ? brandOn.length : extras.filter((e) => e.category === t.id && (qty[e.id] ?? 0) > 0).length;
             return (
-              <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)} style={{ minHeight: "30px", padding: "0 10px", borderRadius: "999px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", font: "700 12px var(--font-manrope)", color: on ? "#ffffff" : "#15263b", cursor: "pointer" }}>
+              <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)} style={{ minHeight: "30px", padding: "0 10px", borderRadius: "999px", border: `1.5px solid ${on ? "#15263b" : "#e6e0d6"}`, background: on ? "#15263b" : "#ffffff", font: "700 12px var(--font-manrope)", color: on ? "#ffffff" : "#15263b", cursor: "pointer" }}>
                 {t.label}
                 {n > 0 && <span style={{ color: "#c9962f" }}> · {n}</span>}
               </button>
@@ -247,8 +247,8 @@ export function BathCart({
                 </div>
               </div>
             ))}
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "10px 12px", borderRadius: "10px", background: "#f4f5f7", fontSize: "12px", lineHeight: "17px" }}>
-              <strong style={{ fontSize: "13px" }}>Как это работает</strong>
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "10px 12px", borderRadius: "12px", background: "#f6f3ee", fontSize: "12px", lineHeight: "17px" }}>
+              <strong style={{ fontSize: "14px" }}>Как это работает</strong>
               <span>
                 <b>1.</b> Вы оставляете заявку — цену сейчас не платите.
               </span>
@@ -263,7 +263,7 @@ export function BathCart({
               </span>
               <span style={{ color: "#7b3f22", fontWeight: 700 }}>Прямые договорённости и оплата банщику мимо сервиса запрещены.</span>
             </div>
-            <button type="button" onClick={() => setBather({ sent: !bather.sent })} style={{ minHeight: "44px", borderRadius: "10px", border: bather.sent ? "1.5px solid #c9962f" : 0, background: bather.sent ? "#fbf3e0" : "#c9962f", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
+            <button type="button" onClick={() => setBather({ sent: !bather.sent })} style={{ minHeight: "44px", borderRadius: "12px", border: bather.sent ? "1.5px solid #c9962f" : 0, background: bather.sent ? "#fbf3e0" : "#c9962f", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
               {bather.sent ? "✓ Заявка добавлена — отменить" : "Оставить заявку на банщика"}
             </button>
           </div>
@@ -273,17 +273,17 @@ export function BathCart({
               const n = bq(b.code);
               const none = b.free === 0;
               return (
-                <div key={b.code} style={{ display: "flex", gap: "10px", alignItems: "center", padding: "10px", borderRadius: "12px", background: n > 0 ? "#fbf3e0" : "#ffffff", border: `1.5px solid ${n > 0 ? "#c9962f" : "#e2e5ea"}`, opacity: none ? 0.6 : 1 }}>
+                <div key={b.code} style={{ display: "flex", gap: "10px", alignItems: "center", padding: "10px", borderRadius: "12px", background: n > 0 ? "#fbf3e0" : "#ffffff", border: `1.5px solid ${n > 0 ? "#c9962f" : "#e6e0d6"}`, opacity: none ? 0.6 : 1 }}>
                   <div className="ph" style={{ width: "64px", height: "48px", flex: "none", fontSize: "11px" }}>
                     {b.tag}
                   </div>
-                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "2px", fontSize: "13px" }}>
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "2px", fontSize: "14px" }}>
                     <strong>{b.title}</strong>
-                    <span style={{ fontSize: "11px", color: none ? "#b23a3a" : "#3e6a4a", fontWeight: 700 }}>{none ? `Занято на ваши даты${b.freeFrom ? ` · свободно с ${b.freeFrom}` : ""}` : `Свободно ${b.free} шт на ваши даты`}</span>
+                    <span style={{ fontSize: "11px", color: none ? "#8a2c2c" : "#3e6a4a", fontWeight: 700 }}>{none ? `Занято на ваши даты${b.freeFrom ? ` · свободно с ${b.freeFrom}` : ""}` : `Свободно ${b.free} шт на ваши даты`}</span>
                   </div>
                   {n > 0 && (
                     <span style={{ display: "flex", alignItems: "center", gap: "2px" }}>
-                      <button type="button" aria-label={`Убрать ${b.title}`} onClick={() => setQty(`brand:${b.code}`, n - 1)} style={{ width: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#fff", cursor: "pointer" }}>
+                      <button type="button" aria-label={`Убрать ${b.title}`} onClick={() => setQty(`brand:${b.code}`, n - 1)} style={{ width: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e6e0d6", background: "#fff", cursor: "pointer" }}>
                         −
                       </button>
                       <span style={{ minWidth: "18px", textAlign: "center" }} data-testid={`qty-${b.title}`}>
@@ -291,10 +291,10 @@ export function BathCart({
                       </span>
                     </span>
                   )}
-                  <button type="button" disabled={n >= b.free} aria-label={`Добавить ${b.title}`} onClick={() => setQty(`brand:${b.code}`, n + 1)} style={{ minWidth: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#fff", cursor: n >= b.free ? "not-allowed" : "pointer", fontWeight: 800 }}>
+                  <button type="button" disabled={n >= b.free} aria-label={`Добавить ${b.title}`} onClick={() => setQty(`brand:${b.code}`, n + 1)} style={{ minWidth: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e6e0d6", background: "#fff", cursor: n >= b.free ? "not-allowed" : "pointer", fontWeight: 800 }}>
                     +
                   </button>
-                  <span style={{ fontWeight: 800, whiteSpace: "nowrap", fontSize: "13px" }}>{b.rent ? `+${rub(b.rent)}` : "в комплекте"}</span>
+                  <span style={{ fontWeight: 800, whiteSpace: "nowrap", fontSize: "14px" }}>{b.rent ? `+${rub(b.rent)}` : "в комплекте"}</span>
                 </div>
               );
             })}
@@ -306,7 +306,7 @@ export function BathCart({
               .map((e) => {
                 const n = qty[e.id] ?? 0;
                 return (
-                  <div key={e.id} style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "38px", padding: "4px 0", borderBottom: "1px solid #f4f5f7", font: "600 13px var(--font-manrope)" }}>
+                  <div key={e.id} style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "44px", padding: "4px 0", borderBottom: "1px solid #f6f3ee", font: "600 14px var(--font-manrope)" }}>
                     <label style={{ flex: 1, display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" }}>
                       <input type="checkbox" checked={n > 0} onChange={() => setQty(e.id, n > 0 ? 0 : 1)} style={{ width: "18px", height: "18px", margin: 0, accentColor: "#15263b" }} />
                       <span style={{ display: "flex", flexDirection: "column" }}>
@@ -316,7 +316,7 @@ export function BathCart({
                     </label>
                     {n > 0 && (
                       <span style={{ display: "flex", alignItems: "center", gap: "2px" }}>
-                        <button type="button" aria-label={`Убрать ${e.title}`} onClick={() => setQty(e.id, n - 1)} style={{ width: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#fff", cursor: "pointer" }}>
+                        <button type="button" aria-label={`Убрать ${e.title}`} onClick={() => setQty(e.id, n - 1)} style={{ width: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e6e0d6", background: "#fff", cursor: "pointer" }}>
                           −
                         </button>
                         <span style={{ minWidth: "18px", textAlign: "center" }} data-testid={`qty-${e.title}`}>
@@ -329,7 +329,7 @@ export function BathCart({
                         0
                       </span>
                     )}
-                    <button type="button" aria-label={`Добавить ${e.title}`} onClick={() => setQty(e.id, n + 1)} style={{ minWidth: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#fff", cursor: "pointer", fontWeight: 800 }}>
+                    <button type="button" aria-label={`Добавить ${e.title}`} onClick={() => setQty(e.id, n + 1)} style={{ minWidth: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e6e0d6", background: "#fff", cursor: "pointer", fontWeight: 800 }}>
                       +
                     </button>
                     <span style={{ fontWeight: 800, whiteSpace: "nowrap" }}>+{rub(e.price)}</span>
@@ -341,7 +341,7 @@ export function BathCart({
         {tab !== "bather" && tab !== "brand" && <span style={{ fontSize: "11px", color: "#6f6a64" }}>Цены задаёт владелец бани.</span>}
       </fieldset>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "6px", paddingTop: "12px", borderTop: "1px solid #e2e5ea", fontSize: "14px" }} data-testid="cart">
+      <div style={{ display: "flex", flexDirection: "column", gap: "6px", paddingTop: "12px", borderTop: "1px solid #e6e0d6", fontSize: "14px" }} data-testid="cart">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <span style={{ fontWeight: 800, fontSize: "14px" }}>Корзина</span>
           <span style={{ fontSize: "12px", color: "#5a4a3c" }}>
@@ -396,7 +396,7 @@ export function BathCart({
             </div>
           </div>
         ))}
-        <div className="row" style={{ fontSize: "16px", fontWeight: 800, paddingTop: "8px", borderTop: "1px solid #e2e5ea", marginTop: "4px" }}>
+        <div className="row" style={{ fontSize: "16px", fontWeight: 800, paddingTop: "8px", borderTop: "1px solid #e6e0d6", marginTop: "4px" }}>
           <span>Спишем сейчас</span>
           <span>{rub(pay)}</span>
         </div>
@@ -405,10 +405,10 @@ export function BathCart({
           <span>{rub(dep)}</span>
         </div>
       </div>
-      <a href={href} style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "56px", borderRadius: "12px", background: "#c9962f", color: "#15263b", fontWeight: 800, fontSize: "17px", textDecoration: "none" }}>
+      <a href={href} style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "56px", borderRadius: "12px", background: "#c9962f", color: "#15263b", fontWeight: 800, fontSize: "18px", textDecoration: "none" }}>
         Заказать · {rub(pay)}
       </a>
-      <span style={{ fontSize: "13px", lineHeight: "18px", color: "#5a4a3c", textAlign: "center" }}>Владелец подтвердит за 10 минут. Не подтвердит — подберём замену или вернём деньги.</span>
+      <span style={{ fontSize: "14px", lineHeight: "18px", color: "#5a4a3c", textAlign: "center" }}>Владелец подтвердит за 10 минут. Не подтвердит — подберём замену или вернём деньги.</span>
     </div>
   );
 }

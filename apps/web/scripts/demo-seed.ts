@@ -6,6 +6,7 @@
  * Работает только в демо-режиме и с локальным хранилищем. Повторный запуск ничего не дублирует.
  */
 import { createHash, randomUUID } from "node:crypto";
+import { bathArt, type ArtType } from "./demo-art";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import { prisma, Prisma } from "@gvidon/db";
@@ -41,14 +42,21 @@ async function user(phone: string, name: string, roles: ("client" | "owner" | "d
   });
 }
 
-/** Фото-заглушка: градиент в фирменных цветах с названием бани. */
-async function photo(ownerId: string, bathId: string, title: string, n: number, colors: [string, string]) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="853"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colors[0]}"/><stop offset="1" stop-color="${colors[1]}"/></linearGradient></defs><rect width="1280" height="853" fill="url(#g)"/><text x="640" y="400" font-family="DejaVu Serif, serif" font-size="64" fill="#f5efe3" text-anchor="middle">${title.replace(/[<&]/g, "")}</text><text x="640" y="480" font-family="DejaVu Sans, sans-serif" font-size="32" fill="#c9962f" text-anchor="middle">демо-фото ${n}</text></svg>`;
-  const data = await sharp(Buffer.from(svg)).webp({ quality: 80 }).toBuffer();
+/** Фото бани для демо: иллюстрация с баней нужного типа (scripts/demo-art.ts), без надписей. */
+async function photo(ownerId: string, bathId: string, type: ArtType, n: number) {
+  const data = await sharp(Buffer.from(bathArt(type, n))).webp({ quality: 82 }).toBuffer();
   const id = randomUUID();
-  const key = `bath_photo/${ownerId}/${id}.webp`;
+  const key = `bath_photo/${ownerId}/art-${id}.webp`;
   await s3.send(new PutObjectCommand({ Bucket: e.S3_BUCKET!, Key: key, Body: data, ContentType: "image/webp" }));
   await prisma.mediaFile.create({ data: { id, ownerUserId: ownerId, bathId, kind: "bath_photo", storageKey: key, mime: "image/webp", bytes: data.length, sha256: createHash("sha256").update(data).digest("hex"), width: 1280, height: 853, position: n } });
+}
+
+/** Старые заглушки «демо-фото N» заменяем иллюстрациями (повторный запуск сида на уже заполненной базе). */
+async function refreshPhotos(ownerId: string, bathId: string, type: ArtType) {
+  const media = await prisma.mediaFile.findMany({ where: { bathId, kind: "bath_photo" }, select: { id: true, storageKey: true } });
+  if (media.some((m) => m.storageKey.includes("/art-"))) return;
+  if (media.length > 0) await prisma.mediaFile.deleteMany({ where: { id: { in: media.map((m) => m.id) } } });
+  for (let i = 1; i <= 3; i++) await photo(ownerId, bathId, type, i);
 }
 
 interface BathSeed {
@@ -64,7 +72,10 @@ interface BathSeed {
 
 async function bath(ownerId: string, b: BathSeed) {
   const existing = await prisma.bath.findFirst({ where: { ownerId, title: b.title } });
-  if (existing) return existing;
+  if (existing) {
+    await refreshPhotos(ownerId, existing.id, b.type);
+    return existing;
+  }
   const city = findCity(b.city)!;
   const created = await prisma.bath.create({
     data: {
@@ -116,7 +127,7 @@ async function bath(ownerId: string, b: BathSeed) {
       base_point = ST_SetSRID(ST_MakePoint(${city.lng}, ${city.lat}), 4326)::geography,
       delivery_zone = ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(${city.lng}, ${city.lat}), 4326)::geography, ${60_000})::geometry)::geography
     WHERE id = ${created.id}::uuid`;
-  for (let i = 1; i <= 3; i++) await photo(ownerId, created.id, b.title, i, b.colors);
+  for (let i = 1; i <= 3; i++) await photo(ownerId, created.id, b.type, i);
   return created;
 }
 

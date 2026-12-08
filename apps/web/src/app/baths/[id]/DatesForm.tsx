@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { City } from "@gvidon/shared";
 import { defaultPeriod, toParams, type SearchQuery } from "@/lib/search";
 
-const box = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c", position: "relative" } as const;
+const box = { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", borderRadius: "12px", background: "#ffffff", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c", position: "relative" } as const;
 const inp = { border: 0, background: "transparent", font: "600 14px var(--font-manrope)", color: "#15263b", padding: 0, outline: "none", width: "100%", letterSpacing: "normal" } as const;
 
 /** Даты и адрес на карточке бани, если пришли не из поиска: «Посчитать» — итог с доставкой. */
@@ -63,7 +63,7 @@ export function DatesForm({ bathId, q }: { bathId: string; q: SearchQuery }) {
           style={inp}
         />
         {items.length > 0 && (
-          <ul role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, margin: "4px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "10px", boxShadow: "0 12px 32px rgba(21,38,59,.2)", overflow: "hidden", letterSpacing: "normal" }}>
+          <ul role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, margin: "4px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "12px", boxShadow: "0 12px 32px rgba(21,38,59,.2)", overflow: "hidden", letterSpacing: "normal" }}>
             {items.map((c) => (
               <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
                 <button
@@ -73,7 +73,7 @@ export function DatesForm({ bathId, q }: { bathId: string; q: SearchQuery }) {
                     setPoint({ lat: c.lat, lng: c.lng });
                     setItems([]);
                   }}
-                  style={{ width: "100%", minHeight: "40px", padding: "0 12px", border: 0, background: "#fff", textAlign: "left", font: "600 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
+                  style={{ width: "100%", minHeight: "44px", padding: "0 12px", border: 0, background: "#fff", textAlign: "left", font: "600 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
                 >
                   {c.name} <span style={{ color: "#5a4a3c", fontWeight: 500, fontSize: "12px" }}>{c.region}</span>
                 </button>
@@ -82,11 +82,11 @@ export function DatesForm({ bathId, q }: { bathId: string; q: SearchQuery }) {
           </ul>
         )}
       </label>
-      <label style={{ gridColumn: "span 2", display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: 600 }}>
+      <label style={{ gridColumn: "span 2", display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 600 }}>
         <input type="checkbox" checked={self} onChange={(e) => setSelf(e.target.checked)} style={{ accentColor: "#15263b" }} /> Заберу сам (самовывоз)
       </label>
       {error && (
-        <p role="alert" style={{ gridColumn: "span 2", margin: 0, color: "#b5462b", fontSize: "13px", fontWeight: 700 }}>
+        <p role="alert" style={{ gridColumn: "span 2", margin: 0, color: "#8a2c2c", fontSize: "14px", fontWeight: 700 }}>
           {error}
         </p>
       )}

@@ -54,10 +54,10 @@ export default async function CertificatesPage() {
         const usable = c.status === "active" && c.balance > 0;
         return (
           <section key={c.id} className="card" style={{ background: "#15263b", color: "#f3e9d8", flexDirection: "row", flexWrap: "wrap", gap: "24px", alignItems: "center", padding: "24px" }} data-testid="my-cert">
-            <div style={{ width: "300px", maxWidth: "100%", height: "180px", flex: "none", borderRadius: "16px", background: "linear-gradient(135deg,#1e3352,#15263b)", border: "2px solid #c9962f", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "16px 18px", boxSizing: "border-box" }}>
-              <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "22px", color: "#f3e9d8" }}>Царь Гвидон</span>
+            <div style={{ width: "300px", maxWidth: "100%", height: "180px", flex: "none", borderRadius: "20px", background: "linear-gradient(135deg,#2b4468,#15263b)", border: "2px solid #c9962f", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "16px 18px", boxSizing: "border-box" }}>
+              <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "24px", color: "#f3e9d8" }}>Царь Гвидон</span>
               <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "28px", color: "#d9a532" }}>Баня в подарок</span>
-              <span style={{ font: "700 13px var(--font-manrope)", color: "#e8dcc6", letterSpacing: ".1em" }}>
+              <span style={{ font: "700 14px var(--font-manrope)", color: "#e8dcc6", letterSpacing: ".1em" }}>
                 {c.code} · {rub(c.amount)}
               </span>
             </div>
@@ -65,8 +65,8 @@ export default async function CertificatesPage() {
               <span className="tag" style={{ color: "#d9a532" }}>
                 ПОДАРОК · ОТ: {c.fromName.toUpperCase()} · {day(c.createdAt).toUpperCase()} {msk(c.createdAt).getUTCFullYear()}
               </span>
-              <strong style={{ fontSize: "22px" }}>
-                Остаток {rub(c.balance)} <span style={{ fontSize: "15px", color: "#c9b9a3", fontWeight: 600 }}>из {rub(c.amount)}</span>
+              <strong style={{ fontSize: "24px" }}>
+                Остаток {rub(c.balance)} <span style={{ fontSize: "16px", color: "#c9b9a3", fontWeight: 600 }}>из {rub(c.amount)}</span>
               </strong>
               <div style={{ height: "8px", borderRadius: "4px", background: "#2b4468", maxWidth: "360px" }}>
                 <div style={{ width: `${spentPct}%`, height: "8px", borderRadius: "4px", background: "#d9a532" }} />
@@ -150,11 +150,11 @@ export default async function CertificatesPage() {
               </span>
               {mine.flatMap((c) =>
                 c.txs.map((t) => (
-                  <div key={t.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", padding: "6px 0", borderBottom: "1px solid #e2e5ea", gap: "8px" }}>
+                  <div key={t.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "14px", padding: "6px 0", borderBottom: "1px solid #e6e0d6", gap: "8px" }}>
                     <span>
                       {day(t.createdAt)} · {t.kind === "issue" ? `получен от ${c.fromName}` : t.kind === "spend" ? (orderNums.get(t.groupId ?? "") ?? "оплата заказа") : "возврат на сертификат"}
                     </span>
-                    <strong style={{ color: t.amount < 0 ? "#b23a3a" : undefined }}>
+                    <strong style={{ color: t.amount < 0 ? "#8a2c2c" : undefined }}>
                       {t.amount > 0 ? "+" : "−"}
                       {rub(Math.abs(t.amount))}
                     </strong>

@@ -65,7 +65,7 @@ function metersPerPx(lat: number, z: number) {
   return (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** z);
 }
 
-const ZBTN: React.CSSProperties = { width: "34px", height: "34px", borderRadius: "8px", border: "1px solid #d6d6d0", background: "#ffffff", font: "700 18px var(--font-manrope)", color: "#15263b", cursor: "pointer" };
+const ZBTN: React.CSSProperties = { width: "34px", height: "34px", borderRadius: "8px", border: "1px solid #e6e0d6", background: "#ffffff", font: "700 18px var(--font-manrope)", color: "#15263b", cursor: "pointer" };
 
 const PIN: Record<MapMarker["kind"], { fill: string; ring: string }> = {
   bath: { fill: "#222222", ring: "#ffffff" },
@@ -165,7 +165,7 @@ export function OsmMap({
       role="region"
       aria-label={ariaLabel}
       data-testid={testId}
-      style={{ ...(height === "fill" ? { position: "absolute", inset: 0 } : { position: "relative", height }), overflow: "hidden", background: "#eef0e8", borderRadius: "inherit", touchAction: "none", cursor: drag.current ? "grabbing" : "grab", userSelect: "none" }}
+      style={{ ...(height === "fill" ? { position: "absolute", inset: 0 } : { position: "relative", height }), overflow: "hidden", background: "#e5f4e4", borderRadius: "inherit", touchAction: "none", cursor: drag.current ? "grabbing" : "grab", userSelect: "none" }}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest("a,button") || !view) return;
         drag.current = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy, moved: false };
@@ -211,7 +211,7 @@ export function OsmMap({
           const a = at(l.from);
           const b = at(l.to);
           return (
-            <span key={`ll${l.id}`} style={{ position: "absolute", left: (a.x + b.x) / 2, top: (a.y + b.y) / 2, transform: "translate(-50%,-50%)", padding: "2px 8px", borderRadius: "10px", background: l.primary ? "#23803a" : "#ffffff", color: l.primary ? "#ffffff" : "#333333", border: l.primary ? "none" : "1px solid #d6d6d0", font: "800 11px var(--font-manrope)", pointerEvents: "none", whiteSpace: "nowrap" }}>
+            <span key={`ll${l.id}`} style={{ position: "absolute", left: (a.x + b.x) / 2, top: (a.y + b.y) / 2, transform: "translate(-50%,-50%)", padding: "2px 8px", borderRadius: "12px", background: l.primary ? "#23803a" : "#ffffff", color: l.primary ? "#ffffff" : "#333333", border: l.primary ? "none" : "1px solid #e6e0d6", font: "800 11px var(--font-manrope)", pointerEvents: "none", whiteSpace: "nowrap" }}>
               {l.label}
             </span>
           );

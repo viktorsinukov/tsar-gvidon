@@ -48,17 +48,17 @@ export async function ReferralScreen({ userId, role, printHref }: { userId: stri
   const s = await referralStats(userId);
   const partner = role !== "client";
   const conv = s.visits ? Math.round((s.registered / s.visits) * 100) : 0;
-  const shareBtn = { display: "inline-flex", alignItems: "center", minHeight: "30px", padding: "0 10px", borderRadius: "999px", background: "#2b4468", color: "#f3e9d8", font: "700 13px var(--font-manrope)", textDecoration: "none" } as const;
+  const shareBtn = { display: "inline-flex", alignItems: "center", minHeight: "30px", padding: "0 10px", borderRadius: "999px", background: "#2b4468", color: "#f3e9d8", font: "700 14px var(--font-manrope)", textDecoration: "none" } as const;
 
   return (
     <>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: "16px" }}>
-        <section style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "20px", borderRadius: "14px", background: "#15263b", color: "#f3e9d8" }} aria-label="Ваша ссылка">
+        <section style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "20px", borderRadius: "12px", background: "#15263b", color: "#f3e9d8" }} aria-label="Ваша ссылка">
           <span className="tag" style={{ color: "#c9962f" }}>
             ВАША ССЫЛКА
           </span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            <code style={{ flex: "1 1 240px", minWidth: 0, display: "flex", alignItems: "center", minHeight: "50px", padding: "0 16px", borderRadius: "12px", background: "#ffffff", color: "#15263b", font: "800 16px var(--font-manrope)", overflowWrap: "anywhere" }} data-testid="referral-link">
+            <code style={{ flex: "1 1 240px", minWidth: 0, display: "flex", alignItems: "center", minHeight: "48px", padding: "0 16px", borderRadius: "12px", background: "#ffffff", color: "#15263b", font: "800 16px var(--font-manrope)", overflowWrap: "anywhere" }} data-testid="referral-link">
               {url}
             </code>
             <CopyButton text={url} />
@@ -78,17 +78,17 @@ export async function ReferralScreen({ userId, role, printHref }: { userId: stri
             </a>
             <span style={shareBtn}>Промокод {user.referralCode}</span>
           </div>
-          <p style={{ margin: 0, fontSize: "15px", lineHeight: "22px" }}>
+          <p style={{ margin: 0, fontSize: "16px", lineHeight: "22px" }}>
             Делитесь {role === "owner" ? "с вашими гостями, соседями и подписчиками" : role === "client" ? "с друзьями" : "с клиентами и знакомыми"}. За каждого клиента, который <b>зарегистрируется по ссылке и сделает первый заказ</b>, получите <b style={{ color: "#c9962f" }}>1 000 ₽</b>{" "}
             {partner ? "к выплатам — сумма заказа не важна." : "бонусами — ими можно оплатить аренду бань, чанов и допы."}
           </p>
         </section>
         <section className="card" aria-label="QR-код">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
-            <img src={qr} alt="QR-код реферальной ссылки" style={{ width: "120px", height: "120px", borderRadius: "10px", background: "#ffffff", padding: "6px" }} data-testid="referral-qr" />
+            <img src={qr} alt="QR-код реферальной ссылки" style={{ width: "120px", height: "120px", borderRadius: "12px", background: "#ffffff", padding: "6px" }} data-testid="referral-qr" />
             <div style={{ flex: "1 1 200px", display: "flex", flexDirection: "column", gap: "4px" }}>
-              <strong style={{ fontSize: "17px" }}>{role === "owner" ? "QR-наклейка на баню" : role === "driver" ? "QR-наклейка на прицеп" : "QR для друзей"}</strong>
-              <span style={{ fontSize: "13px", color: "#5a4a3c", lineHeight: "18px" }}>{role === "owner" ? "Клеится у двери: гость сканирует — и в следующий раз заказывает уже через вас." : "Покажите QR с телефона — друг отсканирует и получит 1 000 ₽ на первый заказ."}</span>
+              <strong style={{ fontSize: "18px" }}>{role === "owner" ? "QR-наклейка на баню" : role === "driver" ? "QR-наклейка на прицеп" : "QR для друзей"}</strong>
+              <span style={{ fontSize: "14px", color: "#5a4a3c", lineHeight: "18px" }}>{role === "owner" ? "Клеится у двери: гость сканирует — и в следующий раз заказывает уже через вас." : "Покажите QR с телефона — друг отсканирует и получит 1 000 ₽ на первый заказ."}</span>
               {printHref && (
                 <a href={printHref} style={{ fontWeight: 800, fontSize: "14px" }} data-testid="qr-print-link">
                   Скачать макет: табличка, визитки, наклейка, сторис
@@ -96,7 +96,7 @@ export async function ReferralScreen({ userId, role, printHref }: { userId: stri
               )}
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px", borderRadius: "12px", background: "#ffffff", fontSize: "13px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px", borderRadius: "12px", background: "#ffffff", fontSize: "14px" }}>
             <span style={{ fontSize: "20px" }}>🎁</span>
             <span>Другу тоже 1 000 ₽ на первый заказ — сразу после регистрации по ссылке.</span>
           </div>
@@ -170,7 +170,7 @@ export async function ReferralScreen({ userId, role, printHref }: { userId: stri
         </section>
         <section className="card" aria-label="Правила">
           <h2>Правила</h2>
-          <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px", lineHeight: "19px" }}>
+          <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "8px", fontSize: "14px", lineHeight: "19px" }}>
             <li>
               Начисляем 1 000 ₽ после того, как первый заказ клиента <b>завершён</b> (баня сдана) — на любую сумму.
             </li>
@@ -190,9 +190,9 @@ export async function ReferralScreen({ userId, role, printHref }: { userId: stri
         )}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "10px" }}>
           {TIPS[role].map((t) => (
-            <div key={t.title} style={{ display: "flex", gap: "10px", padding: "12px", borderRadius: "12px", background: "#f6efe4" }}>
-              <span style={{ fontSize: "22px" }}>{t.icon}</span>
-              <span style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "13px", lineHeight: "18px" }}>
+            <div key={t.title} style={{ display: "flex", gap: "10px", padding: "12px", borderRadius: "12px", background: "#f6f3ee" }}>
+              <span style={{ fontSize: "24px" }}>{t.icon}</span>
+              <span style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "14px", lineHeight: "18px" }}>
                 <strong style={{ fontSize: "14px" }}>{t.title}</strong>
                 {t.text}
               </span>

@@ -74,7 +74,7 @@ export function ChatsView({ threads, initial, base }: { threads: ThreadView[]; i
               style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: on ? "#ffffff" : "transparent", border: `1.5px solid ${on ? "#c9962f" : "transparent"}`, textDecoration: "none" }}
             >
               <strong style={{ fontSize: "16px" }}>{x.title}</strong>
-              <span style={{ fontSize: "13px", color: "#5a4a3c", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.sub}</span>
+              <span style={{ fontSize: "14px", color: "#5a4a3c", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.sub}</span>
             </a>
           );
         })}
@@ -82,7 +82,7 @@ export function ChatsView({ threads, initial, base }: { threads: ThreadView[]; i
       <section className="card" style={{ flex: "3 1 420px", minWidth: 0, minHeight: "480px" }} aria-label="Переписка">
         {t ? (
           <>
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", paddingBottom: "10px", borderBottom: "1px solid #e2e5ea" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", paddingBottom: "10px", borderBottom: "1px solid #e6e0d6" }}>
               <strong style={{ fontSize: "16px" }} data-testid="chat-head">
                 {t.head}
               </strong>
@@ -113,8 +113,8 @@ export function ChatsView({ threads, initial, base }: { threads: ThreadView[]; i
                 void send();
               }}
             >
-              <input aria-label="Сообщение" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Сообщение" style={{ flex: 1, minWidth: 0, minHeight: "50px", padding: "0 14px", borderRadius: "12px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "500 15px var(--font-manrope)", color: "#15263b" }} />
-              <button type="submit" disabled={busy} className="pbtn dark" style={{ minHeight: "50px" }}>
+              <input aria-label="Сообщение" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Сообщение" style={{ flex: 1, minWidth: 0, minHeight: "48px", padding: "0 14px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "500 16px var(--font-manrope)", color: "#15263b" }} />
+              <button type="submit" disabled={busy} className="pbtn dark" style={{ minHeight: "48px" }}>
                 Отправить
               </button>
             </form>

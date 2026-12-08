@@ -26,7 +26,7 @@ export async function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         <a href="/" aria-label="Царь Гвидон — на главную" className="site-logo" style={{ textDecoration: "none" }}>
           <BrandLogo />
         </a>
-        <nav className="site-nav" style={{ display: "flex", flexWrap: "wrap", gap: "10px", flex: "1 1 auto", justifyContent: "center", fontSize: "15px", fontWeight: 600 }} aria-label="Основное меню">
+        <nav className="site-nav" style={{ display: "flex", flexWrap: "wrap", gap: "10px", flex: "1 1 auto", justifyContent: "center", fontSize: "16px", fontWeight: 600 }} aria-label="Основное меню">
           {SITE_MENU.map((m) => (
             <a key={m.href} href={m.href} className="site-pill" style={pill}>
               {m.label}
@@ -44,7 +44,7 @@ export async function SiteHeader({ overlay = false }: { overlay?: boolean }) {
             </a>
           </span>
         ) : (
-          <a href="/login" className="site-actions" style={{ display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "0 22px", border: "1.5px solid #c9962f", borderRadius: "999px", background: "#c9962f", color: "#15263b", textDecoration: "none", fontWeight: 800, fontSize: "15px" }}>
+          <a href="/login" className="site-actions" style={{ display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "0 22px", border: "1.5px solid #c9962f", borderRadius: "999px", background: "#c9962f", color: "#15263b", textDecoration: "none", fontWeight: 800, fontSize: "16px" }}>
             Войти
           </a>
         )}

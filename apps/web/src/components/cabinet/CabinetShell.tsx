@@ -19,7 +19,7 @@ export function CabinetShell({ title = "Царь Гвидон", who, nav, active
         <a href="/" className="cnav-brand" style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "24px", color: "#f3e9d8", padding: "0 14px 4px", minHeight: 0 }}>
           {title}
         </a>
-        <span className="cnav-brand" style={{ padding: "0 14px 14px", fontSize: "13px", color: "#c9b9a3" }}>
+        <span className="cnav-brand" style={{ padding: "0 14px 14px", fontSize: "14px", color: "#c9b9a3" }}>
           {who}
         </span>
         <CabNavLinks nav={nav} active={active} />

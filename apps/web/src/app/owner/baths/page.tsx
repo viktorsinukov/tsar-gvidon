@@ -106,7 +106,7 @@ export default async function BathsPage({ searchParams }: { searchParams: Promis
             const missing = [!hasVideo ? "видеоинструкция" : null, b.media.filter((m) => m.kind === "bath_photo").length < 3 ? "фото" : null].filter(Boolean);
             return (
               <li key={b.id} className="card" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: "18px" }} data-testid="bath-row">
-                {photo ? <img src={`/api/media/${photo.id}?w=320`} alt={b.title} style={{ width: "160px", height: "104px", flex: "none", objectFit: "cover", borderRadius: "10px" }} /> : <div className="ph" style={{ width: "160px", height: "104px", flex: "none" }}>{typeLabel.toUpperCase()}</div>}
+                {photo ? <img src={`/api/media/${photo.id}?w=320`} alt={b.title} style={{ width: "160px", height: "104px", flex: "none", objectFit: "cover", borderRadius: "12px" }} /> : <div className="ph" style={{ width: "160px", height: "104px", flex: "none" }}>{typeLabel.toUpperCase()}</div>}
                 <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: "6px" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
                     <strong style={{ fontSize: "18px" }}>{b.title}</strong>
@@ -139,7 +139,7 @@ export default async function BathsPage({ searchParams }: { searchParams: Promis
                     )}
                   </div>
                   {b.status === "rejected" && b.moderationNote && (
-                    <p style={{ margin: 0, padding: "8px 12px", borderRadius: "10px", background: "#fbebeb", color: "#8a2c2c", fontSize: "14px" }}>Причина: {b.moderationNote}</p>
+                    <p style={{ margin: 0, padding: "8px 12px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontSize: "14px" }}>Причина: {b.moderationNote}</p>
                   )}
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -156,7 +156,7 @@ export default async function BathsPage({ searchParams }: { searchParams: Promis
         </ul>
       )}
       <div className="card" style={{ background: "#fbf3e0", border: "1.5px solid #c9962f", flexDirection: "row", alignItems: "center", gap: "14px" }}>
-        <span style={{ fontSize: "22px" }}>✓</span>
+        <span style={{ fontSize: "24px" }}>✓</span>
         <span style={{ fontSize: "14px", lineHeight: "20px" }}>
           <strong>Проверка новой бани:</strong> сверяем фото, документы и год производства, ищем дубли на других площадках. Пока баня на проверке, клиенты её не видят.
         </span>

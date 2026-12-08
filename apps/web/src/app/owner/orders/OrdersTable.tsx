@@ -90,7 +90,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
               const total = r.groups.reduce((a, g) => a + g.items.length, 0);
               const done = r.groups.reduce((a, g) => a + g.items.filter((i) => st.checked.includes(i.key)).length, 0);
               const full = total > 0 && done === total;
-              const td = { padding: "14px 10px", borderTop: "1px solid #e2e5ea", background: isOpen ? "#ffffff" : "transparent", verticalAlign: "middle" } as const;
+              const td = { padding: "14px 10px", borderTop: "1px solid #e6e0d6", background: isOpen ? "#ffffff" : "transparent", verticalAlign: "middle" } as const;
               return (
                 <Fragment key={r.id}>
                   <tr data-testid="order-row">
@@ -108,7 +108,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                     </td>
                     <td style={{ ...td, textAlign: "right", fontWeight: 800, whiteSpace: "nowrap" }}>{r.sum}</td>
                     <td style={{ ...td, width: "44px" }}>
-                      <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? "Свернуть" : "Раскрыть"} заказ ${r.number}`} onClick={() => setOpen(isOpen ? null : r.id)} style={{ width: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: isOpen ? "#15263b" : "#ffffff", color: isOpen ? "#ffffff" : "#15263b", fontWeight: 800, cursor: "pointer" }}>
+                      <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? "Свернуть" : "Раскрыть"} заказ ${r.number}`} onClick={() => setOpen(isOpen ? null : r.id)} style={{ width: "28px", height: "28px", borderRadius: "8px", border: "1.5px solid #e6e0d6", background: isOpen ? "#15263b" : "#ffffff", color: isOpen ? "#ffffff" : "#15263b", fontWeight: 800, cursor: "pointer" }}>
                         {isOpen ? "−" : "+"}
                       </button>
                     </td>
@@ -117,16 +117,16 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                     <tr>
                       <td colSpan={8} style={{ padding: "0 0 16px", background: "#ffffff" }} data-testid={`packing-${r.number}`}>
                         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", padding: "12px", borderRadius: "10px", border: "1px solid #e2e5ea" }}>
+                          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", padding: "12px", borderRadius: "12px", border: "1px solid #e6e0d6" }}>
                             <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column" }}>
-                              <strong style={{ fontSize: "15px" }}>
+                              <strong style={{ fontSize: "16px" }}>
                                 Заказ {r.number} · {r.when}
                               </strong>
                               <span className="muted" style={{ fontSize: "12px" }}>
                                 Список видите только вы — клиент его не видит. Отмечайте, что положили.
                               </span>
                             </div>
-                            <div style={{ flex: "0 1 180px", height: "8px", borderRadius: "4px", background: "#e2e5ea", overflow: "hidden" }}>
+                            <div style={{ flex: "0 1 180px", height: "8px", borderRadius: "4px", background: "#e6e0d6", overflow: "hidden" }}>
                               <div style={{ width: total ? `${Math.round((done / total) * 100)}%` : "0%", height: "100%", background: full ? "#3e6a4a" : "#c9962f" }} />
                             </div>
                             <strong style={{ fontSize: "16px" }} data-testid="packing-count">
@@ -135,7 +135,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                           </div>
 
                           {r.legs.length > 0 && (
-                            <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "10px 12px", borderRadius: "10px", border: "1px solid #e2e5ea" }} aria-label="Логистика">
+                            <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "10px 12px", borderRadius: "12px", border: "1px solid #e6e0d6" }} aria-label="Логистика">
                               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px" }}>
                                 <span className="tag" style={{ color: "#15263b" }}>
                                   ЛОГИСТИКА · КТО ВЕЗЁТ
@@ -143,18 +143,18 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                                 <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Доставка и забор оплачены клиентом: {rub(r.legsPaid)}</span>
                               </div>
                               {r.legs.map((l) => (
-                                <div key={l.kind} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", padding: "8px 0", borderTop: "1px solid #f4f5f7" }}>
+                                <div key={l.kind} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", padding: "8px 0", borderTop: "1px solid #f6f3ee" }}>
                                   <strong style={{ minWidth: "80px" }}>{l.kind === "delivery" ? "Доставка" : "Забор"}</strong>
-                                  <span style={{ flex: "1 1 260px", fontSize: "13px" }}>
+                                  <span style={{ flex: "1 1 260px", fontSize: "14px" }}>
                                     <b>{l.when}</b> <span className="muted">· {l.route}</span>
                                   </span>
-                                  <strong style={{ fontSize: "13px" }}>{rub(l.amount)}</strong>
+                                  <strong style={{ fontSize: "14px" }}>{rub(l.amount)}</strong>
                                   <select
                                     aria-label={`${l.kind === "delivery" ? "Кто везёт" : "Кто забирает"}: заказ ${r.number}`}
                                     value={l.who}
                                     disabled={l.locked || r.readonly}
                                     onChange={(e) => void patch(r.id, { [l.kind === "delivery" ? "deliveryBy" : "pickupBy"]: e.target.value }, true)}
-                                    style={{ minHeight: "40px", minWidth: "220px", padding: "0 10px", borderRadius: "10px", border: `1.5px solid ${l.who === "portal" ? "#c9962f" : "#e2e5ea"}`, background: l.who === "portal" ? "#fbf3e0" : "#ffffff", font: "700 13px var(--font-manrope)", color: "#15263b" }}
+                                    style={{ minHeight: "44px", minWidth: "220px", padding: "0 10px", borderRadius: "12px", border: `1.5px solid ${l.who === "portal" ? "#c9962f" : "#e6e0d6"}`, background: l.who === "portal" ? "#fbf3e0" : "#ffffff", font: "700 14px var(--font-manrope)", color: "#15263b" }}
                                   >
                                     <option value="self">{l.kind === "delivery" ? "Отвезу сам" : "Заберу сам"}</option>
                                     {drivers.length > 0 && (
@@ -194,7 +194,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                             {r.groups.map((g) => {
                               const gd = g.items.filter((i) => st.checked.includes(i.key)).length;
                               return (
-                                <section key={g.key} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "10px 12px", borderRadius: "10px", background: g.hot ? "#fbf3e0" : "#ffffff", border: `1.5px solid ${g.hot ? "#c9962f" : "#e2e5ea"}` }} aria-label={g.title}>
+                                <section key={g.key} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "10px 12px", borderRadius: "12px", background: g.hot ? "#fbf3e0" : "#ffffff", border: `1.5px solid ${g.hot ? "#c9962f" : "#e6e0d6"}` }} aria-label={g.title}>
                                   <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
                                     <span style={{ font: "800 11px var(--font-manrope)", letterSpacing: ".1em", color: g.hot ? "#7b3f22" : "#5a4a3c" }}>{g.title}</span>
                                     {g.items.length > 0 && (
@@ -207,7 +207,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                                   {g.items.map((it) => {
                                     const on = st.checked.includes(it.key);
                                     return (
-                                      <label key={it.key} style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "26px", fontSize: "13px", cursor: r.readonly ? "default" : "pointer" }}>
+                                      <label key={it.key} style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "26px", fontSize: "14px", cursor: r.readonly ? "default" : "pointer" }}>
                                         <input
                                           type="checkbox"
                                           checked={on}
@@ -218,7 +218,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                                           }}
                                           style={{ width: "18px", height: "18px", margin: 0, accentColor: "#3e6a4a" }}
                                         />
-                                        <span style={{ flex: 1, textDecoration: on ? "line-through" : "none", color: on ? "#7a8590" : "#15263b" }}>
+                                        <span style={{ flex: 1, textDecoration: on ? "line-through" : "none", color: on ? "#6f6a64" : "#15263b" }}>
                                           <b>{it.name}</b> {it.note && <span style={{ fontSize: "11px", color: "#6f6a64" }}>{it.note}</span>}
                                         </span>
                                         <strong style={{ fontSize: "12px", whiteSpace: "nowrap" }}>{it.qty}</strong>
@@ -239,7 +239,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                                   setState((s) => ({ ...s, [r.id]: { ...st, ready: !st.ready } }));
                                   void patch(r.id, { ready: !st.ready });
                                 }}
-                                style={{ minHeight: "44px", padding: "0 18px", borderRadius: "10px", border: 0, background: st.ready ? "#e5f4e4" : full ? "#c9962f" : "#e2e5ea", color: st.ready ? "#2f5a3a" : full ? "#15263b" : "#5a4a3c", font: "800 14px var(--font-manrope)", cursor: full ? "pointer" : "default" }}
+                                style={{ minHeight: "44px", padding: "0 18px", borderRadius: "12px", border: 0, background: st.ready ? "#e5f4e4" : full ? "#c9962f" : "#e6e0d6", color: st.ready ? "#2f5a3a" : full ? "#15263b" : "#5a4a3c", font: "800 14px var(--font-manrope)", cursor: full ? "pointer" : "default" }}
                                 data-testid="packing-ready"
                               >
                                 {st.ready ? "✓ Собрано — готово к отправке" : full ? "Всё собрано — отметить готовым" : `Собрано ${done} из ${total}`}
@@ -257,7 +257,7 @@ export function OrdersTable({ rows, drivers, initialOpen }: { rows: OrderRow[]; 
                               <button type="button" onClick={() => window.print()} style={{ border: 0, background: "transparent", textDecoration: "underline", font: "700 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
                                 Распечатать лист сборки
                               </button>
-                              <span style={{ marginLeft: "auto", fontSize: "13px", color: "#5a4a3c" }}>Водитель увидит этот же список при погрузке</span>
+                              <span style={{ marginLeft: "auto", fontSize: "14px", color: "#5a4a3c" }}>Водитель увидит этот же список при погрузке</span>
                             </div>
                           )}
                         </div>

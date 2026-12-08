@@ -32,7 +32,7 @@ export function HealthForm({ requestId, guests, count, editable }: { requestId: 
   const [rows, setRows] = useState<Guest[]>(guests.length ? guests : Array.from({ length: Math.max(1, count) }, (_, i) => blank(i)));
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const cell = { padding: "8px 10px", borderBottom: "1px solid #e2e5ea", fontSize: "14px", textAlign: "left" } as const;
+  const cell = { padding: "8px 10px", borderBottom: "1px solid #e6e0d6", fontSize: "14px", textAlign: "left" } as const;
   async function save() {
     setErr(null);
     if (!consent) return setErr("Отметьте согласие на обработку данных о здоровье.");
@@ -42,13 +42,13 @@ export function HealthForm({ requestId, guests, count, editable }: { requestId: 
     router.refresh();
   }
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "20px", borderRadius: "14px", background: "#fff7f7", border: "1.5px dashed #e4a5a5" }} aria-label="Анкета здоровья гостей" data-testid="health">
+    <section style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "20px", borderRadius: "12px", background: "#fbebeb", border: "1.5px dashed #e4a5a5" }} aria-label="Анкета здоровья гостей" data-testid="health">
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px" }}>
         <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800 }}>Анкета здоровья гостей</h2>
         <span className="pill bad">черновик · вопросы утверждаются с врачом и юристом</span>
       </div>
-      <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Видит только мастер, который берёт заказ, — чтобы подобрать парение. Хранится отдельно, зашифрованной, с вашего согласия, и удаляется после визита.</span>
-      <div style={{ overflowX: "auto", background: "#ffffff", borderRadius: "10px" }}>
+      <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Видит только мастер, который берёт заказ, — чтобы подобрать парение. Хранится отдельно, зашифрованной, с вашего согласия, и удаляется после визита.</span>
+      <div style={{ overflowX: "auto", background: "#ffffff", borderRadius: "12px" }}>
         <table style={{ width: "100%", minWidth: "720px", borderCollapse: "collapse" }}>
           <thead>
             <tr>
@@ -65,7 +65,7 @@ export function HealthForm({ requestId, guests, count, editable }: { requestId: 
                 {COLS.map(([k]) => (
                   <td key={k} style={cell}>
                     {edit ? (
-                      <input aria-label={`${COLS.find((c) => c[0] === k)?.[1]}: гость ${i + 1}`} value={g[k]} maxLength={k === "age" ? 3 : 60} onChange={(e) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: e.target.value } : r)))} style={{ width: "100%", minWidth: k === "age" ? "50px" : "90px", height: "34px", padding: "0 8px", borderRadius: "8px", border: "1.5px solid #e2e5ea", font: "600 13px var(--font-manrope)" }} />
+                      <input aria-label={`${COLS.find((c) => c[0] === k)?.[1]}: гость ${i + 1}`} value={g[k]} maxLength={k === "age" ? 3 : 60} onChange={(e) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: e.target.value } : r)))} style={{ width: "100%", minWidth: k === "age" ? "50px" : "90px", height: "34px", padding: "0 8px", borderRadius: "8px", border: "1.5px solid #e6e0d6", font: "600 14px var(--font-manrope)" }} />
                     ) : k === "heart" && g.heart && g.heart !== "нет" ? (
                       <span className="pill wait">{g.heart}</span>
                     ) : (
@@ -136,7 +136,7 @@ export function OfferActions({ requestId, offerId, batherId, price, name, state 
     <>
       {asking ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", borderRadius: "12px", background: "#ffffff", border: "1.5px solid #15263b" }} data-testid="bather-confirm">
-          <span style={{ fontSize: "13px" }}>Оплата {price} — тестовый режим: деньги не списываются. Остальные предложения закроются.</span>
+          <span style={{ fontSize: "14px" }}>Оплата {price} — тестовый режим: деньги не списываются. Остальные предложения закроются.</span>
           <div style={{ display: "flex", gap: "8px" }}>
             <button type="button" className="pbtn" disabled={busy} onClick={() => void act({ action: "accept", method: "card", consent: true })}>
               Оплатить {price}
@@ -154,7 +154,7 @@ export function OfferActions({ requestId, offerId, batherId, price, name, state 
           <button type="button" className="pbtn line" style={{ flex: "1 1 100px" }} onClick={() => void chat()} aria-label={`Написать мастеру: ${name}`}>
             Написать
           </button>
-          <button type="button" className="pbtn line" style={{ flex: "1 1 100px", borderColor: "#e2e5ea", fontSize: "13px" }} disabled={busy} onClick={() => void act({ action: "reject" })} aria-label={`Отклонить: ${name}`}>
+          <button type="button" className="pbtn line" style={{ flex: "1 1 100px", borderColor: "#e6e0d6", fontSize: "14px" }} disabled={busy} onClick={() => void act({ action: "reject" })} aria-label={`Отклонить: ${name}`}>
             Отклонить
           </button>
         </div>
@@ -176,12 +176,12 @@ export function ChoiceActions({ requestId, offerId, done, reviewed }: { requestI
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }} data-testid="bather-review-form">
         <div role="radiogroup" aria-label="Оценка мастера" style={{ display: "flex", gap: "4px" }}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`Мастеру ${n} из 5`} onClick={() => setRating(n)} style={{ border: 0, background: "transparent", fontSize: "22px", color: n <= rating ? "#c9962f" : "#6f6a64", cursor: "pointer" }}>
+            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`Мастеру ${n} из 5`} onClick={() => setRating(n)} style={{ border: 0, background: "transparent", fontSize: "24px", color: n <= rating ? "#c9962f" : "#6f6a64", cursor: "pointer" }}>
               ★
             </button>
           ))}
         </div>
-        <textarea aria-label="Отзыв о мастере" rows={2} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} style={{ padding: "10px", borderRadius: "10px", border: "1.5px solid #e2e5ea", font: "500 14px var(--font-manrope)" }} />
+        <textarea aria-label="Отзыв о мастере" rows={2} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} style={{ padding: "10px", borderRadius: "12px", border: "1.5px solid #e6e0d6", font: "500 14px var(--font-manrope)" }} />
         <button
           type="button"
           className="pbtn dark"

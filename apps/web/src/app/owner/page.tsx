@@ -15,7 +15,7 @@ const CELL: Record<CellKind, { bg: string; t: string }> = {
   platform: { bg: "#15263b", t: "Бронь через платформу" },
   outside: { bg: "#9a5b34", t: "Занято вне платформы" },
   awaiting: { bg: "#c9962f", t: "Ждёт подтверждения" },
-  free: { bg: "#e2e5ea", t: "Свободно" },
+  free: { bg: "#e6e0d6", t: "Свободно" },
 };
 
 const MONTH_NOM = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
@@ -110,10 +110,10 @@ export default async function OwnerHome() {
       </div>
 
       {sum.calendar.length > 0 && first && last && (
-        <section style={{ padding: "20px", borderRadius: "14px", background: "#f4f5f7", display: "flex", flexDirection: "column", gap: "14px" }} aria-label="Календарь бань" data-testid="summary-calendar">
+        <section style={{ padding: "20px", borderRadius: "12px", background: "#f6f3ee", display: "flex", flexDirection: "column", gap: "14px" }} aria-label="Календарь бань" data-testid="summary-calendar">
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
             <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800 }}>Календарь · {dayMon(first).split(" ")[0]}–{dayMon(last)}</h2>
-            <a href="/owner/calendar" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 18px", borderRadius: "12px", background: "#9a5b34", color: "#f4f5f7", font: "800 14px var(--font-manrope)", textDecoration: "none" }}>
+            <a href="/owner/calendar" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 18px", borderRadius: "12px", background: "#9a5b34", color: "#f6f3ee", font: "800 14px var(--font-manrope)", textDecoration: "none" }}>
               Отметить «занято»
             </a>
           </div>
@@ -132,34 +132,34 @@ export default async function OwnerHome() {
                 <div key={r.id} style={{ display: "contents" }} data-testid="calendar-row">
                   <span style={{ fontSize: "14px", fontWeight: 700, paddingRight: "8px" }}>{r.title}</span>
                   {r.cells.map((c, i) => (
-                    <span key={i} style={{ height: "40px", borderRadius: "6px", background: CELL[c].bg }} title={CELL[c].t} data-cell={c} />
+                    <span key={i} style={{ height: "40px", borderRadius: "8px", background: CELL[c].bg }} title={CELL[c].t} data-cell={c} />
                   ))}
                 </div>
               ))}
             </div>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "18px", fontSize: "13px", color: "#5a4a3c" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "18px", fontSize: "14px", color: "#5a4a3c" }}>
             {(["platform", "outside", "awaiting", "free"] as const).map((k) => (
               <span key={k}>
-                <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "3px", background: CELL[k].bg }} /> {CELL[k].t.toLowerCase()}
+                <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "8px", background: CELL[k].bg }} /> {CELL[k].t.toLowerCase()}
               </span>
             ))}
           </div>
         </section>
       )}
 
-      <section style={{ padding: "20px", borderRadius: "14px", background: "#ffffff", border: "2px solid #c9962f", display: "flex", flexDirection: "column", gap: "14px" }} aria-label="Фирменные допы" data-testid="summary-brand">
+      <section style={{ padding: "20px", borderRadius: "12px", background: "#ffffff", border: "2px solid #c9962f", display: "flex", flexDirection: "column", gap: "14px" }} aria-label="Фирменные допы" data-testid="summary-brand">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
           <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800 }}>
             <a href="/owner/brand" style={{ textDecoration: "none" }}>
               Фирменные допы «Царь Гвидон»
             </a>
           </h2>
-          <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Купленное у нас — клиенты видят и бронируют вместе с баней</span>
+          <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Купленное у нас — клиенты видят и бронируют вместе с баней</span>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", fontSize: "13px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", fontSize: "14px" }}>
           {["Покупаете инвентарь в нашем магазине", "Он привязывается к вашей бане по номеру с бирки", "Ставите свою цену аренды и количество", "У клиента появляется вкладка «★ Фирменные»"].map((t, i) => (
-            <span key={t} style={{ padding: "6px 10px", borderRadius: "8px", background: "#f4f5f7" }}>
+            <span key={t} style={{ padding: "6px 10px", borderRadius: "8px", background: "#f6f3ee" }}>
               <b>{i + 1}.</b> {t}
             </span>
           ))}
@@ -174,17 +174,17 @@ export default async function OwnerHome() {
             const on = s === "placed";
             const ready = s === "placed" || s === "hidden" || s === "arrived";
             return (
-              <div key={code} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", borderRadius: "12px", background: own ? "#fbf3e0" : "#f4f5f7", border: `1.5px solid ${own ? "#c9962f" : "#e2e5ea"}` }}>
+              <div key={code} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", borderRadius: "12px", background: own ? "#fbf3e0" : "#f6f3ee", border: `1.5px solid ${own ? "#c9962f" : "#e6e0d6"}` }}>
                 <div className="ph" style={{ height: "80px", borderRadius: "8px" }}>
                   {item.tag}
                 </div>
-                <strong style={{ fontSize: "15px" }}>{item.title}</strong>
+                <strong style={{ fontSize: "16px" }}>{item.title}</strong>
                 <span style={{ fontSize: "12px", color: "#5a4a3c" }}>{item.branding}</span>
                 <span style={{ fontSize: "12px", fontWeight: 800, color: own ? (on ? "#3e6a4a" : "#7b3f22") : "#6f6a64" }}>
                   {own ? (on ? "✓ Куплено · клиенты видят" : ready ? "Куплено · скрыто от клиентов" : "Куплено · ждём поставку") : "Не куплено"}
                 </span>
                 {own ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <span>Цена для клиента</span>
                       <strong>{row.stock?.rent ? `${rub(row.stock.rent)} / аренда` : "в комплекте"}</strong>
@@ -198,7 +198,7 @@ export default async function OwnerHome() {
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                     <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Клиенты не увидят эту позицию, пока вы не купите её у нас.</span>
-                    <a href="/owner/brand" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "40px", borderRadius: "8px", background: brand.brandTariff ? "#c9962f" : "#e2e5ea", color: "#15263b", font: "800 13px var(--font-manrope)", textDecoration: "none" }}>
+                    <a href="/owner/brand" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "44px", borderRadius: "8px", background: brand.brandTariff ? "#c9962f" : "#e6e0d6", color: "#15263b", font: "800 14px var(--font-manrope)", textDecoration: "none" }}>
                       Купить · {rub(item.price)}
                     </a>
                   </div>
@@ -209,7 +209,7 @@ export default async function OwnerHome() {
         </div>
       </section>
 
-      <section style={{ padding: "20px", borderRadius: "14px", background: "#f4f5f7", display: "flex", flexDirection: "column", gap: "10px" }} aria-label="Доставки на сегодня" data-testid="upcoming">
+      <section style={{ padding: "20px", borderRadius: "12px", background: "#f6f3ee", display: "flex", flexDirection: "column", gap: "10px" }} aria-label="Доставки на сегодня" data-testid="upcoming">
         <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800 }}>{sum.isToday ? `Сегодня, ${dayMon(new Date())}` : "Ближайшие выезды"}</h2>
         {sum.today.length === 0 ? (
           <p className="muted" style={{ margin: 0, fontSize: "14px" }}>
@@ -217,7 +217,7 @@ export default async function OwnerHome() {
           </p>
         ) : (
           sum.today.map((e, i) => (
-            <div key={`${e.orderId}-${e.kind}`} style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", fontSize: "14px", padding: "10px 0", borderBottom: i < sum.today.length - 1 ? "1px solid #e2e5ea" : 0 }}>
+            <div key={`${e.orderId}-${e.kind}`} style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", fontSize: "14px", padding: "10px 0", borderBottom: i < sum.today.length - 1 ? "1px solid #e6e0d6" : 0 }}>
               <strong style={{ minWidth: "60px" }}>{sum.isToday ? hm(e.at) : `${dayMon(e.at)} ${hm(e.at)}`}</strong>
               <span style={{ flex: "1 1 260px" }}>
                 {e.kind === "delivery" ? "Доставка" : "Забор"} · {e.bath} · {e.place} · №{e.number}
