@@ -2058,7 +2058,7 @@
     },
     "/api/checkout": {
       "post": {
-        "summary": "Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер. Тестовый режим: платёжный сервис ещё не подключён — деньги не списываются, заказ и оплата записываются как настоящие.",
+        "summary": "Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер. PAYMENT_PROVIDER=test — деньги не списываются; sandbox / yookassa — в ответе ссылка на страницу оплаты (деньги замораживаются).",
         "description": "Доступ: вошедший пользователь.",
         "parameters": [],
         "requestBody": {
@@ -5545,6 +5545,84 @@
           },
           "403": {
             "description": "Нет прав"
+          }
+        }
+      }
+    },
+    "/api/pay/sandbox/{id}": {
+      "post": {
+        "summary": "Песочница оплаты (PAYMENT_PROVIDER=sandbox): «Оплатить» замораживает деньги, «Отказаться» — оплата не прошла. Повторяет уведомления ЮKassa. Только владелец платежа, только в песочнице.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "pay",
+                      "decline"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "409": {
+            "description": "Конфликт состояния"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/pay/yookassa": {
+      "post": {
+        "summary": "Уведомления ЮKassa (payment.waiting_for_capture, payment.succeeded, payment.canceled, refund.succeeded). У уведомлений нет подписи, поэтому: 1) принимаем только с адресов ЮKassa; 2) из тела берём лишь id платежа, а статус запрашиваем у ЮKassa сами. Ответ 200 — иначе ЮKassa будет повторять уведомление сутки.",
+        "description": "Доступ: открыто.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "403": {
+            "description": "Нет прав"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "500": {
+            "description": ""
           }
         }
       }

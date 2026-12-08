@@ -4,7 +4,7 @@
 
 Сессия — cookie `__Host-gv_session`; изменяющие запросы — только с Origin сайта; ошибки — `{ "error": "код" }`; чужие объекты — 404.
 
-Всего операций: **110**.
+Всего операций: **112**.
 
 | Метод | Путь | Доступ | Что делает |
 |---|---|---|---|
@@ -48,7 +48,7 @@
 | POST | `/api/certificates` | вошедший пользователь | Покупка подарочного сертификата (тестовая оплата). |
 | GET | `/api/chats/{id}/messages` | вошедший пользователь | — |
 | POST | `/api/chats/{id}/messages` | вошедший пользователь | Сообщение в чат из раздела «Чаты» кабинета. |
-| POST | `/api/checkout` | вошедший пользователь | Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер. Тестовый режим: платёжный сервис ещё не подключён — деньги не списываются, заказ и оплата записываются как настоящие. |
+| POST | `/api/checkout` | вошедший пользователь | Оплата корзины (прототип «4к. Оформление брони», шаг «Оплата»). Сумму считает сервер. PAYMENT_PROVIDER=test — деньги не списываются; sandbox / yookassa — в ответе ссылка на страницу оплаты (деньги замораживаются). |
 | GET | `/api/cities` | открыто | Подсказки адреса по справочнику городов (до подключения геокодера Яндекс Карт). |
 | GET | `/api/cron/sweep` | секрет CRON_SECRET (Authorization: Bearer) | Обработка истёкших заявок по расписанию (триггер Яндекс Облака раз в минуту). Доступ — по секрету CRON_SECRET в заголовке Authorization: Bearer <секрет>. Без секрета эндпоинт выключен. |
 | POST | `/api/driver/onboard` | вошедший пользователь | Регистрация водителя (ТЗ 7): самозанятый или ИП, база и радиус работы, правила → роль «водитель», профиль на проверке. |
@@ -109,6 +109,8 @@
 | POST | `/api/owner/tariff` | владелец | Смена тарифа: «Старт» ↔ «Приоритет» — сразу (абонплата за текущий месяц списывается из выплат). «Бренд» — по заявке: нужен договор и брендирование, решение принимает платформа. |
 | POST | `/api/owner/telegram` | владелец | Ссылка для привязки Telegram (одноразовая, 15 минут). |
 | DELETE | `/api/owner/telegram` | владелец | Ссылка для привязки Telegram (одноразовая, 15 минут). */ export async function POST() { const o = await requireOwner(); if (!o) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore }); if (!telegramEnabled()) return NextResponse.json({ error: "disabled" }, { status: 409, headers: noStore }); return NextResponse.json({ ok: true, url: await createLinkUrl(o.session.userId) }, { headers: noStore }); } /** Отключить уведомления в Telegram. |
+| POST | `/api/pay/sandbox/{id}` | вошедший пользователь | Песочница оплаты (PAYMENT_PROVIDER=sandbox): «Оплатить» замораживает деньги, «Отказаться» — оплата не прошла. Повторяет уведомления ЮKassa. Только владелец платежа, только в песочнице. |
+| POST | `/api/pay/yookassa` | открыто | Уведомления ЮKassa (payment.waiting_for_capture, payment.succeeded, payment.canceled, refund.succeeded). У уведомлений нет подписи, поэтому: 1) принимаем только с адресов ЮKassa; 2) из тела берём лишь id платежа, а статус запрашиваем у ЮKassa сами. Ответ 200 — иначе ЮKassa будет повторять уведомление сутки. |
 | GET | `/api/payouts/act` | вошедший пользователь | «Скачать акт сверки»: все начисления и удержания за период одним файлом (CSV, открывается в Excel). |
 | POST | `/api/push/subscribe` | вошедший пользователь | Подписаться на пуш-уведомления в этом браузере. |
 | DELETE | `/api/push/subscribe` | вошедший пользователь | Подписаться на пуш-уведомления в этом браузере. */ export async function POST(req: Request) { const s = await currentSession(); if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore }); if (!pushEnabled()) return NextResponse.json({ error: "disabled" }, { status: 409, headers: noStore }); const parsed = await parseJson(req, Body); if ("response" in parsed) return parsed.response; const ok = await saveSubscription(s.userId, { endpoint: parsed.data.endpoint, p256dh: parsed.data.keys.p256dh, auth: parsed.data.keys.auth }); if (!ok) return NextResponse.json({ error: "bad_subscription" }, { status: 422, headers: noStore }); return NextResponse.json({ ok: true }, { status: 201, headers: noStore }); } const Del = z.object({ endpoint: z.string().url().max(1000) }).strict(); /** Отписать этот браузер. |
