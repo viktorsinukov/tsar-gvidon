@@ -5,6 +5,9 @@ import { ownDrivers } from "@/server/logistics";
 import { mskMidnight } from "@/server/ownerSummary";
 import { dayMon, hm } from "@/lib/format";
 import { DriversBlock, TariffBlock, type TariffState } from "./DeliveryClient";
+import { orderPoint } from "@/server/drivers";
+import { basePoint } from "@/server/owner";
+import { OsmMap } from "@/components/map/OsmMap";
 
 export const metadata: Metadata = { title: "Доставки и маршруты" };
 
@@ -33,7 +36,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
       where: { bath: { ownerId }, selfPickup: false, status: { in: ["confirmed", "in_transit", "at_client", "pickup", "returned"] } },
       orderBy: { deliveryAt: "asc" },
       take: 100,
-      select: { id: true, number: true, status: true, deliveryAt: true, pickupAt: true, addressText: true, bath: { select: { title: true } }, lines: { where: { kind: { in: ["delivery", "pickup"] } }, select: { kind: true, title: true } }, trips: { select: { leg: true, status: true, driverId: true } } },
+      select: { id: true, number: true, status: true, deliveryAt: true, pickupAt: true, addressText: true, bath: { select: { id: true, title: true } }, lines: { where: { kind: { in: ["delivery", "pickup"] } }, select: { kind: true, title: true } }, trips: { select: { leg: true, status: true, driverId: true } } },
     }),
     prisma.orderPacking.findMany({ where: { order: { bath: { ownerId } } }, select: { orderId: true, deliveryBy: true, pickupBy: true } }),
   ]);
@@ -53,6 +56,17 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
     if (o.pickupAt >= from && o.pickupAt < to) events.push({ at: o.pickupAt, leg: "pickup", o });
   }
   events.sort((a, b) => a.at.getTime() - b.at.getTime());
+  // Точки для карты маршрутов: стоянки бань и адреса клиентов в выбранном периоде
+  const pts = new Map<string, { lat: number; lng: number } | null>();
+  for (const e of events) {
+    if (!pts.has(`o:${e.o.id}`)) pts.set(`o:${e.o.id}`, await orderPoint(e.o.id));
+    if (!pts.has(`b:${e.o.bath.id}`)) pts.set(`b:${e.o.bath.id}`, await basePoint(e.o.bath.id));
+  }
+  const mapEvents = events.flatMap((e) => {
+    const a = pts.get(`o:${e.o.id}`);
+    const b = pts.get(`b:${e.o.bath.id}`);
+    return a && b ? [{ e, a, b }] : [];
+  });
   const km = (o: (typeof orders)[number], k: string) => o.lines.find((l) => l.kind === k)?.title.match(/(\d+(?:[.,]\d+)?) км/)?.[1];
 
   // Сегодня у своих водителей
@@ -143,12 +157,21 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
             );
           })}
         </section>
-        <div className="ph" style={{ minHeight: "280px", borderRadius: "14px" }} aria-hidden="true">
-          КАРТА МАРШРУТОВ · ПОДКЛЮЧИМ С КЛЮЧОМ ЯНДЕКС КАРТ
+        <div style={{ minHeight: "280px", borderRadius: "14px", overflow: "hidden", position: "relative" }}>
+          <OsmMap
+            height="fill"
+            testId="owner-route-map"
+            ariaLabel={`Карта маршрутов: ${mapEvents.length} рейсов`}
+            markers={[
+              ...[...new Map(mapEvents.map((m) => [m.e.o.bath.id, m])).values()].map((m) => ({ id: `b${m.e.o.bath.id}`, kind: "base" as const, lat: m.b.lat, lng: m.b.lng, caption: m.e.o.bath.title })),
+              ...mapEvents.map((m) => ({ id: `${m.e.leg}${m.e.o.id}`, kind: m.e.leg === "delivery" ? ("delivery" as const) : ("pickup" as const), lat: m.a.lat, lng: m.a.lng, caption: `${hm(m.e.at)} · №${m.e.o.number}` })),
+            ]}
+            lines={mapEvents.map((m) => ({ id: `${m.e.leg}${m.e.o.id}`, from: m.b, to: m.a }))}
+          />
         </div>
       </div>
       <DriversBlock drivers={drivers.map((d) => ({ id: d.id, name: d.name, phone: d.phoneMasked, onDuty: d.onDuty, today: driverToday(d.id) }))} hired={hired} />
-      <TariffBlock initial={initial} baths={baths.length} />
+      <TariffBlock initial={initial} baths={baths.length} basePt={baths[0] ? await basePoint(baths[0].id) : null} />
     </>
   );
 }

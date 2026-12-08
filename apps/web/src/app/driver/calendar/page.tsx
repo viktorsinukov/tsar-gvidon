@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { myTrips, requireDriver } from "@/server/drivers";
 import { hm, rub } from "@/lib/format";
 import { mskDay } from "@/lib/when";
+import { OsmMap } from "@/components/map/OsmMap";
 
 export const metadata: Metadata = { title: "Календарь и маршруты" };
 
@@ -162,6 +163,20 @@ export default async function DriverCalendar({ searchParams }: { searchParams: P
                   </li>
                 ))}
               </ol>
+              {dedup.length > 0 && (
+                <div style={{ borderRadius: "12px", overflow: "hidden" }}>
+                  <OsmMap
+                    height={300}
+                    testId="day-map"
+                    ariaLabel="Карта маршрута дня"
+                    route={dedup}
+                    markers={[
+                      ...route.flatMap((t) => (t.addr ? [{ id: t.tripId, kind: t.leg === "delivery" ? ("delivery" as const) : ("pickup" as const), lat: t.addr.lat, lng: t.addr.lng, caption: `${hm(new Date(t.at))} · ${t.leg === "delivery" ? "доставка" : "забор"} ${t.number}` }] : [])),
+                      ...(route[0]?.base ? [{ id: "base", kind: "base" as const, lat: route[0].base.lat, lng: route[0].base.lng, caption: "База бани" }] : []),
+                    ]}
+                  />
+                </div>
+              )}
             </>
           )}
         </section>

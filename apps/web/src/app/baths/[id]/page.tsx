@@ -12,6 +12,7 @@ import { AlsoCards, BathCart, CartProvider, type AlsoOption, type BrandOffer, ty
 import { publicBrand } from "@/server/brand";
 import { dayMon } from "@/lib/format";
 import { DatesForm } from "./DatesForm";
+import { OsmMap } from "@/components/map/OsmMap";
 
 export const dynamic = "force-dynamic";
 
@@ -298,6 +299,26 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                   </span>
                 </div>
               </div>
+
+              {bath.point && (
+                <div className="box">
+                  <h2 className="h2">Откуда привезут баню</h2>
+                  <div style={{ borderRadius: "12px", overflow: "hidden" }}>
+                    <OsmMap
+                      height={300}
+                      testId="bath-zone-map"
+                      ariaLabel={`Карта: стоянка бани${bath.radiusKm ? ` и зона доставки ${bath.radiusKm} км` : ""}`}
+                      circles={bath.radiusKm ? [{ id: "zone", lat: Math.round(bath.point.lat * 100) / 100, lng: Math.round(bath.point.lng * 100) / 100, radiusKm: bath.radiusKm }] : []}
+                      markers={[
+                        { id: "base", kind: "bath", lat: Math.round(bath.point.lat * 100) / 100, lng: Math.round(bath.point.lng * 100) / 100, caption: city ?? "Стоянка", primary: true },
+                        ...(point && !q.self ? [{ id: "home", kind: "home" as const, lat: point.lat, lng: point.lng, caption: q.addr || "Ваш адрес" }] : []),
+                      ]}
+                      lines={point && !q.self ? [{ id: "way", from: { lat: Math.round(bath.point.lat * 100) / 100, lng: Math.round(bath.point.lng * 100) / 100 }, to: point, label: km !== null ? `${Math.round(km)} км` : undefined, primary: true }] : []}
+                    />
+                  </div>
+                  <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Стоянка показана примерно, с точностью до километра. Пунктир — зона, куда владелец возит баню.</span>
+                </div>
+              )}
 
               <div className="box">
                 <h2 className="h2">Правила владельца</h2>

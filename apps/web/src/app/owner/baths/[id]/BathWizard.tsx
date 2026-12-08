@@ -5,6 +5,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BATH_TYPES, CHECKLIST, EXTRA_CATALOG, EXTRA_CATEGORIES, KIT_ITEMS, MAX_PHOTOS, MIN_PHOTOS, formatHHMM, type BathTypeCode, type ChecklistGroup, type City, type ExtraCategory } from "@gvidon/shared";
 import { api, STATUS_LABELS } from "@/components/ui";
 import type { BathView } from "@/server/owner";
+import { OsmMap } from "@/components/map/OsmMap";
 
 type Step = 1 | 2 | 3 | 4;
 const STEPS: { n: Step; label: string }[] = [
@@ -460,9 +461,15 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                   </ul>
                 )}
               </label>
-              <div className="ph" style={{ height: "120px" }} aria-hidden="true">
-                {basePt ? `ТОЧКА БАЗЫ: ${basePt.lat.toFixed(4)}, ${basePt.lng.toFixed(4)}` : "КАРТА · ТОЧКА БАЗЫ — ВЫБЕРИТЕ ГОРОД ИЗ ПОДСКАЗОК"}
-              </div>
+              {basePt ? (
+                <div style={{ borderRadius: "12px", overflow: "hidden" }}>
+                  <OsmMap height={200} testId="base-map" ariaLabel="Карта: точка базы бани" markers={[{ id: "base", kind: "base", lat: basePt.lat, lng: basePt.lng, caption: "Стоянка бани", primary: true }]} circles={[{ id: "zone", lat: basePt.lat, lng: basePt.lng, radiusKm: view.delivery.radiusKm ?? 30 }]} />
+                </div>
+              ) : (
+                <div className="ph" style={{ height: "120px" }} aria-hidden="true">
+                  КАРТА · ТОЧКА БАЗЫ — ВЫБЕРИТЕ ГОРОД ИЗ ПОДСКАЗОК
+                </div>
+              )}
               <label className="chk">
                 <input type="checkbox" checked={selfPickup} onChange={(e) => setSelfPickup(e.target.checked)} /> Возможен самовывоз со стоянки
               </label>

@@ -64,7 +64,12 @@ export interface FeedItem {
   net: number;
   fits: boolean;
   myOffer: { price: number; status: string } | null;
+  /** Точки для карты ленты: стоянка бани и адрес клиента, округлённый примерно до километра — точный адрес водитель видит после назначения. */
+  basePt: { lat: number; lng: number } | null;
+  addrPt: { lat: number; lng: number } | null;
 }
+
+const rough = (p: { lat: number; lng: number } | null) => (p ? { lat: Math.round(p.lat * 100) / 100, lng: Math.round(p.lng * 100) / 100 } : null);
 
 /** Лента: рейсы в поиске водителя в радиусе работы (по адресу клиента), сумма уже за вычетом комиссии 10 %. */
 export async function feed(driverId: string): Promise<FeedItem[]> {
@@ -108,6 +113,8 @@ export async function feed(driverId: string): Promise<FeedItem[]> {
       net: driverNet(t.amount),
       fits: vehicleFits(t.order.bath.weightKg, vehicles),
       myOffer: t.offers[0] ? { price: t.offers[0].price, status: t.offers[0].status } : null,
+      basePt: base,
+      addrPt: rough(addr),
     });
   }
   return items.sort((a, b) => a.at.localeCompare(b.at));

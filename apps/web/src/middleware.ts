@@ -95,7 +95,8 @@ export function middleware(req: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     // Инлайн-стили разрешены: Next.js и React их используют, а риск от них несравнимо ниже, чем от скриптов.
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob:${ym}`,
+    // Подложка карт OpenStreetMap (тестовая замена Яндекс Карт): только картинки-плитки, без скриптов.
+    `img-src 'self' data: blob: https://tile.openstreetmap.org${ym}`,
     "font-src 'self'",
     `connect-src 'self'${ym}`,
     "frame-src 'none'",

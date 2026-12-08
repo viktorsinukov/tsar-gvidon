@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { City } from "@gvidon/shared";
 import { api } from "@/components/ui";
+import { OsmMap } from "@/components/map/OsmMap";
 
 const rubR = (r: number) => `${r.toLocaleString("ru-RU")} ₽`;
 const chip = (on: boolean) => ({ minHeight: "36px", padding: "0 12px", borderRadius: "10px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", color: on ? "#ffffff" : "#15263b", font: "800 13px var(--font-manrope)", cursor: "pointer" }) as const;
@@ -133,7 +134,7 @@ export interface TariffState {
 }
 
 /** «Тариф и зона доставки»: цена км, бесплатные км, чан тем же рейсом, калькулятор, стоянка, зона. */
-export function TariffBlock({ initial, baths }: { initial: TariffState; baths: number }) {
+export function TariffBlock({ initial, baths, basePt }: { initial: TariffState; baths: number; basePt?: { lat: number; lng: number } | null }) {
   const router = useRouter();
   const [t, setT] = useState(initial);
   const [ex, setEx] = useState(21);
@@ -158,9 +159,7 @@ export function TariffBlock({ initial, baths }: { initial: TariffState; baths: n
     if (r.ok) router.refresh();
   }
 
-  const W = 600;
-  const H = 360;
-  const r = Math.min(160, t.radiusKm * 3.2);
+  const zoneCenter = base ?? basePt ?? null;
   return (
     <section className="card" aria-label="Тариф и зона доставки" data-testid="tariff-block">
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
@@ -328,21 +327,16 @@ export function TariffBlock({ initial, baths }: { initial: TariffState; baths: n
               <input type="number" min={5} max={300} value={t.radiusKm} onChange={(e) => set({ radiusKm: Math.max(5, Math.min(300, Number(e.target.value) || 5)) })} />
             </label>
           )}
-          <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", borderRadius: "12px", border: "1px solid #e2e5ea", background: "#f2f2ee" }} role="img" aria-label={`Зона доставки: ${t.radiusKm} км от стоянки`}>
-            <path d="M0 230 Q 300 190 600 210" stroke="#e8c96a" strokeWidth="6" fill="none" />
-            <path d="M60 40 L 560 330" stroke="#ffffff" strokeWidth="8" fill="none" />
-            <path d="M300 0 L 320 360" stroke="#ffffff" strokeWidth="6" fill="none" />
-            <circle cx={W / 2} cy={H / 2} r={r} fill="rgba(62,106,74,.15)" stroke="#3e6a4a" strokeWidth="3" />
-            <path d={`M${W / 2} ${H / 2} l -12 -26 a 13 13 0 1 1 24 0 z`} fill="#15263b" />
-            <circle cx={W / 2} cy={H / 2 - 30} r="5" fill="#c9962f" />
-            <rect x={W / 2 - 70} y={H / 2 + 8} width="140" height="24" rx="6" fill="#ffffff" stroke="#15263b" />
-            <text x={W / 2} y={H / 2 + 25} textAnchor="middle" fontSize="13" fontWeight="800" fill="#15263b">
-              Стоянка бань
-            </text>
-            <text x={W / 2 + r - 4} y={H / 2 - 6} textAnchor="end" fontSize="12" fontWeight="700" fill="#3e6a4a">
-              {t.radiusKm} км
-            </text>
-          </svg>
+          <div style={{ borderRadius: "12px", overflow: "hidden", border: "1px solid #e2e5ea" }}>
+            <OsmMap
+              height={300}
+              testId="zone-map"
+              ariaLabel={`Зона доставки: ${t.radiusKm} км от стоянки`}
+              fallbackCenter={zoneCenter ?? undefined}
+              circles={zoneCenter ? [{ id: "zone", lat: zoneCenter.lat, lng: zoneCenter.lng, radiusKm: t.radiusKm, color: "#3e6a4a" }] : []}
+              markers={zoneCenter ? [{ id: "base", kind: "base", lat: zoneCenter.lat, lng: zoneCenter.lng, caption: `Стоянка бань · ${t.radiusKm} км`, primary: true }] : []}
+            />
+          </div>
           <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Ваши бани видят только клиенты, чей адрес внутри зоны. Заказы снаружи не придут.</span>
         </div>
       </div>
