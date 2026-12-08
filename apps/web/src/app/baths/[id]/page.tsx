@@ -160,6 +160,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
   const t = bath.pricing.tariff;
   // Свёрнутый «Что внутри»: сколько отмечено и первые пункты — чтобы было понятно, что раскрывать
   const insideOn = (Object.entries(CHECKLIST) as [ChecklistGroup, (typeof CHECKLIST)[ChecklistGroup]][]).flatMap(([g, def]) => Object.entries(def.items).filter(([k]) => k in (bath.checklist[g] ?? {})).map(([, name]) => name));
+  const insideOff = (Object.entries(CHECKLIST) as [ChecklistGroup, (typeof CHECKLIST)[ChecklistGroup]][]).flatMap(([g, def]) => Object.entries(def.items).filter(([k]) => !(k in (bath.checklist[g] ?? {}))).map(([, name]) => name));
   const insideSummary = insideOn.length > 0 ? `${insideOn.slice(0, 3).join(", ")}${insideOn.length > 3 ? ` и ещё ${insideOn.length - 3}` : ""}` : "Владелец ещё не заполнил";
   const deliveryRule = bath.radiusKm
     ? [`до ${bath.radiusKm} км`, t.pricePerKm ? `${rub(t.pricePerKm)}/км` : null, from !== null && to !== null ? `привоз с ${formatHHMM(from)} до ${formatHHMM(to)}` : null].filter(Boolean).join(", ")
@@ -241,23 +242,18 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                 </div>
               </div>
 
-              <details className="box gv-fold" data-testid="inside">
+              <details className="box gv-fold" data-testid="inside" style={{ padding: "16px 20px" }}>
                 <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", cursor: "pointer", listStyle: "none" }}>
                   <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <h2 className="h2" style={{ margin: 0 }}>
-                      Что внутри
-                    </h2>
-                    <span style={{ fontSize: "14px", color: "#5a4a3c" }}>{insideSummary}</span>
+                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Что внутри</h3>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>{insideSummary}</span>
                   </span>
                   <span className="gv-fold-btn" aria-hidden="true">
                     <span className="gv-fold-closed">Раскрыть ▾</span>
                     <span className="gv-fold-open">Свернуть ▴</span>
                   </span>
                 </summary>
-                <span style={{ display: "block", margin: "12px 0", fontSize: "12px", color: "#5a4a3c" }}>
-                  заполняет владелец · <span style={{ color: "#3e6a4a", fontWeight: 800 }}>✓</span> есть · <span style={{ color: "#6f6a64" }}>—</span> нет
-                </span>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px 24px" }} data-testid="checklist">
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "12px 20px", marginTop: "12px" }} data-testid="checklist">
                   {(Object.entries(CHECKLIST) as [ChecklistGroup, (typeof CHECKLIST)[ChecklistGroup]][]).map(([g, def]) => {
                     const have = bath.checklist[g] ?? {};
                     const rows: { name: string; val: string; on: boolean }[] = [
@@ -269,20 +265,27 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                         : []),
                       ...Object.entries(def.items).map(([k, name]) => ({ name, val: have[k] ?? "", on: k in have })),
                     ];
+                    const on = rows.filter((it) => it.on);
+                    if (on.length === 0) return null;
                     return (
-                      <div key={g} style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-                        <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: ".12em", color: "#7b3f22", marginBottom: "3px" }}>{def.title.toUpperCase()}</span>
-                        {rows.map((it) => (
-                          <div key={it.name} style={{ display: "flex", gap: "6px", fontSize: "14px", lineHeight: "19px", color: it.on ? "#15263b" : "#6f6a64" }}>
-                            <span style={{ width: "12px", fontWeight: 800, color: it.on ? "#3e6a4a" : "#6f6a64" }}>{it.on ? "✓" : "—"}</span>
+                      <div key={g} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                        <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: ".12em", color: "#7b3f22", marginBottom: "2px" }}>{def.title.toUpperCase()}</span>
+                        {on.map((it) => (
+                          <div key={it.name} style={{ display: "flex", gap: "6px", fontSize: "14px", lineHeight: "18px" }}>
+                            <span style={{ width: "12px", fontWeight: 800, color: "#3e6a4a" }}>✓</span>
                             <span style={{ flex: 1 }}>{it.name}</span>
-                            <span style={{ color: "#5a4a3c" }}>{it.on ? it.val : ""}</span>
+                            {it.val && <span style={{ color: "#5a4a3c", fontSize: "12px" }}>{it.val}</span>}
                           </div>
                         ))}
                       </div>
                     );
                   })}
                 </div>
+                {insideOff.length > 0 && (
+                  <p style={{ margin: "10px 0 0", fontSize: "12px", lineHeight: "16px", color: "#6f6a64" }}>
+                    Нет: {insideOff.join(", ").toLowerCase()} · заполняет владелец
+                  </p>
+                )}
               </details>
 
               {bath.kit.length > 0 && (
@@ -358,48 +361,46 @@ export default async function BathPage({ params, searchParams }: { params: Promi
               )}
               </div>
 
-              <div className="box">
-                <h2 className="h2">Правила владельца</h2>
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }} id="rules" data-testid="owner-rules">
-                  <div className="row">
-                    <span>Доставка</span>
-                    <strong style={{ textAlign: "right" }}>{deliveryRule}</strong>
+              <div className="box" style={{ padding: "16px 20px" }}>
+                <h3 style={{ margin: "0 0 10px", fontSize: "18px", fontWeight: 800 }}>Правила владельца</h3>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "8px" }} id="rules" data-testid="owner-rules">
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Доставка</span>
+                    <strong style={{ fontSize: "14px", lineHeight: "19px", fontWeight: 700 }}>{deliveryRule}</strong>
                   </div>
-                  <div className="row">
-                    <span>Самовывоз</span>
-                    <strong style={{ textAlign: "right" }}>{bath.pricing.selfPickup ? "можно, нужен фаркоп" : "нет"}</strong>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Самовывоз</span>
+                    <strong style={{ fontSize: "14px", lineHeight: "19px", fontWeight: 700 }}>{bath.pricing.selfPickup ? "можно, нужен фаркоп" : "нет"}</strong>
                   </div>
-                  <div className="row">
-                    <span>Залог</span>
-                    <strong style={{ textAlign: "right" }}>{rub(bath.pricing.deposit)} — заморозим и вернём после сдачи</strong>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Залог</span>
+                    <strong style={{ fontSize: "14px", lineHeight: "19px", fontWeight: 700 }}>{rub(bath.pricing.deposit)} — заморозим и вернём после сдачи</strong>
                   </div>
                   {bath.cleaningFee > 0 && (
-                    <div className="row">
-                      <span>Если сдать баню грязной</span>
-                      <strong style={{ textAlign: "right" }}>удержим {rub(bath.cleaningFee)} из залога</strong>
-                    </div>
-                  )}
-                  <div className="row">
-                    <span>Отмена</span>
-                    <strong style={{ textAlign: "right" }}>
-                      бесплатно за {c.freeBeforeHours} ч · за {c.freeBeforeHours}–{c.lateBeforeHours} ч −{c.midRetainBp / 100} % · менее {c.lateBeforeHours} ч −{c.lateRetainBp / 100} %
-                    </strong>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Если сдать баню грязной</span>
+                    <strong style={{ fontSize: "14px", lineHeight: "19px", fontWeight: 700 }}>удержим {rub(bath.cleaningFee)} из залога</strong>
                   </div>
-                  <div className="row">
-                    <span>Телефон владельца</span>
-                    <strong style={{ textAlign: "right" }}>откроется за {DEFAULT_SETTINGS.timers.phonesOpenBeforeHours} ч до доставки</strong>
+                  )}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff", gridColumn: "1 / -1" }}>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Отмена</span>
+                    <strong style={{ fontSize: "14px", lineHeight: "19px", fontWeight: 700 }}>бесплатно за {c.freeBeforeHours} ч · за {c.freeBeforeHours}–{c.lateBeforeHours} ч −{c.midRetainBp / 100} % · менее {c.lateBeforeHours} ч −{c.lateRetainBp / 100} %</strong>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Телефон владельца</span>
+                    <strong style={{ fontSize: "14px", lineHeight: "19px", fontWeight: 700 }}>откроется за {DEFAULT_SETTINGS.timers.phonesOpenBeforeHours} ч до доставки</strong>
                   </div>
                   {bath.reviewGift && GIFT[bath.reviewGift] && (
-                    <div className="row">
-                      <span>Подарок за отзыв</span>
-                      <strong style={{ textAlign: "right" }}>{GIFT[bath.reviewGift]}</strong>
-                    </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Подарок за отзыв</span>
+                    <strong style={{ fontSize: "14px", lineHeight: "19px", fontWeight: 700 }}>{GIFT[bath.reviewGift]}</strong>
+                  </div>
                   )}
                   {bath.rules && (
-                    <div className="row">
-                      <span>Ещё от владельца</span>
-                      <strong style={{ textAlign: "right", whiteSpace: "pre-line" }}>{bath.rules}</strong>
-                    </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff", gridColumn: "1 / -1" }}>
+                    <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Ещё от владельца</span>
+                    <strong style={{ fontSize: "14px", lineHeight: "19px", whiteSpace: "pre-line", fontWeight: 700 }}>{bath.rules}</strong>
+                  </div>
                   )}
                 </div>
               </div>
