@@ -7,6 +7,7 @@
   --color-gold-soft: #e7c97f;
   --color-paper: #f7f2e8;
   --color-ink: #1d2733;
+  --radius-2xl: 20px;
   --font-sans: var(--font-manrope), system-ui, sans-serif;
   --font-display: var(--font-monomakh), "Monomakh", Georgia, serif;
 }
@@ -34,7 +35,7 @@ html {
   }
   .site-actions {
     order: 2;
-    min-height: 40px !important;
+    min-height: 44px !important;
   }
   .site-nav {
     order: 3;
@@ -47,12 +48,18 @@ html {
     padding: 0 16px 2px;
     gap: 8px !important;
   }
+  .site-nav {
+    /* затухание справа: видно, что меню продолжается и его можно пролистать */
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+    padding-right: 40px !important;
+  }
   .site-nav::-webkit-scrollbar {
     display: none;
   }
   .site-pill {
     flex: none;
-    min-height: 40px !important;
+    min-height: 44px !important;
     padding: 0 14px !important;
     font-size: 14px;
     white-space: nowrap;
@@ -60,7 +67,11 @@ html {
   /* Первый экран главной: шапка не наезжает на заголовок, заголовок помещается в 2–3 строки */
   .hero-inner {
     padding-top: 150px !important;
-    padding-bottom: 40px !important;
+    padding-bottom: 64px !important;
+  }
+  .hero-search-sheet {
+    margin-top: -28px !important;
+    border-radius: 20px 20px 0 0 !important;
   }
   .hero-title {
     font-size: 48px !important;

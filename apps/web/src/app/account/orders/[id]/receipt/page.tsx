@@ -20,7 +20,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
   const o = l.order;
   const pay = o.paymentId ? await prisma.payment.findUnique({ where: { id: o.paymentId } }) : null;
   return (
-    <section className="card" style={{ maxWidth: "640px", background: "#ffffff", border: "1px solid #e2e5ea" }} data-testid="receipt">
+    <section className="card" style={{ maxWidth: "640px", background: "#ffffff", border: "1px solid #e6e0d6" }} data-testid="receipt">
       <span className="tag">ЧЕК · ТЕСТОВЫЙ РЕЖИМ ОПЛАТЫ</span>
       <h1 className="ch" style={{ fontSize: "24px" }}>
         Заказ {o.number} · {o.bath.title}
@@ -36,8 +36,8 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
             <dd style={{ margin: 0, textAlign: "right" }}>{rub(x.total)}</dd>
           </div>
         ))}
-        <dt style={{ margin: 0, fontWeight: 800, borderTop: "1px solid #e2e5ea", paddingTop: "8px" }}>Итого по заказу</dt>
-        <dd style={{ margin: 0, fontWeight: 800, borderTop: "1px solid #e2e5ea", paddingTop: "8px", textAlign: "right" }}>{rub(o.orderTotal)}</dd>
+        <dt style={{ margin: 0, fontWeight: 800, borderTop: "1px solid #e6e0d6", paddingTop: "8px" }}>Итого по заказу</dt>
+        <dd style={{ margin: 0, fontWeight: 800, borderTop: "1px solid #e6e0d6", paddingTop: "8px", textAlign: "right" }}>{rub(o.orderTotal)}</dd>
         {pay && (
           <>
             <dt style={{ margin: 0 }}>Способ оплаты</dt>

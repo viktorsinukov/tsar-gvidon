@@ -7,7 +7,7 @@ import { api } from "@/components/ui";
 export function ProfileForm({ initial, phone }: { initial: { name: string; email: string; defaultAddress: string; statusNotify: boolean; marketing: boolean }; phone: string }) {
   const [d, setD] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const inp = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "700 15px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" } as const;
+  const inp = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "700 16px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" } as const;
   return (
     <form
       className="card"
@@ -26,7 +26,7 @@ export function ProfileForm({ initial, phone }: { initial: { name: string; email
         </label>
         <label className="f">
           ТЕЛЕФОН
-          <input aria-label="Телефон" style={{ ...inp, background: "#f4f5f7" }} value={phone} readOnly />
+          <input aria-label="Телефон" style={{ ...inp, background: "#f6f3ee" }} value={phone} readOnly />
         </label>
         <label className="f">
           ПОЧТА ДЛЯ ЧЕКОВ
@@ -40,7 +40,7 @@ export function ProfileForm({ initial, phone }: { initial: { name: string; email
         </label>
         <label className="f">
           СПОСОБ ОПЛАТЫ
-          <input aria-label="Способ оплаты" style={{ ...inp, background: "#f4f5f7" }} value="Карта или СБП при оплате (тестовый режим)" readOnly />
+          <input aria-label="Способ оплаты" style={{ ...inp, background: "#f6f3ee" }} value="Карта или СБП при оплате (тестовый режим)" readOnly />
         </label>
       </div>
       <label className="chk">

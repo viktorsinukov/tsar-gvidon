@@ -67,7 +67,7 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
               const on = cur?.r.id === x.r.id;
               return (
                 <li key={x.r.id}>
-                  <a href={q({ r: x.r.id })} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px 14px", borderRadius: "12px", background: on ? "#ffffff" : "#f4f5f7", border: `1.5px solid ${on ? "#c9962f" : "transparent"}`, textDecoration: "none" }}>
+                  <a href={q({ r: x.r.id })} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px 14px", borderRadius: "12px", background: on ? "#ffffff" : "#f6f3ee", border: `1.5px solid ${on ? "#c9962f" : "transparent"}`, textDecoration: "none" }}>
                     <span style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
                       <strong>
                         {dayMon(x.r.at)} · {hm(x.r.at)}
@@ -91,7 +91,7 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
             <div style={{ flex: "2 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: "14px" }} data-testid="master-request">
               <section className="card">
                 <h2>Заявка к заказу бани · {dayMon(cur.r.at)}</h2>
-                <span className="muted" style={{ fontSize: "13px" }}>
+                <span className="muted" style={{ fontSize: "14px" }}>
                   клиент {cur.client?.split(/\s+/)[0] ?? "гость"} · заказ {cur.order?.number}
                 </span>
                 <div className="grid4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))" }}>
@@ -103,7 +103,7 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
                       ["ГДЕ", `${cur.r.place}${cur.km !== null ? ` · ${Math.round(cur.km)} км` : ""}`, cur.mine?.status === "accepted" ? (cur.order?.addressText ?? "") : "точный адрес — после выбора"],
                     ] as const
                   ).map(([k, v, sub]) => (
-                    <div key={k} style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "10px", background: "#ffffff" }}>
+                    <div key={k} style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
                       <span className="tag">{k}</span>
                       <strong>{v}</strong>
                       <span className="muted" style={{ fontSize: "12px" }}>
@@ -125,13 +125,13 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
                   </p>
                 )}
               </section>
-              <section style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px 20px", borderRadius: "14px", background: "#fff7f7", border: "1.5px dashed #e4a5a5" }} aria-label="Анкета здоровья гостей">
+              <section style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px 20px", borderRadius: "12px", background: "#fbebeb", border: "1.5px dashed #e4a5a5" }} aria-label="Анкета здоровья гостей">
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px" }}>
                   <strong style={{ fontSize: "16px" }}>Анкета здоровья гостей</strong>
                   <span className="pill bad">черновик · вопросы утверждаются</span>
                 </div>
                 {health.length ? (
-                  <div style={{ overflowX: "auto", background: "#ffffff", borderRadius: "10px" }}>
+                  <div style={{ overflowX: "auto", background: "#ffffff", borderRadius: "12px" }}>
                     <table className="t" style={{ minWidth: "560px" }} data-testid="master-health">
                       <thead>
                         <tr>
@@ -157,7 +157,7 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
                     </table>
                   </div>
                 ) : (
-                  <span style={{ fontSize: "13px" }}>{hasHealth ? "Анкета заполнена ✓ — откроется, когда клиент выберет вас." : "Клиент ещё не заполнил анкету."}</span>
+                  <span style={{ fontSize: "14px" }}>{hasHealth ? "Анкета заполнена ✓ — откроется, когда клиент выберет вас." : "Клиент ещё не заполнил анкету."}</span>
                 )}
                 <span className="muted" style={{ fontSize: "12px" }}>
                   Данные о здоровье видит только выбранный мастер и удаляются после визита.

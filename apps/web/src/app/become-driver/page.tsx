@@ -17,7 +17,7 @@ export default async function BecomeDriverPage() {
           Шаг 1 из 3 · данные · документы · транспорт
         </span>
         <h1 className="ch">Стать водителем</h1>
-        <p className="muted" style={{ margin: 0, fontSize: "15px", lineHeight: "22px" }}>
+        <p className="muted" style={{ margin: 0, fontSize: "16px", lineHeight: "22px" }}>
           Берите доставки и заборы мобильных бань рядом с вами. Комиссия платформы — 10 % с рейса, выплаты раз в 14 дней. Нужны права категории BE, машина с фаркопом и статус самозанятого или ИП. После анкеты загрузите права, селфи с правами и справку, затем добавьте машину и прицеп — проверка до 24 часов.
         </p>
         <section className="card">

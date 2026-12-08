@@ -32,7 +32,7 @@ export default async function DriverProfile() {
       </div>
       <DriverTabs on="profile" />
       {p.moderationNote && p.status === "rejected" && (
-        <p className="card" style={{ background: "#fbf3e2", borderColor: "#e8d2a6", color: "#7a5a1c" }}>
+        <p className="card" style={{ background: "#fbf3e0", borderColor: "#efdcae", color: "#7b5a12" }}>
           Замечание модератора: {p.moderationNote}
         </p>
       )}
@@ -60,7 +60,7 @@ export default async function DriverProfile() {
       </div>
       <section className="card">
         <h2>Документы водителя</h2>
-        <p className="muted" style={{ marginTop: 0, fontSize: "13px" }}>
+        <p className="muted" style={{ marginTop: 0, fontSize: "14px" }}>
           Видны только вам и модератору. Фото перекодируются, метаданные (геолокация, модель телефона) удаляются. Проверка документов и авто — до 24 часов.
         </p>
         <DocUpload types={DRIVER_DOCS} docs={docs} locked={p.status === "verified"} />

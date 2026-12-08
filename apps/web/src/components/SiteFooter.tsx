@@ -4,7 +4,7 @@ export function SiteFooter() {
   return (
     <footer style={{ background: "#15263b", color: "#c9b9a3", fontSize: "14px" }}>
       <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "32px 24px", display: "flex", flexWrap: "wrap", gap: "24px", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "22px", color: "#f3e9d8" }}>Царь Гвидон</span>
+        <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "24px", color: "#f3e9d8" }}>Царь Гвидон</span>
         <span>
           <a href="/legal/offer-client" style={link}>
             Оферта

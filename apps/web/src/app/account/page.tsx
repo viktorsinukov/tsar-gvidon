@@ -72,7 +72,7 @@ export default async function AccountPage() {
           <h2>Пригласи друга</h2>
           <p style={{ margin: 0, fontSize: "14px", lineHeight: "20px" }}>Другу — 1 000 ₽ на первую баню, вам — 1 000 ₽ на бонусный баланс после его заказа. Бонусы не выводятся, ими можно платить за бани и чаны.</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-            <code style={{ flex: "1 1 220px", minWidth: 0, display: "flex", alignItems: "center", minHeight: "44px", padding: "0 12px", borderRadius: "10px", background: "#ffffff", font: "800 14px var(--font-manrope)", overflowWrap: "anywhere" }}>{url.replace(/^https?:\/\//, "")}</code>
+            <code style={{ flex: "1 1 220px", minWidth: 0, display: "flex", alignItems: "center", minHeight: "44px", padding: "0 12px", borderRadius: "12px", background: "#ffffff", font: "800 14px var(--font-manrope)", overflowWrap: "anywhere" }}>{url.replace(/^https?:\/\//, "")}</code>
             <CopyButton text={url} />
           </div>
           <a href="/account/referral" style={{ fontWeight: 800, fontSize: "14px" }}>

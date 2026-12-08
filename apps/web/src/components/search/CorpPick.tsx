@@ -19,7 +19,7 @@ export function CorpPickBox({ id, title }: { id: string; title: string }) {
   const on = c.picked.includes(id);
   const full = !on && c.picked.length >= MAX;
   return (
-    <label style={{ position: "absolute", top: "10px", right: "10px", zIndex: 2, display: "inline-flex", alignItems: "center", gap: "8px", padding: "6px 10px", borderRadius: "10px", background: on ? "#c9962f" : "rgba(255,255,255,.95)", color: "#15263b", font: "800 13px var(--font-manrope)", boxShadow: "0 2px 8px rgba(21,38,59,.2)", cursor: full ? "not-allowed" : "pointer" }}>
+    <label style={{ position: "absolute", top: "10px", right: "10px", zIndex: 2, display: "inline-flex", alignItems: "center", gap: "8px", padding: "6px 10px", borderRadius: "12px", background: on ? "#c9962f" : "rgba(255,255,255,.95)", color: "#15263b", font: "800 14px var(--font-manrope)", boxShadow: "0 2px 8px rgba(21,38,59,.2)", cursor: full ? "not-allowed" : "pointer" }}>
       <input type="checkbox" checked={on} disabled={full} onChange={() => c.toggle(id)} aria-label={`Выбрать для корпоратива: ${title}`} style={{ width: "18px", height: "18px", accentColor: "#15263b" }} />
       {on ? "Выбрана" : "Выбрать"}
     </label>

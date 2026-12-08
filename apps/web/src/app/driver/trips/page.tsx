@@ -73,7 +73,7 @@ export default async function DriverTrips({ searchParams }: { searchParams: Prom
                 const at = new Date(t.at);
                 const on = cur?.tripId === t.tripId;
                 return (
-                  <tr key={t.tripId} data-testid="my-trip" style={on ? { background: "#fbf6ec" } : undefined}>
+                  <tr key={t.tripId} data-testid="my-trip" style={on ? { background: "#f6f3ee" } : undefined}>
                     <td>
                       <strong>{mskDay(at) === today ? `СЕГОДНЯ ${hm(at)}` : `${dayMon(at)} ${hm(at)}`}</strong>
                     </td>
@@ -105,7 +105,7 @@ export default async function DriverTrips({ searchParams }: { searchParams: Prom
           </table>
         </section>
       )}
-      <p className="muted" style={{ fontSize: "13px" }}>
+      <p className="muted" style={{ fontSize: "14px" }}>
         Забор — после окончания аренды. Если клиент продлит аренду, придёт уведомление и время сдвинется. Телефон клиента открывается за 3 часа до доставки.
       </p>
       {cur && (
@@ -148,14 +148,14 @@ export default async function DriverTrips({ searchParams }: { searchParams: Prom
           )}
           {items.length > 0 && (
             <div data-testid="driver-packing">
-              <p style={{ margin: "0 0 6px", font: "800 11px var(--font-manrope)", letterSpacing: ".06em", color: "#5a6472" }}>
+              <p style={{ margin: "0 0 6px", font: "800 11px var(--font-manrope)", letterSpacing: ".06em", color: "#6f6a64" }}>
                 ЛИСТ ПОГРУЗКИ · {items.filter((i) => checked.has(i.key)).length} ИЗ {items.length} · собирает владелец
               </p>
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))", gap: "6px" }}>
                 {groups.map((g) =>
                   g.items.map((i) => (
-                    <li key={i.key} style={{ display: "flex", gap: "8px", alignItems: "center", padding: "8px 10px", borderRadius: "10px", background: g.hot ? "#fbf3e2" : "#f4f5f7" }}>
-                      <span aria-label={checked.has(i.key) ? "собрано" : "не собрано"} style={{ width: "20px", height: "20px", flex: "0 0 20px", borderRadius: "6px", display: "grid", placeItems: "center", background: checked.has(i.key) ? "#2f5a3a" : "#ffffff", border: "1.5px solid #c9ced6", color: "#ffffff", fontSize: "12px" }}>
+                    <li key={i.key} style={{ display: "flex", gap: "8px", alignItems: "center", padding: "8px 10px", borderRadius: "12px", background: g.hot ? "#fbf3e0" : "#f6f3ee" }}>
+                      <span aria-label={checked.has(i.key) ? "собрано" : "не собрано"} style={{ width: "20px", height: "20px", flex: "0 0 20px", borderRadius: "8px", display: "grid", placeItems: "center", background: checked.has(i.key) ? "#2f5a3a" : "#ffffff", border: "1.5px solid #c9b9a3", color: "#ffffff", fontSize: "12px" }}>
                         {checked.has(i.key) ? "✓" : ""}
                       </span>
                       <span>

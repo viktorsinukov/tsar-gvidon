@@ -18,7 +18,7 @@ export interface MapBath {
 export function SearchMap({ center, label, baths }: { center: { lat: number; lng: number } | null; label: string; baths: MapBath[] }) {
   const pts = baths.filter((b) => b.base) as (MapBath & { base: { lat: number; lng: number } })[];
   return (
-    <div style={{ flex: "1 1 460px", minHeight: "600px", position: "relative", borderLeft: "1px solid #e2e5ea" }}>
+    <div style={{ flex: "1 1 460px", minHeight: "600px", position: "relative", borderLeft: "1px solid #e6e0d6" }}>
       <OsmMap
         height="fill"
         testId="search-map"
@@ -29,7 +29,7 @@ export function SearchMap({ center, label, baths }: { center: { lat: number; lng
         ]}
         lines={center ? pts.map((p, i) => ({ id: p.id, from: p.base, to: center, label: p.distanceKm !== null ? `${Math.round(p.distanceKm)} км` : undefined, primary: i === 0 })) : []}
       >
-      <div style={{ position: "absolute", left: "16px", bottom: "16px", padding: "10px 14px", borderRadius: "10px", background: "#ffffff", boxShadow: "0 2px 8px rgba(21,38,59,.15)", fontSize: "12px", lineHeight: "18px", color: "#15263b" }}>
+      <div style={{ position: "absolute", left: "16px", bottom: "16px", padding: "10px 14px", borderRadius: "12px", background: "#ffffff", boxShadow: "0 2px 8px rgba(21,38,59,.15)", fontSize: "12px", lineHeight: "18px", color: "#15263b" }}>
         <div>
           <span style={{ display: "inline-block", width: "18px", height: "3px", background: "#5cc169", verticalAlign: "middle", marginRight: "6px" }} />
           путь бани до вас и расстояние

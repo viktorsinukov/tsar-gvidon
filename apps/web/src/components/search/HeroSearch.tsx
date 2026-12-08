@@ -65,8 +65,8 @@ export function HeroSearch({ initial, corp = false }: { initial?: Partial<Search
 
   const tab = (on: boolean) =>
     on
-      ? { minHeight: "40px", padding: "0 18px", borderRadius: "20px", border: 0, background: "#c9962f", color: "#15263b", font: "800 14px var(--font-manrope), sans-serif", cursor: "pointer" }
-      : { minHeight: "40px", padding: "0 18px", borderRadius: "20px", border: "1.5px solid #15263b", background: "transparent", color: "#15263b", font: "700 14px var(--font-manrope), sans-serif", cursor: "pointer" };
+      ? { minHeight: "44px", padding: "0 18px", borderRadius: "20px", border: 0, background: "#c9962f", color: "#15263b", font: "800 14px var(--font-manrope), sans-serif", cursor: "pointer" }
+      : { minHeight: "44px", padding: "0 18px", borderRadius: "20px", border: "1.5px solid #15263b", background: "transparent", color: "#15263b", font: "700 14px var(--font-manrope), sans-serif", cursor: "pointer" };
 
   return (
     <form
@@ -109,19 +109,19 @@ export function HeroSearch({ initial, corp = false }: { initial?: Partial<Search
             <ul id="hs-suggest" role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, margin: "6px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "12px", boxShadow: "0 12px 32px rgba(21,38,59,.2)", overflow: "hidden" }}>
               {items.map((c) => (
                 <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
-                  <button type="button" onClick={() => pick(c)} style={{ width: "100%", minHeight: "44px", padding: "0 16px", border: 0, background: "#fff", textAlign: "left", font: "600 15px var(--font-manrope), sans-serif", color: "#15263b", cursor: "pointer" }}>
-                    {c.name} <span style={{ color: "#5a4a3c", fontWeight: 500, fontSize: "13px" }}>{c.region}</span>
+                  <button type="button" onClick={() => pick(c)} style={{ width: "100%", minHeight: "44px", padding: "0 16px", border: 0, background: "#fff", textAlign: "left", font: "600 16px var(--font-manrope), sans-serif", color: "#15263b", cursor: "pointer" }}>
+                    {c.name} <span style={{ color: "#5a4a3c", fontWeight: 500, fontSize: "14px" }}>{c.region}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <div className="field" style={{ flex: "1 1 170px" }}>
+        <div className="field" style={{ flex: "1 1 210px" }}>
           <label htmlFor="hs-from">{self ? "Заберу" : "Привезти"}</label>
           <input id="hs-from" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} required />
         </div>
-        <div className="field" style={{ flex: "1 1 170px" }}>
+        <div className="field" style={{ flex: "1 1 210px" }}>
           <label htmlFor="hs-to">{self ? "Верну" : "Забрать"}</label>
           <input id="hs-to" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} required />
         </div>
@@ -130,7 +130,7 @@ export function HeroSearch({ initial, corp = false }: { initial?: Partial<Search
         </button>
       </div>
       {error && (
-        <p role="alert" data-testid="search-error" style={{ margin: "10px 0 0", padding: "8px 12px", borderRadius: "10px", background: "#fbe9e4", color: "#b5462b", fontSize: "14px", fontWeight: 600 }}>
+        <p role="alert" data-testid="search-error" style={{ margin: "10px 0 0", padding: "8px 12px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontSize: "14px", fontWeight: 600 }}>
           {error}
         </p>
       )}

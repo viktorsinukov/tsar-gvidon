@@ -58,7 +58,7 @@ export default async function DriverFeed({ searchParams }: { searchParams: Promi
         </p>
       ) : (
         <section className="card" style={{ padding: 0, overflow: "hidden" }}>
-          <div className="feed-head" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "12px", padding: "10px 16px", background: "#f4f5f7", font: "800 11px var(--font-manrope)", letterSpacing: ".06em", color: "#5a6472" }}>
+          <div className="feed-head" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "12px", padding: "10px 16px", background: "#f6f3ee", font: "800 11px var(--font-manrope)", letterSpacing: ".06em", color: "#6f6a64" }}>
             <span>ТИП</span>
             <span>ЧТО ВЕЗЁМ</span>
             <span>МАРШРУТ</span>
@@ -67,7 +67,7 @@ export default async function DriverFeed({ searchParams }: { searchParams: Promi
           </div>
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }} data-testid="feed">
             {items.map((i) => (
-              <li key={i.tripId} style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px 16px", borderTop: "1px solid #eceef1" }} data-testid="feed-item">
+              <li key={i.tripId} style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px 16px", borderTop: "1px solid #efeae2" }} data-testid="feed-item">
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "12px", alignItems: "baseline" }}>
                   <span>
                     <span className={i.leg === "delivery" ? "pill navy" : "pill wait"}>{i.leg === "delivery" ? "Доставка" : "Забор"}</span>
@@ -89,18 +89,18 @@ export default async function DriverFeed({ searchParams }: { searchParams: Promi
                     {rub(i.net)}
                   </strong>
                 </div>
-                {!i.fits && <p style={{ margin: 0, fontSize: "13px", color: "#8a5a12" }}>Нет проверенной машины с фаркопом под эту массу.</p>}
+                {!i.fits && <p style={{ margin: 0, fontSize: "14px", color: "#7b5a12" }}>Нет проверенной машины с фаркопом под эту массу.</p>}
                 <FeedActions tripId={i.tripId} fits={i.fits} myOffer={i.myOffer} />
               </li>
             ))}
           </ul>
         </section>
       )}
-      <p className="muted" style={{ fontSize: "13px" }}>
+      <p className="muted" style={{ fontSize: "14px" }}>
         Суммы — уже за вычетом комиссии сервиса 10 %. Предложить свою цену можно — доплату владелец берёт из своей выплаты, клиент не доплачивает.
       </p>
       <section className="card" aria-label="Карта заказов" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <span style={{ font: "800 11px var(--font-manrope)", letterSpacing: ".06em", color: "#5a6472" }}>
+        <span style={{ font: "800 11px var(--font-manrope)", letterSpacing: ".06em", color: "#6f6a64" }}>
           КАРТА · {all.length} {all.length === 1 ? "ЗАКАЗ" : all.length < 5 && all.length > 1 ? "ЗАКАЗА" : "ЗАКАЗОВ"} В РАДИУСЕ {profile.radiusKm} КМ ОТ {profile.cityName.toUpperCase()}
         </span>
         <div style={{ borderRadius: "12px", overflow: "hidden" }}>

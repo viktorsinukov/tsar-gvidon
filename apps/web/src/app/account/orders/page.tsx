@@ -103,7 +103,7 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
             { t: "Сдача и залог", sub: `${dayMon(o.pickupAt)}, ${hm(o.pickupAt)} · залог вернём за сутки`, state: st === "pickup" || st === "returned" ? "now" : "next" },
           ];
           return (
-            <section key={o.id} style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "20px", borderRadius: "16px", border: "2px solid #c9962f", background: "#ffffff" }} aria-label={`Заказ ${o.number}`} data-testid="active-order">
+            <section key={o.id} style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "20px", borderRadius: "20px", border: "2px solid #c9962f", background: "#ffffff" }} aria-label={`Заказ ${o.number}`} data-testid="active-order">
               <div style={{ display: "flex", flexWrap: "wrap", gap: "18px", alignItems: "center" }}>
                 {o.bath.media[0] ? <img src={`/api/media/${o.bath.media[0].id}?w=320`} alt={o.bath.title} style={{ width: "150px", height: "100px", objectFit: "cover", borderRadius: "12px", flex: "none" }} /> : <div className="ph" style={{ width: "150px", height: "100px", flex: "none" }}>ФОТО БАНИ</div>}
                 <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: "4px" }}>
@@ -138,8 +138,8 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
                 {steps.map((x) => (
                   <div key={x.t} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px", borderRadius: "12px", background: x.state === "now" ? "#fbf3e0" : "transparent" }}>
                     <span style={{ color: x.state === "done" ? "#3e6a4a" : x.state === "now" ? "#c9962f" : "#6f6a64", fontWeight: 800 }}>{x.state === "done" ? "✓" : x.state === "now" ? "●" : "○"}</span>
-                    <strong style={{ fontSize: "15px" }}>{x.t}</strong>
-                    <span className="muted" style={{ fontSize: "13px" }}>
+                    <strong style={{ fontSize: "16px" }}>{x.t}</strong>
+                    <span className="muted" style={{ fontSize: "14px" }}>
                       {x.sub}
                     </span>
                   </div>
@@ -195,11 +195,11 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
                         <td>{o.review ? <span style={{ color: "#c9962f", letterSpacing: "2px" }}>{"★".repeat(o.review.rating) + "☆".repeat(5 - o.review.rating)}</span> : o.status === "completed" ? <span className="pill wait">ждёт{o.bath.reviewGift === "discount10" ? " · скидка 10 %" : o.bath.reviewGift === "brooms" ? " · веники" : ""}</span> : "—"}</td>
                         <td>
                           {o.status === "completed" && !o.review ? (
-                            <a className="pbtn" href={`/account/orders/${o.id}#review`} style={{ minHeight: "40px" }}>
+                            <a className="pbtn" href={`/account/orders/${o.id}#review`} style={{ minHeight: "44px" }}>
                               Оставить отзыв
                             </a>
                           ) : (
-                            <a className="pbtn line" href={`/baths/${o.bath.id}`} style={{ minHeight: "40px" }}>
+                            <a className="pbtn line" href={`/baths/${o.bath.id}`} style={{ minHeight: "44px" }}>
                               Заказать снова
                             </a>
                           )}
@@ -215,7 +215,7 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
       )}
 
       {giftable && (
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px", padding: "18px 20px", borderRadius: "14px", background: "#fbf3e0" }} data-testid="gift-banner">
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px", padding: "18px 20px", borderRadius: "12px", background: "#fbf3e0" }} data-testid="gift-banner">
           <span style={{ fontSize: "24px" }}>🎁</span>
           <span style={{ flex: 1, fontSize: "14px" }}>
             За отзыв о заказе {giftable.number} получите <b>{giftable.bath.reviewGift === "discount10" ? "скидку 10 %" : "веники в подарок"}</b> на следующую баню этого владельца{owners.find((u) => u.id === giftable.bath.ownerId)?.name ? ` (${owners.find((u) => u.id === giftable.bath.ownerId)?.name})` : ""}.

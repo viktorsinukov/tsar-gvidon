@@ -33,7 +33,7 @@ export function MasterProfileForm({ initial, allBrings }: { initial: MasterForm;
   const [from, setFrom] = useState(hhmm(initial.fromMinute));
   const [to, setTo] = useState(hhmm(initial.toMinute));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const inp = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "600 15px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" } as const;
+  const inp = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "600 16px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" } as const;
   async function save() {
     setMsg(null);
     const f = parse(from);
@@ -81,7 +81,7 @@ export function MasterProfileForm({ initial, allBrings }: { initial: MasterForm;
       <section className="card" aria-label="Услуги и ориентировочные цены">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px" }}>
           <h2>Услуги и ориентировочные цены</h2>
-          <span className="muted" style={{ fontSize: "13px" }}>
+          <span className="muted" style={{ fontSize: "14px" }}>
             Видны клиентам как «от». Точную цену вы называете в каждой заявке сами.
           </span>
         </div>
@@ -107,7 +107,7 @@ export function MasterProfileForm({ initial, allBrings }: { initial: MasterForm;
             {DAYS.map((t, i) => {
               const on = d.days.includes(i + 1);
               return (
-                <button key={t} type="button" aria-pressed={on} aria-label={`День ${t}`} onClick={() => setD({ ...d, days: on ? d.days.filter((x) => x !== i + 1) : [...d.days, i + 1] })} style={{ minWidth: "44px", height: "36px", borderRadius: "8px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", color: on ? "#ffffff" : "#15263b", font: "800 13px var(--font-manrope)", cursor: "pointer" }}>
+                <button key={t} type="button" aria-pressed={on} aria-label={`День ${t}`} onClick={() => setD({ ...d, days: on ? d.days.filter((x) => x !== i + 1) : [...d.days, i + 1] })} style={{ minWidth: "44px", height: "36px", borderRadius: "8px", border: `1.5px solid ${on ? "#15263b" : "#e6e0d6"}`, background: on ? "#15263b" : "#ffffff", color: on ? "#ffffff" : "#15263b", font: "800 14px var(--font-manrope)", cursor: "pointer" }}>
                   {t}
                 </button>
               );

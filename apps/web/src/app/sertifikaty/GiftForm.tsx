@@ -45,7 +45,7 @@ export function GiftForm({ loggedIn, buyerPhone, buyerName }: { loggedIn: boolea
     }
   }, []);
 
-  const chip = (on: boolean) => ({ minHeight: "40px", padding: "0 16px", borderRadius: "999px", border: `1.5px solid ${on ? "#15263b" : "#e2e5ea"}`, background: on ? "#15263b" : "#ffffff", color: on ? "#ffffff" : "#15263b", font: "700 14px var(--font-manrope)", cursor: "pointer" }) as const;
+  const chip = (on: boolean) => ({ minHeight: "44px", padding: "0 16px", borderRadius: "999px", border: `1.5px solid ${on ? "#15263b" : "#e6e0d6"}`, background: on ? "#15263b" : "#ffffff", color: on ? "#ffffff" : "#15263b", font: "700 14px var(--font-manrope)", cursor: "pointer" }) as const;
   const hint = d.amt < REC ? `⚠ Рекомендуем дарить от ${rub(REC)}: в среднем столько стоят сутки бани с доставкой. С меньшей суммой получателю придётся доплачивать.` : `✓ Хватит на сутки бани с доставкой${d.amt >= 15_000 ? " и ещё на чан или банщика" : ""}. Остаток останется на сертификате.`;
   const smsWhen = d.when === "date" && d.date ? `${Number(d.date.slice(8, 10))} ${MON[Number(d.date.slice(5, 7)) - 1]}, ${d.time}` : "СРАЗУ ПОСЛЕ ОПЛАТЫ";
   const exp = new Date();
@@ -98,9 +98,9 @@ export function GiftForm({ loggedIn, buyerPhone, buyerName }: { loggedIn: boolea
               [25000, "баня + банщик"],
             ] as const
           ).map(([v, sub]) => (
-            <button key={v} type="button" role="radio" aria-checked={d.amt === v} onClick={() => set({ amt: v })} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", minWidth: "120px", minHeight: "64px", padding: "6px 14px", borderRadius: "12px", border: `2px solid ${v === d.amt ? "#15263b" : v === REC ? "#c9962f" : "#e2e5ea"}`, background: v === d.amt ? "#fbf3e0" : "#ffffff", color: "#15263b", font: "800 18px var(--font-manrope)", cursor: "pointer", textAlign: "left" }}>
+            <button key={v} type="button" role="radio" aria-checked={d.amt === v} onClick={() => set({ amt: v })} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", minWidth: "120px", minHeight: "64px", padding: "6px 14px", borderRadius: "12px", border: `2px solid ${v === d.amt ? "#15263b" : v === REC ? "#c9962f" : "#e6e0d6"}`, background: v === d.amt ? "#fbf3e0" : "#ffffff", color: "#15263b", font: "800 18px var(--font-manrope)", cursor: "pointer", textAlign: "left" }}>
               {rub(v)}
-              <span style={{ fontSize: "11px", fontWeight: 700, color: v < REC ? "#b23a3a" : v === REC ? "#7b5a12" : "#5a4a3c" }}>{sub}</span>
+              <span style={{ fontSize: "11px", fontWeight: 700, color: v < REC ? "#8a2c2c" : v === REC ? "#7b5a12" : "#5a4a3c" }}>{sub}</span>
             </button>
           ))}
         </div>
@@ -108,18 +108,18 @@ export function GiftForm({ loggedIn, buyerPhone, buyerName }: { loggedIn: boolea
           <div className="f" style={{ flex: "0 0 220px" }}>
             СВОЯ СУММА
             <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <button type="button" aria-label="Уменьшить сумму" onClick={() => set({ amt: Math.max(500, d.amt - 500) })} style={{ width: "40px", height: "48px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" }}>
+              <button type="button" aria-label="Уменьшить сумму" onClick={() => set({ amt: Math.max(500, d.amt - 500) })} style={{ width: "40px", height: "48px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" }}>
                 −
               </button>
-              <span style={{ flex: 1, height: "48px", borderRadius: "10px", border: "1.5px solid #15263b", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", font: "800 17px var(--font-manrope)", letterSpacing: 0, color: "#15263b" }} data-testid="gift-amount">
+              <span style={{ flex: 1, height: "48px", borderRadius: "12px", border: "1.5px solid #15263b", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", font: "800 18px var(--font-manrope)", letterSpacing: 0, color: "#15263b" }} data-testid="gift-amount">
                 {rub(d.amt)}
               </span>
-              <button type="button" aria-label="Увеличить сумму" onClick={() => set({ amt: Math.min(200_000, d.amt + 500) })} style={{ width: "40px", height: "48px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" }}>
+              <button type="button" aria-label="Увеличить сумму" onClick={() => set({ amt: Math.min(200_000, d.amt + 500) })} style={{ width: "40px", height: "48px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" }}>
                 +
               </button>
             </span>
           </div>
-          <span style={{ flex: "1 1 220px", padding: "10px 12px", borderRadius: "10px", background: d.amt < REC ? "#fbebeb" : "#e5f4e4", fontSize: "13px", lineHeight: "18px" }}>{hint}</span>
+          <span style={{ flex: "1 1 220px", padding: "10px 12px", borderRadius: "12px", background: d.amt < REC ? "#fbebeb" : "#e5f4e4", fontSize: "14px", lineHeight: "18px" }}>{hint}</span>
         </div>
 
         <h2>Кому дарим</h2>
@@ -187,24 +187,24 @@ export function GiftForm({ loggedIn, buyerPhone, buyerName }: { loggedIn: boolea
           ПОЖЕЛАНИЕ
           <textarea value={d.wish} onChange={(e) => set({ wish: e.target.value })} maxLength={300} rows={3} style={{ height: "auto", minHeight: "88px", padding: "12px 14px" }} />
         </label>
-        <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "13px", lineHeight: "18px" }}>
+        <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "14px", lineHeight: "18px" }}>
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: "18px", height: "18px", accentColor: "#15263b" }} />
           <span>
             Согласен с <a href="/legal/offer-client">офертой</a> и <a href="/legal/privacy">обработкой персональных данных</a> — своих и получателя
           </span>
         </label>
         {error && (
-          <p role="alert" data-testid="form-error" style={{ margin: 0, padding: "10px 12px", borderRadius: "10px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600, fontSize: "14px" }}>
+          <p role="alert" data-testid="form-error" style={{ margin: 0, padding: "10px 12px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600, fontSize: "14px" }}>
             {error}
           </p>
         )}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", flexWrap: "wrap", paddingTop: "8px", borderTop: "1px solid #e2e5ea" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", flexWrap: "wrap", paddingTop: "8px", borderTop: "1px solid #e6e0d6" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <strong style={{ fontSize: "26px" }}>{rub(d.amt)}</strong>
-            <span className="muted" style={{ fontSize: "13px" }}>можно тратить частями · действует 12 месяцев</span>
+            <strong style={{ fontSize: "28px" }}>{rub(d.amt)}</strong>
+            <span className="muted" style={{ fontSize: "14px" }}>можно тратить частями · действует 12 месяцев</span>
           </div>
           {done ? (
-            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", padding: "0 20px", borderRadius: "12px", background: "#e5f4e4", color: "#2f5a3a", fontWeight: 800 }} data-testid="gift-paid">
+            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", padding: "0 20px", borderRadius: "12px", background: "#e5f4e4", color: "#2f5a3a", fontWeight: 800 }} data-testid="gift-paid">
               ✓ Оплачено — сертификат {done}
             </span>
           ) : (
@@ -225,13 +225,13 @@ export function GiftForm({ loggedIn, buyerPhone, buyerName }: { loggedIn: boolea
 
       <div style={{ flex: "1 1 360px", minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }} aria-label="Так это увидит получатель">
         <span className="tag">ТАК ЭТО УВИДИТ ПОЛУЧАТЕЛЬ</span>
-        <div style={{ borderRadius: "20px", background: "linear-gradient(135deg,#1e3352,#15263b)", border: "3px solid #c9962f", padding: "22px 24px", display: "flex", flexDirection: "column", gap: "10px", minHeight: "220px", color: "#f3e9d8", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }}>
+        <div style={{ borderRadius: "20px", background: "linear-gradient(135deg,#2b4468,#15263b)", border: "3px solid #c9962f", padding: "22px 24px", display: "flex", flexDirection: "column", gap: "10px", minHeight: "220px", color: "#f3e9d8", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "26px" }}>Царь Гвидон</span>
+            <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "28px" }}>Царь Гвидон</span>
             <span style={{ fontSize: "11px", color: "#d9a532" }}>до {exp.toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}</span>
           </div>
-          <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "34px", color: "#d9a532", marginTop: "12px" }}>Баня в подарок</span>
-          <span style={{ fontSize: "15px" }}>
+          <span style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "32px", color: "#d9a532", marginTop: "12px" }}>Баня в подарок</span>
+          <span style={{ fontSize: "16px" }}>
             {d.name || "Получатель"}
             {d.from ? `, от ${d.from}` : ""}
             {d.wish ? `: «${d.wish}»` : ""}

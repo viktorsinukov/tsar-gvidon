@@ -28,7 +28,7 @@ export function StepOneNext({ nextBase, initialComment, loggedIn }: { nextBase: 
           maxLength={1000}
           rows={3}
           placeholder="Заезд со стороны озера, ворота зелёные."
-          style={{ minHeight: "72px", padding: "10px 14px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "500 15px var(--font-manrope)", color: "#15263b", letterSpacing: "normal", resize: "vertical" }}
+          style={{ minHeight: "72px", padding: "10px 14px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "500 16px var(--font-manrope)", color: "#15263b", letterSpacing: "normal", resize: "vertical" }}
         />
       </label>
       <div>
@@ -87,7 +87,7 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
         <h2 className="h2">Способ оплаты</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "10px" }} role="radiogroup" aria-label="Способ оплаты">
           {[...PAYS.slice(0, 2), ...(certs.length ? ([["certificate", "Сертификат", "«Царь Гвидон»"]] as const) : []), PAYS[2]].map(([id, name, note]) => (
-            <button key={id} type="button" role="radio" aria-checked={method === id} onClick={() => setMethod(id)} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "2px", padding: "14px", borderRadius: "12px", border: `2px solid ${method === id ? "#c9962f" : "#e2e5ea"}`, background: "#ffffff", font: "800 15px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}>
+            <button key={id} type="button" role="radio" aria-checked={method === id} onClick={() => setMethod(id)} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "2px", padding: "14px", borderRadius: "12px", border: `2px solid ${method === id ? "#c9962f" : "#e6e0d6"}`, background: "#ffffff", font: "800 16px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}>
               {name}
               <span style={{ fontSize: "12px", fontWeight: 500, color: "#5a4a3c" }}>{note}</span>
             </button>
@@ -96,7 +96,7 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
         {method === "certificate" && cert && (
           <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1.5px solid #c9962f" }} data-testid="cert-pay">
             {certs.length > 1 ? (
-              <select aria-label="Сертификат" value={certId ?? ""} onChange={(e) => setCertId(e.target.value)} style={{ minHeight: "40px", borderRadius: "8px", border: "1.5px solid #e2e5ea", font: "700 14px var(--font-manrope)" }}>
+              <select aria-label="Сертификат" value={certId ?? ""} onChange={(e) => setCertId(e.target.value)} style={{ minHeight: "44px", borderRadius: "8px", border: "1.5px solid #e6e0d6", font: "700 14px var(--font-manrope)" }}>
                 {certs.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code} · остаток {rub(c.balance)}
@@ -128,9 +128,9 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
             role="switch"
             aria-checked={bonus}
             onClick={() => setBonus((b) => !b)}
-            style={{ display: "flex", alignItems: "center", gap: "12px", padding: "14px", borderRadius: "12px", border: `2px solid ${bonus ? "#3e6a4a" : "#e2e5ea"}`, background: bonus ? "#e5f4e4" : "#ffffff", font: "700 14px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}
+            style={{ display: "flex", alignItems: "center", gap: "12px", padding: "14px", borderRadius: "12px", border: `2px solid ${bonus ? "#3e6a4a" : "#e6e0d6"}`, background: bonus ? "#e5f4e4" : "#ffffff", font: "700 14px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}
           >
-            <span style={{ position: "relative", flex: "none", width: "44px", height: "26px", borderRadius: "13px", background: bonus ? "#3e6a4a" : "#a09a92" }}>
+            <span style={{ position: "relative", flex: "none", width: "44px", height: "26px", borderRadius: "13px", background: bonus ? "#3e6a4a" : "#6f6a64" }}>
               <span style={{ position: "absolute", top: "3px", left: bonus ? "21px" : "3px", width: "20px", height: "20px", borderRadius: "50%", background: "#fff" }} />
             </span>
             <span style={{ display: "flex", flexDirection: "column" }}>
@@ -139,7 +139,7 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
             </span>
           </button>
         )}
-        <span style={{ fontSize: "13px", color: "#5a4a3c" }}>
+        <span style={{ fontSize: "14px", color: "#5a4a3c" }}>
           Другой сертификат? Введите код в разделе <a href="/account/certificates">мои сертификаты</a>. Залог всегда замораживаем на карте.
         </span>
       </section>
@@ -150,7 +150,7 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
         </span>
       </label>
       {error && (
-        <p role="alert" data-testid="form-error" style={{ margin: 0, padding: "10px 14px", borderRadius: "10px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600 }}>
+        <p role="alert" data-testid="form-error" style={{ margin: 0, padding: "10px 14px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600 }}>
           {error}
         </p>
       )}

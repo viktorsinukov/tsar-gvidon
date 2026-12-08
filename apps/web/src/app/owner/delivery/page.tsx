@@ -131,7 +131,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
             const status = who(e.o, e.leg);
             const notAssigned = status === "ищем водителя портала" || status === "водитель не назначен";
             return (
-              <div key={`${e.o.id}-${e.leg}`} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 16px", padding: "12px 0", borderTop: i ? "1px solid #e2e5ea" : 0 }}>
+              <div key={`${e.o.id}-${e.leg}`} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 16px", padding: "12px 0", borderTop: i ? "1px solid #e6e0d6" : 0 }}>
                 <strong style={{ minWidth: "52px" }}>{range.id === "week" ? `${dayMon(e.at)} ${hm(e.at)}` : hm(e.at)}</strong>
                 <span style={{ flex: "1 1 260px", fontSize: "14px", display: "flex", flexDirection: "column" }}>
                   <span>
@@ -157,7 +157,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
             );
           })}
         </section>
-        <div style={{ minHeight: "280px", borderRadius: "14px", overflow: "hidden", position: "relative" }}>
+        <div style={{ minHeight: "280px", borderRadius: "12px", overflow: "hidden", position: "relative" }}>
           <OsmMap
             height="fill"
             testId="owner-route-map"

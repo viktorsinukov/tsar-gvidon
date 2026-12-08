@@ -18,9 +18,9 @@ export function GiftToggle({ bathId, gift }: { bathId: string | null; gift: stri
   }
   return (
     <>
-      <button type="button" role="switch" aria-checked={on} aria-label="Подарок за отзыв" onClick={() => void set(on ? null : (gift ?? "discount10"))} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "12px", borderRadius: "12px", border: `1.5px solid ${on ? "#3e6a4a" : "#e2e5ea"}`, background: on ? "#e5f4e4" : "#ffffff", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
+      <button type="button" role="switch" aria-checked={on} aria-label="Подарок за отзыв" onClick={() => void set(on ? null : (gift ?? "discount10"))} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "12px", borderRadius: "12px", border: `1.5px solid ${on ? "#3e6a4a" : "#e6e0d6"}`, background: on ? "#e5f4e4" : "#ffffff", font: "800 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
         {on ? "Включено" : "Выключено"}
-        <span style={{ position: "relative", width: "40px", height: "22px", borderRadius: "11px", background: on ? "#3e6a4a" : "#a09a92" }}>
+        <span style={{ position: "relative", width: "40px", height: "22px", borderRadius: "11px", background: on ? "#3e6a4a" : "#6f6a64" }}>
           <span style={{ position: "absolute", top: "3px", left: on ? "21px" : "3px", width: "16px", height: "16px", borderRadius: "50%", background: "#ffffff" }} />
         </span>
       </button>

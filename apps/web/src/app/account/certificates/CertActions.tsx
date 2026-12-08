@@ -19,7 +19,7 @@ export function GiftedActions({ id }: { id: string }) {
           <button
             type="button"
             className="pbtn dark"
-            style={{ minHeight: "32px", fontSize: "12px", padding: "0 10px" }}
+            style={{ minHeight: "44px", fontSize: "12px", padding: "0 10px" }}
             onClick={async () => {
               await api(`/api/certificates/${id}`, "PATCH", { action: "refund" });
               setAsking(false);
@@ -46,22 +46,22 @@ export function GiftedActions({ id }: { id: string }) {
           router.refresh();
         }}
       >
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+7 900 000-00-00" aria-label="Новый номер получателя" style={{ height: "36px", padding: "0 8px", borderRadius: "8px", border: "1.5px solid #e2e5ea", font: "600 13px var(--font-manrope)" }} />
-        <button type="submit" className="pbtn dark" style={{ minHeight: "36px", fontSize: "13px" }}>
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+7 900 000-00-00" aria-label="Новый номер получателя" style={{ height: "36px", padding: "0 8px", borderRadius: "8px", border: "1.5px solid #e6e0d6", font: "600 14px var(--font-manrope)" }} />
+        <button type="submit" className="pbtn dark" style={{ minHeight: "44px", fontSize: "14px" }}>
           Сохранить номер
         </button>
-        {err && <span style={{ color: "#b23a3a", fontSize: "12px" }}>{err}</span>}
+        {err && <span style={{ color: "#8a2c2c", fontSize: "12px" }}>{err}</span>}
       </form>
     );
   return (
     <span style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-      <button type="button" onClick={() => setEdit(true)} style={{ border: 0, background: "none", padding: 0, fontWeight: 700, fontSize: "13px", textDecoration: "underline", cursor: "pointer", color: "#15263b", textAlign: "left" }}>
+      <button type="button" onClick={() => setEdit(true)} style={{ border: 0, background: "none", padding: 0, fontWeight: 700, fontSize: "14px", textDecoration: "underline", cursor: "pointer", color: "#15263b", textAlign: "left" }}>
         Изменить номер
       </button>
       <button
         type="button"
         onClick={() => setAsking(true)}
-        style={{ border: 0, background: "none", padding: 0, fontWeight: 700, fontSize: "13px", textDecoration: "underline", cursor: "pointer", color: "#7b3f22", textAlign: "left" }}
+        style={{ border: 0, background: "none", padding: 0, fontWeight: 700, fontSize: "14px", textDecoration: "underline", cursor: "pointer", color: "#7b3f22", textAlign: "left" }}
       >
         Вернуть деньги
       </button>
@@ -104,14 +104,14 @@ export function ClaimForm() {
       }}
     >
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-        <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="GVD-____-__" aria-label="Код сертификата" disabled={Boolean(sentTo)} style={{ flex: "1 1 180px", height: "48px", padding: "0 14px", borderRadius: "12px", border: "1.5px solid #e2e5ea", font: "700 16px var(--font-manrope)", letterSpacing: ".08em" }} />
-        {sentTo && <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="Код из SMS" aria-label="Код из SMS для сертификата" style={{ flex: "1 1 120px", height: "48px", padding: "0 14px", borderRadius: "12px", border: "1.5px solid #e2e5ea", font: "700 16px var(--font-manrope)" }} />}
+        <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="GVD-____-__" aria-label="Код сертификата" disabled={Boolean(sentTo)} style={{ flex: "1 1 180px", height: "48px", padding: "0 14px", borderRadius: "12px", border: "1.5px solid #e6e0d6", font: "700 16px var(--font-manrope)", letterSpacing: ".08em" }} />
+        {sentTo && <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="Код из SMS" aria-label="Код из SMS для сертификата" style={{ flex: "1 1 120px", height: "48px", padding: "0 14px", borderRadius: "12px", border: "1.5px solid #e6e0d6", font: "700 16px var(--font-manrope)" }} />}
         <button type="submit" className="pbtn dark" style={{ minHeight: "48px" }}>
           {sentTo ? "Подтвердить" : "Активировать"}
         </button>
       </div>
       {msg && (
-        <span role={msg.ok ? "status" : "alert"} data-testid="claim-message" style={{ fontSize: "13px", color: msg.ok ? "#2f5a3a" : "#b23a3a", fontWeight: 600 }}>
+        <span role={msg.ok ? "status" : "alert"} data-testid="claim-message" style={{ fontSize: "14px", color: msg.ok ? "#2f5a3a" : "#8a2c2c", fontWeight: 600 }}>
           {msg.t}
         </span>
       )}

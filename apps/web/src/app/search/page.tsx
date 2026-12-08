@@ -11,6 +11,9 @@ import { rub } from "@/lib/format";
 import { searchBaths, type SearchResult } from "@/server/catalog";
 import { track, trackDemand } from "@/server/metrics";
 import { ratingOf } from "@/server/reviews";
+import { BathPlaceholder } from "@/components/bath/BathPlaceholder";
+import { CardChips } from "@/components/bath/CardChips";
+import { cardChips, distanceText } from "@/lib/cardInfo";
 
 // Каждая комбинация адреса и дат — новая страница: в индекс не берём, по ссылкам на бани поисковик ходит
 export const metadata: Metadata = { title: "Поиск бани", description: "Свободные мобильные бани и чаны на ваши даты с итоговой ценой и доставкой.", robots: { index: false, follow: true } };
@@ -50,22 +53,22 @@ function Chip({ label, on, children, testId }: { label: string; on: boolean; chi
       <summary className={on ? "chip on" : "chip"} style={{ listStyle: "none" }}>
         {label} ▾
       </summary>
-      <div className="chip-pop" style={{ position: "absolute", top: "44px", left: 0, zIndex: 5, minWidth: "min(220px, calc(100vw - 32px))", maxWidth: "calc(100vw - 32px)", padding: "8px", borderRadius: "10px", background: "#ffffff", border: "1px solid #e2e5ea", boxShadow: "0 8px 24px rgba(21,38,59,.14)" }}>{children}</div>
+      <div className="chip-pop" style={{ position: "absolute", top: "44px", left: 0, zIndex: 5, minWidth: "min(220px, calc(100vw - 32px))", maxWidth: "calc(100vw - 32px)", padding: "8px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e6e0d6", boxShadow: "0 8px 24px rgba(21,38,59,.14)" }}>{children}</div>
     </details>
   );
 }
 
-const rowLbl = { display: "flex", alignItems: "center", gap: "8px", minHeight: "32px", padding: "0 6px", borderRadius: "6px", fontSize: "13px", fontWeight: 600 } as const;
+const rowLbl = { display: "flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "0 6px", borderRadius: "8px", fontSize: "14px", fontWeight: 600 } as const;
 const box = { width: "15px", height: "15px", margin: 0, accentColor: "#15263b" } as const;
-const numInp = { minHeight: "36px", width: "100%", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#f4f5f7", font: "600 14px var(--font-manrope)", padding: "0 10px", color: "#15263b" } as const;
+const numInp = { minHeight: "44px", width: "100%", borderRadius: "8px", border: "1.5px solid #e6e0d6", background: "#f6f3ee", font: "600 14px var(--font-manrope)", padding: "0 10px", color: "#15263b" } as const;
 
 function Actions({ resetHref }: { resetHref: string }) {
   return (
-    <div style={{ display: "flex", gap: "6px", marginTop: "6px", paddingTop: "6px", borderTop: "1px solid #e2e5ea" }}>
-      <a href={resetHref} style={{ flex: 1, minHeight: "32px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "6px", font: "700 12px var(--font-manrope)", color: "#5a4a3c", textDecoration: "none" }}>
+    <div style={{ display: "flex", gap: "6px", marginTop: "6px", paddingTop: "6px", borderTop: "1px solid #e6e0d6" }}>
+      <a href={resetHref} style={{ flex: 1, minHeight: "44px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", font: "700 12px var(--font-manrope)", color: "#5a4a3c", textDecoration: "none" }}>
         Сбросить
       </a>
-      <button type="submit" style={{ flex: 1, minHeight: "32px", border: 0, borderRadius: "6px", background: "#15263b", font: "800 12px var(--font-manrope)", color: "#ffffff", cursor: "pointer" }}>
+      <button type="submit" style={{ flex: 1, minHeight: "44px", border: 0, borderRadius: "8px", background: "#15263b", font: "800 12px var(--font-manrope)", color: "#ffffff", cursor: "pointer" }}>
         Показать
       </button>
     </div>
@@ -131,7 +134,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      <div style={{ padding: "14px 24px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", borderBottom: "1px solid #e2e5ea" }} aria-label="Фильтры">
+      <div style={{ padding: "14px 24px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", borderBottom: "1px solid #e6e0d6" }} aria-label="Фильтры">
         <Chip label={types.length ? `Вид бани: ${types.map((t) => (BATH_TYPES[t as keyof typeof BATH_TYPES] ?? t).toLowerCase()).join(", ")}` : "Вид бани"} on={types.length > 0} testId="filter-type">
           <form method="get" action="/search" role="group" aria-label="Вид бани" style={{ display: "flex", flexDirection: "column" }}>
             <Keep q={q} except={["type"]} />
@@ -202,7 +205,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <Keep q={q} except={["sort"]} />
           <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 600 }}>
             Сортировка
-            <AutoSubmitSelect name="sort" defaultValue={q.sort === "popular" ? "popular" : q.sort} style={{ minHeight: "40px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#f4f5f7", font: "600 14px var(--font-manrope)", padding: "0 10px", color: "#15263b" }}>
+            <AutoSubmitSelect name="sort" defaultValue={q.sort === "popular" ? "popular" : q.sort} style={{ minHeight: "44px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#f6f3ee", font: "600 14px var(--font-manrope)", padding: "0 10px", color: "#15263b" }}>
               <option value="popular">Рекомендуем</option>
               <option value="price">Дешевле</option>
               <option value="rating">Рейтинг</option>
@@ -214,7 +217,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
       {!ready && <p style={{ padding: "24px", color: "#5a4a3c" }}>Укажите адрес и время, чтобы увидеть свободные бани с итоговой ценой.</p>}
       {typeof all === "string" && (
-        <p role="alert" style={{ margin: "16px 24px", padding: "10px 14px", borderRadius: "10px", background: "#fbe9e4", color: "#b5462b", fontWeight: 600 }}>
+        <p role="alert" style={{ margin: "16px 24px", padding: "10px 14px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600 }}>
           {ERR[all]}
         </p>
       )}
@@ -227,12 +230,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             </strong>
             {chosen.length > 0 && <span style={{ color: "#5a4a3c" }}>· выбрано:</span>}
             {chosen.map((c) => (
-              <a key={c.label} href={c.href} style={{ display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "32px", padding: "0 10px", borderRadius: "8px", background: "#efdcae", font: "700 13px var(--font-manrope)", color: "#15263b", textDecoration: "none" }}>
+              <a key={c.label} href={c.href} style={{ display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "44px", padding: "0 10px", borderRadius: "8px", background: "#efdcae", font: "700 14px var(--font-manrope)", color: "#15263b", textDecoration: "none" }}>
                 {c.label} <span aria-hidden="true">✕</span>
               </a>
             ))}
             {chosen.length > 0 && (
-              <a href={resetAll} style={{ font: "700 13px var(--font-manrope)", color: "#7b3f22" }}>
+              <a href={resetAll} style={{ font: "700 14px var(--font-manrope)", color: "#7b3f22" }}>
                 Сбросить
               </a>
             )}
@@ -240,7 +243,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <div style={{ flex: 1, display: "flex", flexWrap: "wrap", gap: 0, minHeight: 0 }}>
             {results.length === 0 ? (
               <div style={{ flex: "1 1 620px", padding: "8px 24px 24px" }}>
-                <div style={{ padding: "24px", borderRadius: "14px", background: "#f4f5f7" }}>
+                <div style={{ padding: "24px", borderRadius: "12px", background: "#f6f3ee" }}>
                   <p style={{ margin: 0, fontWeight: 800 }}>На эти даты по этому адресу свободных бань нет.</p>
                   <p style={{ margin: "6px 0 0", color: "#5a4a3c" }}>Попробуйте другие даты, уберите фильтры или включите самовывоз.</p>
                 </div>
@@ -249,17 +252,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               <ul data-testid="results" style={{ listStyle: "none", margin: 0, flex: "1 1 620px", minWidth: 0, padding: "8px 24px 24px", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px", alignContent: "start" }}>
                 {results.map((r, i) => {
                   const rt = ratings.get(r.id);
-                  const badge = r.tariff === "brand" ? { t: "ЦАРЬ ГВИДОН", bg: "#c9962f" } : r.tariff === "priority" ? { t: "ПРИОРИТЕТ", bg: "#efdcae" } : r.isNew ? { t: "НОВАЯ", bg: "#f4f5f7" } : null;
-                  const extras = [r.baseCity, !q.self && r.distanceKm !== null ? `${Math.round(r.distanceKm)} км до вас` : null, r.extraCats.map((c) => EXTRA_WORD[c] ?? c).slice(0, 2).join(", ") || null].filter(Boolean).join(" · ");
+                  const chips = cardChips(r, rt);
+                  const extras = [r.baseCity, !q.self ? distanceText(r.distanceKm, "до вас") : null, r.extraCats.map((c) => EXTRA_WORD[c] ?? c).slice(0, 2).join(", ") || null].filter(Boolean).join(" · ");
                   const link = `/baths/${r.id}?${toParams(q)}`;
                   return (
                     <li key={r.id} style={{ position: "relative" }}>
                       {q.corp && <CorpPickBox id={r.id} title={r.title} />}
-                      <a href={link} aria-label={`${r.title}: подробнее`} style={{ display: "flex", flexDirection: "column", borderRadius: "14px", overflow: "hidden", background: "#f4f5f7", textDecoration: "none", color: "#15263b", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)", outline: i === 0 ? "2px solid #c9962f" : "0", height: "100%" }}>
-                        <div className={r.photoId ? undefined : "ph"} style={{ height: "150px", position: "relative", background: "#ebdfca" }}>
-                          {r.photoId ? <img src={`/api/media/${r.photoId}?w=640`} alt={r.title} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : "Фото"}
-                          {r.photoCount > 1 && <span style={{ position: "absolute", right: "10px", bottom: "10px", padding: "2px 8px", borderRadius: "6px", background: "rgba(12,22,36,.6)", color: "#f3e9d8", font: "700 11px var(--font-manrope)" }}>1 / {r.photoCount}</span>}
-                          {badge && <span style={{ position: "absolute", top: "10px", left: "10px", padding: "3px 8px", borderRadius: "6px", background: badge.bg, color: "#15263b", font: "800 11px var(--font-manrope)", letterSpacing: ".1em" }}>{badge.t}</span>}
+                      <a href={link} aria-label={`${r.title}: подробнее`} style={{ display: "flex", flexDirection: "column", borderRadius: "12px", overflow: "hidden", background: "#f6f3ee", textDecoration: "none", color: "#15263b", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)", outline: i === 0 ? "2px solid #c9962f" : "0", height: "100%" }}>
+                        <div style={{ height: "150px", position: "relative", background: "#ece3d3" }}>
+                          {r.photoId ? <img src={`/api/media/${r.photoId}?w=640`} alt={r.title} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <BathPlaceholder />}
+                          {r.photoCount > 1 && <span style={{ position: "absolute", right: "10px", bottom: "10px", padding: "2px 8px", borderRadius: "8px", background: "rgba(12,22,36,.6)", color: "#f3e9d8", font: "700 11px var(--font-manrope)" }}>1 / {r.photoCount}</span>}
+                          <CardChips chips={chips} />
                         </div>
                         <div style={{ padding: "12px 16px 16px", display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", fontWeight: 600, color: "#5a4a3c" }}>
@@ -267,13 +270,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                               {BATH_TYPES[r.type as keyof typeof BATH_TYPES]}
                               {r.capacity ? ` · до ${r.capacity}` : ""}
                             </span>
-                            <span>{rt ? `★ ${rt.avg.toFixed(1).replace(".", ",")} (${rt.count})` : "новая"}</span>
+                            {rt && <span>{`★ ${rt.avg.toFixed(1).replace(".", ",")} (${rt.count})`}</span>}
                           </div>
-                          <strong style={{ fontSize: "17px", lineHeight: "22px" }}>{r.title}</strong>
-                          <span style={{ fontSize: "13px", color: "#5a4a3c" }}>{extras}</span>
+                          <strong style={{ fontSize: "18px", lineHeight: "22px" }}>{r.title}</strong>
+                          <span style={{ fontSize: "14px", color: "#5a4a3c" }}>{extras}</span>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto", paddingTop: "4px" }}>
                             <div style={{ display: "flex", flexDirection: "column" }}>
-                              <span style={{ fontSize: "21px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }} data-testid="result-total">
+                              <span style={{ fontSize: "20px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }} data-testid="result-total">
                                 {rub(r.quote.orderTotal)}
                               </span>
                               <span style={{ fontSize: "12px", color: "#5a4a3c" }} data-testid="result-breakdown">

@@ -38,10 +38,10 @@ export default function CorporatePage() {
         </h2>
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(250px, 100%), 1fr))", gap: "20px" }} data-testid="corp-steps">
           {STEPS.map((s, i) => (
-            <li key={s.t} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "22px", borderRadius: "16px", background: "#f4f5f7" }}>
+            <li key={s.t} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "22px", borderRadius: "20px", background: "#f6f3ee" }}>
               <span style={{ fontSize: "32px", fontWeight: 800, color: "#9a5b34" }}>{i + 1}</span>
               <strong style={{ fontSize: "18px" }}>{s.t}</strong>
-              <span style={{ fontSize: "15px", lineHeight: "22px", color: "#5a4a3c" }}>{s.d}</span>
+              <span style={{ fontSize: "16px", lineHeight: "22px", color: "#5a4a3c" }}>{s.d}</span>
             </li>
           ))}
         </ol>
@@ -55,8 +55,8 @@ export default function CorporatePage() {
             ["Документы для компании", "Нужен счёт на юрлицо или закрывающие документы — напишите в комментарии к заказу или оставьте заявку ниже, менеджер оформит."],
           ].map(([t, d]) => (
             <div key={t} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <strong style={{ fontSize: "17px", color: "#f0c46a" }}>{t}</strong>
-              <span style={{ fontSize: "15px", lineHeight: "23px", color: "#e8dcc6" }}>{d}</span>
+              <strong style={{ fontSize: "18px", color: "#f0c46a" }}>{t}</strong>
+              <span style={{ fontSize: "16px", lineHeight: "23px", color: "#e8dcc6" }}>{d}</span>
             </div>
           ))}
         </div>

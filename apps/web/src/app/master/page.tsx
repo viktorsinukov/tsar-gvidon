@@ -30,11 +30,11 @@ export default async function MasterProfile() {
             ФОТО
           </div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "2px" }}>
-            <strong style={{ fontSize: "19px" }}>{user?.name}</strong>
-            <span className="muted" style={{ fontSize: "13px" }}>
+            <strong style={{ fontSize: "20px" }}>{user?.name}</strong>
+            <span className="muted" style={{ fontSize: "14px" }}>
               {p.title} · {p.experienceYears} лет · {p.cityName}
             </span>
-            <span style={{ fontSize: "13px" }}>{r ? `★ ${r.avg.toLocaleString("ru-RU")} · ${r.count} отзывов` : "пока без отзывов"}</span>
+            <span style={{ fontSize: "14px" }}>{r ? `★ ${r.avg.toLocaleString("ru-RU")} · ${r.count} отзывов` : "пока без отзывов"}</span>
           </div>
           {services.length > 0 && <span style={{ fontSize: "14px" }}>от {rub(Math.min(...services.map((x) => x.priceFrom)) * 100)}</span>}
         </div>
@@ -47,7 +47,7 @@ export default async function MasterProfile() {
           <p style={{ margin: 0, fontSize: "14px" }} data-testid="payout-details">
             {details?.masked || "Реквизиты не указаны — выплаты придут, как только вы их добавите."}
           </p>
-          <span className="muted" style={{ fontSize: "13px" }}>
+          <span className="muted" style={{ fontSize: "14px" }}>
             Раз в 14 дней, минус 10 % комиссии сервиса.
           </span>
           <PayoutDetailsForm role="bather" hasDetails={Boolean(details?.masked)} />

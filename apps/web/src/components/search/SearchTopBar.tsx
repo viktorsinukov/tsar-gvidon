@@ -6,7 +6,7 @@ import type { City } from "@gvidon/shared";
 import { defaultPeriod, toParams, type SearchQuery } from "@/lib/search";
 
 const lbl = { display: "flex", flexDirection: "column", padding: "4px 12px", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" } as const;
-const inp = { border: 0, background: "transparent", font: "600 15px var(--font-manrope)", color: "#15263b", padding: 0, outline: "none", minWidth: 0, width: "100%" } as const;
+const inp = { border: 0, background: "transparent", font: "600 16px var(--font-manrope)", color: "#15263b", padding: 0, outline: "none", minWidth: 0, width: "100%" } as const;
 
 /** Шапка выдачи по прототипу «2. Поиск»: название, строка «Куда / Когда / Найти» (вход — в общей шапке). Фильтры сохраняются. */
 export function SearchTopBar({ q }: { q: SearchQuery }) {
@@ -63,28 +63,28 @@ export function SearchTopBar({ q }: { q: SearchQuery }) {
                         setPoint({ lat: c.lat, lng: c.lng });
                         setItems([]);
                       }}
-                      style={{ width: "100%", minHeight: "44px", padding: "0 16px", border: 0, background: "#fff", textAlign: "left", font: "600 15px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
+                      style={{ width: "100%", minHeight: "44px", padding: "0 16px", border: 0, background: "#fff", textAlign: "left", font: "600 16px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
                     >
-                      {c.name} <span style={{ color: "#5a4a3c", fontWeight: 500, fontSize: "13px" }}>{c.region}</span>
+                      {c.name} <span style={{ color: "#5a4a3c", fontWeight: 500, fontSize: "14px" }}>{c.region}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
           </label>
-          <div style={{ ...lbl, flex: "2 1 300px", minWidth: 0, borderLeft: "1px solid #e2e5ea" }}>
+          <div style={{ ...lbl, flex: "2 1 300px", minWidth: 0, borderLeft: "1px solid #e6e0d6" }}>
             КОГДА
             <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0 }}>
               <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={{ ...inp, width: "auto", flex: "1 1 140px" }} aria-label="Привезти" required />
-              <span style={{ font: "600 15px var(--font-manrope)", color: "#15263b" }}>→</span>
+              <span style={{ font: "600 16px var(--font-manrope)", color: "#15263b" }}>→</span>
               <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} style={{ ...inp, width: "auto", flex: "1 1 140px" }} aria-label="Забрать" required />
             </span>
           </div>
-          <button type="submit" style={{ minHeight: "44px", padding: "0 20px", border: 0, borderRadius: "10px", background: "#c9962f", color: "#15263b", font: "800 15px var(--font-manrope)", cursor: "pointer" }}>
+          <button type="submit" style={{ minHeight: "44px", padding: "0 20px", border: 0, borderRadius: "12px", background: "#c9962f", color: "#15263b", font: "800 16px var(--font-manrope)", cursor: "pointer" }}>
             Найти
           </button>
           {error && (
-            <p role="alert" style={{ flexBasis: "100%", margin: 0, padding: "6px 12px", color: "#b5462b", fontSize: "13px", fontWeight: 700 }}>
+            <p role="alert" style={{ flexBasis: "100%", margin: 0, padding: "6px 12px", color: "#8a2c2c", fontSize: "14px", fontWeight: 700 }}>
               {error}
             </p>
           )}

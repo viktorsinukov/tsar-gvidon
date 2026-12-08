@@ -11,7 +11,7 @@ export function BatherOnboardForm() {
   const [d, setD] = useState({ name: "", city: "", radiusKm: "40", experienceYears: "3", about: "" });
   const [rules, setRules] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const inp = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "600 15px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" } as const;
+  const inp = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "600 16px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" } as const;
   return (
     <form
       className="card"

@@ -198,7 +198,7 @@ export async function PayoutsView({ userId, sp, lead, role }: { userId: string; 
           <h2>Как считаем</h2>
           <p style={{ margin: 0, fontSize: "14px", lineHeight: "20px" }}>{lead}</p>
           {payouts.length > 0 && (
-            <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px" }} data-testid="payout-history">
+            <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "4px", fontSize: "14px" }} data-testid="payout-history">
               {payouts.slice(0, 6).map((p) => (
                 <li key={p.id} style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
                   <span>

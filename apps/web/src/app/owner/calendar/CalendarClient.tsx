@@ -19,7 +19,7 @@ const CELL: Record<Cell, { bg: string; t: string; border?: string }> = {
   platform: { bg: "#15263b", t: "бронь через платформу" },
   outside: { bg: "#9a5b34", t: "занято вне платформы" },
   awaiting: { bg: "#c9962f", t: "ждёт подтверждения" },
-  free: { bg: "#ffffff", t: "свободно", border: "1px solid #e2e5ea" },
+  free: { bg: "#ffffff", t: "свободно", border: "1px solid #e6e0d6" },
 };
 
 const KIND_TEXT: Record<Block["kind"], string> = {
@@ -201,10 +201,10 @@ export function CalendarClient({ baths, initialBath }: { baths: { id: string; ti
             ))}
           </div>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "18px", fontSize: "13px", color: "#5a4a3c" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "18px", fontSize: "14px", color: "#5a4a3c" }}>
           {(["platform", "outside", "awaiting", "free"] as const).map((k) => (
             <span key={k}>
-              <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "3px", background: CELL[k].bg, border: CELL[k].border ?? 0, verticalAlign: "-1px" }} /> {CELL[k].t}
+              <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "8px", background: CELL[k].bg, border: CELL[k].border ?? 0, verticalAlign: "-1px" }} /> {CELL[k].t}
             </span>
           ))}
         </div>
@@ -219,8 +219,8 @@ export function CalendarClient({ baths, initialBath }: { baths: { id: string; ti
         ) : null}
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px" }} data-testid="calendar-blocks">
           {own.map((b) => (
-            <li key={b.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", padding: "8px 12px", borderRadius: "10px", background: "#ffffff" }}>
-              <span className="pill" style={{ background: b.kind === "external" ? "#e2e5ea" : "#f3e2d4", color: "#7b3f22" }}>
+            <li key={b.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", padding: "8px 12px", borderRadius: "12px", background: "#ffffff" }}>
+              <span className="pill" style={{ background: b.kind === "external" ? "#e6e0d6" : "#f3e9d8", color: "#7b3f22" }}>
                 {KIND_TEXT[b.kind]}
               </span>
               <strong>{title(b.bathId)}</strong>

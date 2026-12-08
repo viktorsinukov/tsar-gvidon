@@ -8,9 +8,9 @@ export function VideoButton({ url, open }: { url: string | null; open: boolean }
   const [show, setShow] = useState(false);
   if (!url) return <span className="muted" style={{ fontSize: "12px" }}>Владелец ещё не загрузил видео.</span>;
   return show ? (
-    <video src={url} controls autoPlay style={{ width: "100%", maxWidth: "240px", aspectRatio: "9 / 16", borderRadius: "10px", background: "#15263b" }} data-testid="order-video" />
+    <video src={url} controls autoPlay style={{ width: "100%", maxWidth: "240px", aspectRatio: "9 / 16", borderRadius: "12px", background: "#15263b" }} data-testid="order-video" />
   ) : (
-    <button type="button" className="pbtn line" disabled={!open} onClick={() => setShow(true)} style={{ minHeight: "40px" }}>
+    <button type="button" className="pbtn line" disabled={!open} onClick={() => setShow(true)} style={{ minHeight: "44px" }}>
       Смотреть
     </button>
   );
@@ -26,7 +26,7 @@ export function AskOwner({ orderId, label, text, enabled, testId }: { orderId: s
         type="button"
         disabled={!enabled || sent}
         className="pbtn line"
-        style={{ minHeight: "40px", width: "100%" }}
+        style={{ minHeight: "44px", width: "100%" }}
         data-testid={testId}
         onClick={async () => {
           const r = await api(`/api/orders/${orderId}/messages`, "POST", { text });

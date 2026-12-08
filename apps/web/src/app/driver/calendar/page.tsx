@@ -82,7 +82,7 @@ export default async function DriverCalendar({ searchParams }: { searchParams: P
         <section className="card" style={{ overflowX: "auto" }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(44px, 1fr))", gap: "4px", minWidth: "320px" }} data-testid="driver-month-grid">
             {WD.map((w) => (
-              <span key={w} style={{ textAlign: "center", font: "800 11px var(--font-manrope)", color: "#5a6472", padding: "4px 0" }}>
+              <span key={w} style={{ textAlign: "center", font: "800 11px var(--font-manrope)", color: "#6f6a64", padding: "4px 0" }}>
                 {w}
               </span>
             ))}
@@ -98,11 +98,11 @@ export default async function DriverCalendar({ searchParams }: { searchParams: P
                   key={c}
                   href={`/driver/calendar?m=${month}&d=${c}`}
                   aria-label={`${Number(c.slice(8))} ${MONTHS_GEN[m - 1]}${list.length ? `: ${list.length} рейс.` : ""}`}
-                  style={{ display: "flex", flexDirection: "column", gap: "2px", minHeight: "64px", padding: "6px", borderRadius: "10px", textDecoration: "none", background: on ? "#15263b" : past ? "#f4f5f7" : "#ffffff", color: on ? "#f3e9d8" : past ? "#9aa1ab" : "#15263b", border: `1.5px solid ${on ? "#15263b" : "#eceef1"}`, fontSize: "12px" }}
+                  style={{ display: "flex", flexDirection: "column", gap: "2px", minHeight: "64px", padding: "6px", borderRadius: "12px", textDecoration: "none", background: on ? "#15263b" : past ? "#f6f3ee" : "#ffffff", color: on ? "#f3e9d8" : past ? "#6f6a64" : "#15263b", border: `1.5px solid ${on ? "#15263b" : "#efeae2"}`, fontSize: "12px" }}
                 >
                   <strong style={{ fontSize: "14px" }}>{Number(c.slice(8))}</strong>
                   {nd > 0 && <span style={{ color: on ? "#f3e9d8" : "#2f5d50" }}>▲ {nd} дост.</span>}
-                  {np > 0 && <span style={{ color: on ? "#f3e9d8" : "#8a5a12" }}>▼ {np} заб.</span>}
+                  {np > 0 && <span style={{ color: on ? "#f3e9d8" : "#7b5a12" }}>▼ {np} заб.</span>}
                 </a>
               );
             })}
@@ -149,7 +149,7 @@ export default async function DriverCalendar({ searchParams }: { searchParams: P
               <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
                 {route.map((t) => (
                   <li key={t.tripId}>
-                    <a href={`/driver/trips/${t.orderId}`} style={{ display: "grid", gridTemplateColumns: "56px 1fr auto", gap: "12px", alignItems: "center", padding: "10px 12px", borderRadius: "10px", background: t.status === "done" ? "#f4f5f7" : "#ffffff", border: "1.5px solid #eceef1", textDecoration: "none", color: "#15263b" }}>
+                    <a href={`/driver/trips/${t.orderId}`} style={{ display: "grid", gridTemplateColumns: "56px 1fr auto", gap: "12px", alignItems: "center", padding: "10px 12px", borderRadius: "12px", background: t.status === "done" ? "#f6f3ee" : "#ffffff", border: "1.5px solid #efeae2", textDecoration: "none", color: "#15263b" }}>
                       <strong>{hm(new Date(t.at))}</strong>
                       <span style={{ display: "flex", flexDirection: "column" }}>
                         <span>{t.leg === "delivery" ? t.address : t.returnTo}</span>

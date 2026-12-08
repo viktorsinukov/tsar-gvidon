@@ -46,7 +46,7 @@ export default async function DriverTrip({ params }: { params: Promise<{ orderId
           {STATUS_TEXT[order.status]}
         </span>
       </div>
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "15px" }}>
+      <section className="card" style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "16px" }}>
         {legs.includes("delivery") && (
           <p>
             <b>Доставка</b> {dt(order.deliveryAt)}: {baseText} → {order.addressText}
@@ -88,7 +88,7 @@ export default async function DriverTrip({ params }: { params: Promise<{ orderId
       {active || order.status === "completed" ? (
         <section id="acts" className="card">
           <h2>Акты: выдача и приёмка бани</h2>
-          <p className="muted" style={{ marginTop: 0, fontSize: "13px" }}>
+          <p className="muted" style={{ marginTop: 0, fontSize: "14px" }}>
             Замечания с фото уйдут владельцу. Решение по залогу принимает владелец — водитель залог не удерживает и денег с клиента не берёт. Клиента нет на месте — фото и геометка, на возражения у клиента 24 часа.
           </p>
           <ActsPanel orderId={order.id} as="driver" status={order.status} rights={actRights(order, d.session.userId)} kit={kit} acts={acts} />

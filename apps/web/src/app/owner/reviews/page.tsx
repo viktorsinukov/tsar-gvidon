@@ -47,8 +47,8 @@ export default async function OwnerReviews({ searchParams }: { searchParams: Pro
     return `/owner/reviews${s ? `?${s}` : ""}`;
   };
   const allAvg = avg ? avg.toLocaleString("ru-RU", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : "—";
-  const chipOn = { display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "40px", padding: "0 14px", borderRadius: "10px", background: "#15263b", color: "#ffffff", font: "800 14px var(--font-manrope)", textDecoration: "none" } as const;
-  const chipOff = { ...chipOn, background: "#ffffff", color: "#15263b", border: "1.5px solid #e2e5ea" } as const;
+  const chipOn = { display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "0 14px", borderRadius: "12px", background: "#15263b", color: "#ffffff", font: "800 14px var(--font-manrope)", textDecoration: "none" } as const;
+  const chipOff = { ...chipOn, background: "#ffffff", color: "#15263b", border: "1.5px solid #e6e0d6" } as const;
 
   return (
     <>
@@ -63,7 +63,7 @@ export default async function OwnerReviews({ searchParams }: { searchParams: Pro
           </a>
           <details style={{ position: "relative" }}>
             <summary style={{ ...(bath ? chipOn : chipOff), listStyle: "none", cursor: "pointer", minWidth: "240px", justifyContent: "space-between" }}>{bath ? bath.title : "Выбрать баню"} ▾</summary>
-            <div style={{ position: "absolute", zIndex: 5, top: "46px", left: 0, minWidth: "min(260px, calc(100vw - 32px))", padding: "6px", borderRadius: "10px", background: "#ffffff", border: "1px solid #e2e5ea", boxShadow: "0 8px 24px rgba(21,38,59,.14)", display: "flex", flexDirection: "column" }}>
+            <div style={{ position: "absolute", zIndex: 5, top: "46px", left: 0, minWidth: "min(260px, calc(100vw - 32px))", padding: "6px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e6e0d6", boxShadow: "0 8px 24px rgba(21,38,59,.14)", display: "flex", flexDirection: "column" }}>
               {baths.map((b) => (
                 <a key={b.id} href={q({ bath: b.id })} style={{ padding: "8px 10px", borderRadius: "8px", textDecoration: "none", fontWeight: 700, fontSize: "14px" }}>
                   {b.title}
@@ -91,15 +91,15 @@ export default async function OwnerReviews({ searchParams }: { searchParams: Pro
             {bath ? "" : ` по ${baths.length} ${plural(baths.length, "бане", "баням", "баням")}`}
           </span>
           {dist.map((d) => (
-            <div key={d.s} style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px" }}>
+            <div key={d.s} style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px" }}>
               <span style={{ minWidth: "28px" }}>{d.s} ★</span>
-              <span style={{ flex: 1, height: "6px", borderRadius: "3px", background: "#e2e5ea" }}>
-                <span style={{ display: "block", width: `${Math.round((d.n / max) * 100)}%`, height: "100%", borderRadius: "3px", background: "#c9962f" }} />
+              <span style={{ flex: 1, height: "6px", borderRadius: "8px", background: "#e6e0d6" }}>
+                <span style={{ display: "block", width: `${Math.round((d.n / max) * 100)}%`, height: "100%", borderRadius: "8px", background: "#c9962f" }} />
               </span>
               <span style={{ minWidth: "24px", textAlign: "right" }}>{d.n}</span>
             </div>
           ))}
-          <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "10px", borderTop: "1px solid #e2e5ea" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "10px", borderTop: "1px solid #e6e0d6" }}>
             <span className="tag">ПОДАРОК ЗА ОТЗЫВ</span>
             <span style={{ font: "800 11px var(--font-manrope)", color: "#3e6a4a" }}>БЕСПЛАТНО</span>
           </div>
@@ -114,8 +114,8 @@ export default async function OwnerReviews({ searchParams }: { searchParams: Pro
           ) : (
             <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }} data-testid="owner-reviews">
               {reviews.map((r) => (
-                <li key={r.id} style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "16px 0", borderBottom: "1px solid #e2e5ea" }}>
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", fontSize: "13px" }}>
+                <li key={r.id} style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "16px 0", borderBottom: "1px solid #e6e0d6" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", fontSize: "14px" }}>
                     <span className="pill" style={{ background: "#f9eeda", color: "#7b3f22" }}>
                       {r.bath.title}
                     </span>
@@ -127,9 +127,9 @@ export default async function OwnerReviews({ searchParams }: { searchParams: Pro
                     </span>
                     {r.status === "hidden" && <span className="pill">скрыт модератором</span>}
                   </div>
-                  {r.text && <p style={{ margin: 0, fontSize: "15px" }}>{r.text}</p>}
+                  {r.text && <p style={{ margin: 0, fontSize: "16px" }}>{r.text}</p>}
                   {r.reply ? (
-                    <div style={{ padding: "10px 14px", borderRadius: "10px", background: "#ffffff", borderLeft: "3px solid #c9962f" }}>
+                    <div style={{ padding: "10px 14px", borderRadius: "12px", background: "#ffffff", borderLeft: "3px solid #c9962f" }}>
                       <span className="tag">ВАШ ОТВЕТ</span>
                       <p style={{ margin: "2px 0 0", fontSize: "14px" }}>{r.reply}</p>
                     </div>

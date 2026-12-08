@@ -31,8 +31,8 @@ const GIFTS = [
 
 const rubS = (n: number | null | undefined) => (n || n === 0 ? `${n.toLocaleString("ru-RU")} ₽` : "—");
 const lbl: CSSProperties = { display: "flex", flexDirection: "column", gap: "4px", font: "800 11px var(--font-manrope)", letterSpacing: ".12em", color: "#5a4a3c" };
-const inp: CSSProperties = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "10px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "600 15px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" };
-const stepBtn: CSSProperties = { width: "32px", height: "32px", flex: "none", borderRadius: "8px", border: "1.5px solid #e2e5ea", background: "#ffffff", font: "800 16px var(--font-manrope)", color: "#15263b", cursor: "pointer" };
+const inp: CSSProperties = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "600 16px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" };
+const stepBtn: CSSProperties = { width: "32px", height: "32px", flex: "none", borderRadius: "8px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 16px var(--font-manrope)", color: "#15263b", cursor: "pointer" };
 const valBox: CSSProperties = { minWidth: "76px", height: "34px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", border: "1.5px solid #15263b", font: "800 14px var(--font-manrope)" };
 
 function Card({ title, children, aside, style }: { title: string; children: ReactNode; aside?: ReactNode; style?: CSSProperties }) {
@@ -49,12 +49,12 @@ function Card({ title, children, aside, style }: { title: string; children: Reac
 
 function Switch({ on, label, onChange, note }: { on: boolean; label: string; onChange: (v: boolean) => void; note?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} data-testid="wizard-switch" onClick={() => onChange(!on)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", padding: "12px 14px", borderRadius: "12px", border: `1.5px solid ${on ? "#3e6a4a" : "#e2e5ea"}`, background: on ? "#e5f4e4" : "#ffffff", textAlign: "left", cursor: "pointer" }}>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} data-testid="wizard-switch" onClick={() => onChange(!on)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", padding: "12px 14px", borderRadius: "12px", border: `1.5px solid ${on ? "#3e6a4a" : "#e6e0d6"}`, background: on ? "#e5f4e4" : "#ffffff", textAlign: "left", cursor: "pointer" }}>
       <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
         <strong style={{ font: "800 14px var(--font-manrope)", color: "#15263b" }}>{label}</strong>
         {note && <span style={{ font: "600 11px var(--font-manrope)", color: "#5a4a3c" }}>{note}</span>}
       </span>
-      <span style={{ position: "relative", flex: "none", width: "40px", height: "22px", borderRadius: "11px", background: on ? "#3e6a4a" : "#a09a92" }}>
+      <span style={{ position: "relative", flex: "none", width: "40px", height: "22px", borderRadius: "11px", background: on ? "#3e6a4a" : "#6f6a64" }}>
         <span style={{ position: "absolute", top: "3px", left: on ? "21px" : "3px", width: "16px", height: "16px", borderRadius: "50%", background: "#ffffff" }} />
       </span>
     </button>
@@ -272,7 +272,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
           const cur = s.n === step;
           const done = s.n < step || (!missingStep(s.n) && s.n !== step && view.missing.length < 8);
           return (
-            <button key={s.n} type="button" aria-current={cur ? "step" : undefined} aria-label={`Шаг ${s.n}: ${s.label}`} onClick={() => void go(s.n)} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px 14px", borderRadius: "12px", border: 0, borderBottom: `4px solid ${cur || s.n < step ? "#c9962f" : "#e2e5ea"}`, background: cur ? "#fbf3e0" : "#f4f5f7", font: "700 14px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}>
+            <button key={s.n} type="button" aria-current={cur ? "step" : undefined} aria-label={`Шаг ${s.n}: ${s.label}`} onClick={() => void go(s.n)} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px 14px", borderRadius: "12px", border: 0, borderBottom: `4px solid ${cur || s.n < step ? "#c9962f" : "#e6e0d6"}`, background: cur ? "#fbf3e0" : "#f6f3ee", font: "700 14px var(--font-manrope)", color: "#15263b", cursor: "pointer", textAlign: "left" }}>
               <span style={{ flex: "none", width: "26px", height: "26px", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", background: cur || s.n < step ? "#15263b" : "#ffffff", color: cur || s.n < step ? "#ffffff" : "#5a4a3c", fontWeight: 800 }}>{s.n < step && done ? "✓" : s.n}</span>
               {s.label}
               {missingStep(s.n) && <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#c9962f" }} aria-label="нужно заполнить" />}
@@ -357,12 +357,12 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
               )}
               <Switch on={hourlyOn} label="⏱ Сдаю почасово" onChange={setHourlyOn} />
               {hourlyOn && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e2e5ea" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e6e0d6" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                     <strong style={{ fontSize: "14px" }}>Минимальный заказ</strong>
                     <span style={{ display: "flex", flexWrap: "wrap", gap: "4px" }} role="radiogroup" aria-label="Минимальный заказ">
                       {[1, 2, 3, 4, 5, 6].map((h) => (
-                        <button key={h} type="button" role="radio" aria-checked={minHours === h} aria-label={`Минимум ${h} ч`} onClick={() => setMinHours(h)} style={{ minWidth: "38px", height: "30px", borderRadius: "8px", border: `1.5px solid ${minHours === h ? "#15263b" : "#e2e5ea"}`, background: minHours === h ? "#15263b" : "#ffffff", color: minHours === h ? "#ffffff" : "#15263b", font: "800 12px var(--font-manrope)", cursor: "pointer" }}>
+                        <button key={h} type="button" role="radio" aria-checked={minHours === h} aria-label={`Минимум ${h} ч`} onClick={() => setMinHours(h)} style={{ minWidth: "38px", height: "30px", borderRadius: "8px", border: `1.5px solid ${minHours === h ? "#15263b" : "#e6e0d6"}`, background: minHours === h ? "#15263b" : "#ffffff", color: minHours === h ? "#ffffff" : "#15263b", font: "800 12px var(--font-manrope)", cursor: "pointer" }}>
                           {h} ч
                         </button>
                       ))}
@@ -377,14 +377,14 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                   ).map(([t, sub, aria, v, set]) => (
                     <div key={aria} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                       <span style={{ display: "flex", flexDirection: "column" }}>
-                        <strong style={{ fontSize: "13px" }}>{t}</strong>
+                        <strong style={{ fontSize: "14px" }}>{t}</strong>
                         <span style={{ fontSize: "11px", color: "#7b3f22" }}>{sub}</span>
                       </span>
                       <Stepper label={aria} value={v} onChange={set} step={100} />
                     </div>
                   ))}
                   <span style={{ fontSize: "11px", color: "#5a4a3c" }}>Больше 12 ч — по цене суток. Почасовой заказ никогда не выйдет дороже суток.</span>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "10px 12px", borderRadius: "10px", background: "#fbf3e0", fontSize: "12px" }} data-testid="hour-calc">
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "10px 12px", borderRadius: "12px", background: "#fbf3e0", fontSize: "12px" }} data-testid="hour-calc">
                     <strong>Так посчитаем клиенту:</strong>
                     {[minHours, Math.max(minHours + 1, 4), 6, 10].map((h) => {
                       const c = hourCalc(h);
@@ -400,7 +400,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                   </div>
                 </div>
               )}
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e2e5ea" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e6e0d6" }}>
                 <strong style={{ fontSize: "14px" }}>Когда возите эту баню</strong>
                 {(
                   [
@@ -408,7 +408,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                     ["Забор от клиента", "Забор", pWin, setPWin],
                   ] as const
                 ).map(([t, aria, w, set]) => (
-                  <div key={aria} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "13px" }}>
+                  <div key={aria} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "14px" }}>
                     <span>{t}</span>
                     <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" }}>
                       с <Stepper label={`${aria} с`} value={w[0]!} onChange={(v) => set([Math.min(v, w[1]! - 30), w[1]!])} step={30} max={1410} format={formatHHMM} />
@@ -442,7 +442,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                   }}
                 />
                 {cities.length > 0 && (
-                  <ul role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, margin: "4px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "10px", boxShadow: "0 8px 24px rgba(21,38,59,.18)", letterSpacing: 0 }}>
+                  <ul role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, margin: "4px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "12px", boxShadow: "0 8px 24px rgba(21,38,59,.18)", letterSpacing: 0 }}>
                     {cities.map((c) => (
                       <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
                         <button
@@ -452,7 +452,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                             setBasePt({ lat: c.lat, lng: c.lng });
                             setCities([]);
                           }}
-                          style={{ width: "100%", minHeight: "40px", padding: "0 12px", border: 0, background: "#fff", textAlign: "left", font: "600 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
+                          style={{ width: "100%", minHeight: "44px", padding: "0 12px", border: 0, background: "#fff", textAlign: "left", font: "600 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
                         >
                           {c.name} <span style={{ color: "#5a4a3c", fontSize: "12px" }}>{c.region}</span>
                         </button>
@@ -477,7 +477,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                 ДОСТАВКА
                 <span style={{ ...inp, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   {deliveryPrice} ₽/км · до {view.delivery.radiusKm ?? 30} км
-                  <a href="/owner/delivery" style={{ fontSize: "13px", fontWeight: 800 }}>
+                  <a href="/owner/delivery" style={{ fontSize: "14px", fontWeight: 800 }}>
                     изменить
                   </a>
                 </span>
@@ -486,7 +486,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
           </div>
           <Photos view={view} onChanged={reload} />
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
-            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(2)} style={{ minHeight: "52px", padding: "0 28px" }}>
+            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(2)} style={{ minHeight: "48px", padding: "0 28px" }}>
               Дальше — что внутри →
             </button>
           </div>
@@ -505,7 +505,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                 {Object.entries(def.items).map(([k, label]) => {
                   const on = k in (checklist[g] ?? {});
                   return (
-                    <div key={k} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", minHeight: "34px" }}>
+                    <div key={k} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", minHeight: "44px" }}>
                       <label className="chk" style={{ flex: "1 1 160px" }}>
                         <input
                           type="checkbox"
@@ -521,7 +521,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                         />
                         {label}
                       </label>
-                      {on && <input aria-label={`${label}: уточнение`} value={checklist[g]?.[k] ?? ""} maxLength={60} placeholder="уточнение" onChange={(e) => setChecklist((c) => ({ ...c, [g]: { ...(c[g] ?? {}), [k]: e.target.value } }))} style={{ ...inp, height: "34px", width: "150px", fontSize: "13px" }} />}
+                      {on && <input aria-label={`${label}: уточнение`} value={checklist[g]?.[k] ?? ""} maxLength={60} placeholder="уточнение" onChange={(e) => setChecklist((c) => ({ ...c, [g]: { ...(c[g] ?? {}), [k]: e.target.value } }))} style={{ ...inp, height: "34px", width: "150px", fontSize: "14px" }} />}
                     </div>
                   );
                 })}
@@ -532,7 +532,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
             <button type="button" className="pbtn line" onClick={() => void go(1)}>
               ← Назад
             </button>
-            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(3)} style={{ minHeight: "52px", padding: "0 28px" }}>
+            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(3)} style={{ minHeight: "48px", padding: "0 28px" }}>
               Дальше — комплект и допы →
             </button>
           </div>
@@ -543,7 +543,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(440px, 100%), 1fr))", gap: "16px", alignItems: "start" }}>
             <Card title="Входит в комплект — бесплатно">
-              <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Что клиент получит в цене аренды. Количество и уточнение — обязательно.</span>
+              <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Что клиент получит в цене аренды. Количество и уточнение — обязательно.</span>
               <div style={{ display: "grid", gridTemplateColumns: "minmax(140px, 1.3fr) minmax(80px, .8fr) minmax(120px, 1.4fr)", gap: "8px", alignItems: "center", fontSize: "14px" }} data-testid="kit-table">
                 <span className="tag" style={{ color: "#5a4a3c" }}>
                   ПОЗИЦИЯ
@@ -575,7 +575,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
             </Card>
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <Card title="Платные допы и ваши цены">
-                <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Отметьте, что можете привезти. Цены подставлены средние — поменяйте на свои. Допы общие для всех ваших бань.</span>
+                <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Отметьте, что можете привезти. Цены подставлены средние — поменяйте на свои. Допы общие для всех ваших бань.</span>
                 {(Object.keys(EXTRA_CATEGORIES) as ExtraCategory[]).map((cg) => {
                   const items = cat.map((c, i) => ({ c, i })).filter(({ c }) => c.category === cg && (allCat || c.top || c.on));
                   if (!items.length) return null;
@@ -607,7 +607,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                   <span style={{ font: "800 11px var(--font-manrope)", color: "#3e6a4a" }}>ТАРИФ «БРЕНД»</span>
                 </div>
                 {brand.owned.length > 0 && <p style={{ margin: 0, fontSize: "14px" }}>Уже есть у вас: {brand.owned.join(", ")} — они автоматически доступны и для этой бани.</p>}
-                <p style={{ margin: 0, fontSize: "13px", color: "#5a4a3c" }}>Инвентарь общий для всех ваших бань. Добавьте бассейн, шатёр или мангал — и баня будет продаваться лучше.</p>
+                <p style={{ margin: 0, fontSize: "14px", color: "#5a4a3c" }}>Инвентарь общий для всех ваших бань. Добавьте бассейн, шатёр или мангал — и баня будет продаваться лучше.</p>
                 <a href="/owner/brand" className="pbtn" style={{ justifyContent: "center" }} onClick={() => void saveStep(3)}>
                   ★ Купить и разместить фирменные допы →
                 </a>
@@ -619,11 +619,11 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                     <h2>Ваши чаны и купели рядом с этой баней</h2>
                     <span style={{ font: "800 11px var(--font-manrope)", color: "#7b3f22" }}>ПЛАТНАЯ УСЛУГА</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: "13px", lineHeight: "19px" }}>
+                  <p style={{ margin: 0, fontSize: "14px", lineHeight: "19px" }}>
                     У вас есть отдельно сдаваемые: <b>{tubs.join(", ")}</b>. Услуга «Показ допов» показывает их клиенту прямо под этой баней — в поиске и в блоке «Ещё у этого владельца» с кнопкой «Заказать». Без услуги чан виден только в вашем профиле.
                   </p>
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", padding: "12px", borderRadius: "12px", background: svcOn ? "#e5f4e4" : "#ffffff", border: `1.5px solid ${svcOn ? "#3e6a4a" : "#c9962f"}` }}>
-                    <span style={{ flex: 1, display: "flex", flexDirection: "column", fontSize: "13px" }}>
+                    <span style={{ flex: 1, display: "flex", flexDirection: "column", fontSize: "14px" }}>
                       <b>{svcOn ? "✓ «Показ допов» подключена · 2 000 ₽/мес" : "«Показ допов» не подключена"}</b>
                       <span className="muted">{svcOn ? "Списывается из выплат. Действует для всех ваших бань." : "2 000 ₽/мес из выплат · для всех ваших бань"}</span>
                     </span>
@@ -647,7 +647,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
             <button type="button" className="pbtn line" onClick={() => void go(2)}>
               ← Назад
             </button>
-            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(4)} style={{ minHeight: "52px", padding: "0 28px" }}>
+            <button type="button" className="pbtn" disabled={busy} onClick={() => void go(4)} style={{ minHeight: "48px", padding: "0 28px" }}>
               Дальше — правила и видео →
             </button>
           </div>
@@ -658,7 +658,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(360px, 100%), 1fr))", gap: "16px", alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "16px", gridColumn: "span 1", minWidth: 0 }}>
             <Card title="Отмена брони" aside={<span className="tag">ПРАВИЛО ПЛАТФОРМЫ</span>}>
-              <span style={{ fontSize: "13px", color: "#5a4a3c" }} data-testid="cancel-rule">
+              <span style={{ fontSize: "14px", color: "#5a4a3c" }} data-testid="cancel-rule">
                 Одинаково для всех бань — владелец не меняет. Клиент видит эти условия до оплаты. Удержанная сумма делится пополам: половина — вам в выплату, половина — платформе.
               </span>
               {(
@@ -668,7 +668,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                   ["30 %", "отмена менее чем за 3 ч — удерживаем с клиента", "15 % вам"],
                 ] as const
               ).map(([p, t, you]) => (
-                <div key={p} style={{ display: "flex", gap: "12px", alignItems: "baseline", fontSize: "13px" }}>
+                <div key={p} style={{ display: "flex", gap: "12px", alignItems: "baseline", fontSize: "14px" }}>
                   <strong style={{ minWidth: "44px", fontSize: "18px" }}>{p}</strong>
                   <span>
                     {t}
@@ -681,7 +681,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                   </span>
                 </div>
               ))}
-              <p style={{ margin: 0, padding: "10px 12px", borderRadius: "10px", background: "#ffffff", fontSize: "13px" }}>
+              <p style={{ margin: 0, padding: "10px 12px", borderRadius: "12px", background: "#ffffff", fontSize: "14px" }}>
                 📵 <b>Контакты — за 3 часа до доставки.</b> Раньше ни вы, ни клиент не видите телефонов друг друга: только чат платформы. За 3 часа до доставки телефоны открываются обоим.
               </p>
               <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Интервалы доставки и забора, почасовые цены и ночные заказы задаются на шаге «Основное и фото» → «Цена и где стоит».</span>
@@ -697,7 +697,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
               <span style={{ fontSize: "12px", color: "#5a4a3c" }}>Клиент увидит эту сумму до оплаты. Удержание — только по фото-акту при сдаче.</span>
             </Card>
             <Card title="Инструкция к бане — видео" aside={<span className="pill ok">РЕКОМЕНДУЕМ</span>}>
-              <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Клиент увидит видео в приложении, когда баню привезут. Не придётся каждый раз объяснять, где что включается.</span>
+              <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Клиент увидит видео в приложении, когда баню привезут. Не придётся каждый раз объяснять, где что включается.</span>
               {view.video && <video src={view.video.url} controls style={{ width: "100%", maxWidth: "260px", aspectRatio: "9 / 16", borderRadius: "12px", background: "#15263b" }} data-testid="bath-video" />}
               <label className="pbtn dark" style={{ alignSelf: "flex-start", cursor: "pointer" }}>
                 {videoBusy ? "Загрузка…" : view.video ? "Заменить видео" : "Загрузить видео"}
@@ -745,7 +745,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
             <Card title="Подарок за отзыв">
               <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }} role="radiogroup" aria-label="Подарок за отзыв">
                 {GIFTS.map(([k, t]) => (
-                  <button key={k} type="button" role="radio" aria-checked={gift === k} onClick={() => setGift(k)} className={gift === k ? "pill navy" : "pill"} style={{ border: 0, minHeight: "34px", padding: "0 12px", cursor: "pointer" }}>
+                  <button key={k} type="button" role="radio" aria-checked={gift === k} onClick={() => setGift(k)} className={gift === k ? "pill navy" : "pill"} style={{ border: 0, minHeight: "44px", padding: "0 12px", cursor: "pointer" }}>
                     {t}
                   </button>
                 ))}
@@ -764,7 +764,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                 ["Инструкция", view.video ? `▶ видео, ${chapters.length} разделов` : "видео пока нет"],
               ] as const
             ).map(([k, v]) => (
-              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "8px 0", borderBottom: "1px solid #e2e5ea", fontSize: "13px" }}>
+              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "8px 0", borderBottom: "1px solid #e6e0d6", fontSize: "14px" }}>
                 <span className="muted">{k}</span>
                 <strong style={{ textAlign: "right" }}>{v}</strong>
               </div>
@@ -779,7 +779,7 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                     {view.missing.map((m) => (
                       <li key={`${m.step}-${m.field}`}>
                         {m.message}{" "}
-                        <button type="button" onClick={() => void go(STEP_OF[m.step] as Step)} style={{ border: 0, padding: 0, background: "transparent", textDecoration: "underline", font: "700 13px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
+                        <button type="button" onClick={() => void go(STEP_OF[m.step] as Step)} style={{ border: 0, padding: 0, background: "transparent", textDecoration: "underline", font: "700 14px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}>
                           шаг {STEP_OF[m.step]}
                         </button>
                       </li>
@@ -795,11 +795,11 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
                 ← Назад
               </button>
               {canSubmit ? (
-                <button type="button" className="pbtn" disabled={busy || view.missing.length > 0} onClick={() => void submit()} style={{ minHeight: "52px", padding: "0 28px" }}>
+                <button type="button" className="pbtn" disabled={busy || view.missing.length > 0} onClick={() => void submit()} style={{ minHeight: "48px", padding: "0 28px" }}>
                   Отправить на проверку
                 </button>
               ) : (
-                <button type="button" className="pbtn" disabled={busy} onClick={() => void saveStep(4)} style={{ minHeight: "52px", padding: "0 28px" }}>
+                <button type="button" className="pbtn" disabled={busy} onClick={() => void saveStep(4)} style={{ minHeight: "48px", padding: "0 28px" }}>
                   Сохранить правила
                 </button>
               )}
@@ -865,12 +865,12 @@ function Photos({ view, onChanged }: { view: BathView; onChanged: () => Promise<
             {t}
           </div>
         ))}
-        <label style={{ height: "100px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "12px", border: "2px dashed #a09a92", font: "800 12px var(--font-manrope)", letterSpacing: ".1em", color: "#5a4a3c", cursor: "pointer", background: "#ffffff" }}>
+        <label style={{ height: "100px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "12px", border: "2px dashed #6f6a64", font: "800 12px var(--font-manrope)", letterSpacing: ".1em", color: "#5a4a3c", cursor: "pointer", background: "#ffffff" }}>
           {busy ? "ЗАГРУЗКА…" : "+ ФОТО"}
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={(e) => void upload(e.target.files)} aria-label="Добавить фото" style={{ position: "absolute", width: "1px", height: "1px", opacity: 0 }} />
         </label>
       </div>
-      <span style={{ fontSize: "13px", color: "#5a4a3c" }}>
+      <span style={{ fontSize: "14px", color: "#5a4a3c" }}>
         Минимум {MIN_PHOTOS} фото, до {MAX_PHOTOS}. Документы на прицеп (СТС) — для проверки, клиенты их не видят. Фото сверим с другими площадками, чтобы не было дублей.
       </span>
       {error && (

@@ -188,12 +188,12 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                 Фото появятся после модерации
               </div>
             ) : (
-              <a href={`/api/media/${photos[0]}?w=1600`} target="_blank" rel="noopener" style={{ gridRow: "span 2", display: "block", background: "#ebdfca" }}>
+              <a href={`/api/media/${photos[0]}?w=1600`} target="_blank" rel="noopener" style={{ gridRow: "span 2", display: "block", background: "#ece3d3" }}>
                 <img src={`/api/media/${photos[0]}?w=1280`} alt={`${bath.title}, фото 1`} fetchPriority="high" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               </a>
             )}
             {tiles.map((id, i) => (
-              <a key={id} href={`/api/media/${id}?w=1600`} target="_blank" rel="noopener" style={{ position: "relative", display: "block", background: "#ebdfca", gridColumn: tiles.length === 1 ? "span 2" : undefined, gridRow: tiles.length === 1 ? "span 2" : tiles.length === 2 ? "span 2" : undefined }}>
+              <a key={id} href={`/api/media/${id}?w=1600`} target="_blank" rel="noopener" style={{ position: "relative", display: "block", background: "#ece3d3", gridColumn: tiles.length === 1 ? "span 2" : undefined, gridRow: tiles.length === 1 ? "span 2" : tiles.length === 2 ? "span 2" : undefined }}>
                 <img src={`/api/media/${id}?w=640`} alt={`${bath.title}, фото ${i + 2}`} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 {i === tiles.length - 1 && photos.length > 5 && (
                   <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(12,22,36,.55)", color: "#f3e9d8", font: "700 12px var(--font-manrope)", letterSpacing: ".08em" }}>ЕЩЁ {photos.length - 5} ФОТО</span>
@@ -209,31 +209,31 @@ export default async function BathPage({ params, searchParams }: { params: Promi
             <div style={{ flex: "999 1 600px", minWidth: 0, display: "flex", flexDirection: "column", gap: "24px" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                  {bath.owner.tariff === "brand" && <span style={{ padding: "4px 10px", borderRadius: "6px", background: "#c9962f", font: "800 11px var(--font-manrope)", letterSpacing: ".1em" }}>ЦАРЬ ГВИДОН</span>}
-                  {bath.owner.verified && <span style={{ padding: "4px 10px", borderRadius: "6px", background: "#e3eee3", color: "#3e6a4a", font: "800 11px var(--font-manrope)", letterSpacing: ".1em" }}>✓ ВЛАДЕЛЕЦ ПРОВЕРЕН</span>}
+                  {bath.owner.tariff === "brand" && <span style={{ padding: "4px 10px", borderRadius: "8px", background: "#c9962f", font: "800 11px var(--font-manrope)", letterSpacing: ".1em" }}>ЦАРЬ ГВИДОН</span>}
+                  {bath.owner.verified && <span style={{ padding: "4px 10px", borderRadius: "8px", background: "#e5f4e4", color: "#3e6a4a", font: "800 11px var(--font-manrope)", letterSpacing: ".1em" }}>✓ ВЛАДЕЛЕЦ ПРОВЕРЕН</span>}
                 </div>
-                <h1 style={{ margin: 0, fontSize: "34px", lineHeight: "40px", fontWeight: 800 }}>{bath.title}</h1>
-                <span style={{ fontSize: "15px", color: "#5a4a3c" }}>
+                <h1 style={{ margin: 0, fontSize: "32px", lineHeight: "40px", fontWeight: 800 }}>{bath.title}</h1>
+                <span style={{ fontSize: "16px", color: "#5a4a3c" }}>
                   {[BATH_TYPES[bath.type as keyof typeof BATH_TYPES], city ? `база: ${city}` : null, km !== null ? `${Math.round(km)} км от вашего адреса` : null].filter(Boolean).join(" · ")}
                 </span>
                 {bath.description && <p style={{ margin: "4px 0 0", fontSize: "16px", lineHeight: "26px", whiteSpace: "pre-line" }}>{bath.description}</p>}
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "10px" }} data-testid="bath-rating">
-                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e2e5ea", display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <span style={{ fontSize: "22px", fontWeight: 800 }}>{rating ? `★ ${rating.avg.toFixed(1).replace(".", ",")}` : "★ —"}</span>
+                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e6e0d6", display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontSize: "24px", fontWeight: 800 }}>{rating ? `★ ${rating.avg.toFixed(1).replace(".", ",")}` : "★ —"}</span>
                   <span style={{ fontSize: "12px", color: "#5a4a3c" }}>рейтинг</span>
                 </div>
-                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e2e5ea", display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <span style={{ fontSize: "22px", fontWeight: 800 }}>{rating?.count ?? 0}</span>
+                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e6e0d6", display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontSize: "24px", fontWeight: 800 }}>{rating?.count ?? 0}</span>
                   <span style={{ fontSize: "12px", color: "#5a4a3c" }}>{plural(rating?.count ?? 0, "отзыв", "отзыва", "отзывов")} после заказов</span>
                 </div>
-                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e2e5ea", display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <span style={{ fontSize: "22px", fontWeight: 800 }}>{bath.year ?? "—"}</span>
+                <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #e6e0d6", display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontSize: "24px", fontWeight: 800 }}>{bath.year ?? "—"}</span>
                   <span style={{ fontSize: "12px", color: "#5a4a3c" }}>год производства</span>
                 </div>
                 <div style={{ padding: "14px 16px", borderRadius: "12px", border: "1.5px solid #c9962f", background: "#fbf3e0", display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <span style={{ fontSize: "22px", fontWeight: 800 }}>{bath.steamCount}</span>
+                  <span style={{ fontSize: "24px", fontWeight: 800 }}>{bath.steamCount}</span>
                   <span style={{ fontSize: "12px", color: "#5a4a3c" }}>парений через «Царь Гвидон»</span>
                 </div>
               </div>
@@ -263,7 +263,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                       <div key={g} style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                         <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: ".12em", color: "#7b3f22", marginBottom: "3px" }}>{def.title.toUpperCase()}</span>
                         {rows.map((it) => (
-                          <div key={it.name} style={{ display: "flex", gap: "6px", fontSize: "13px", lineHeight: "19px", color: it.on ? "#15263b" : "#6f6a64" }}>
+                          <div key={it.name} style={{ display: "flex", gap: "6px", fontSize: "14px", lineHeight: "19px", color: it.on ? "#15263b" : "#6f6a64" }}>
                             <span style={{ width: "12px", fontWeight: 800, color: it.on ? "#3e6a4a" : "#6f6a64" }}>{it.on ? "✓" : "—"}</span>
                             <span style={{ flex: 1 }}>{it.name}</span>
                             <span style={{ color: "#5a4a3c" }}>{it.on ? it.val : ""}</span>
@@ -285,7 +285,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "8px 24px" }} data-testid="kit">
                     {bath.kit.map((k) => (
-                      <div key={k.item} style={{ display: "flex", gap: "10px", alignItems: "baseline", padding: "8px 0", borderBottom: "1px solid #e2e5ea", fontSize: "14px" }}>
+                      <div key={k.item} style={{ display: "flex", gap: "10px", alignItems: "baseline", padding: "8px 0", borderBottom: "1px solid #e6e0d6", fontSize: "14px" }}>
                         <strong style={{ minWidth: "64px", color: "#9a5b34", fontVariantNumeric: "tabular-nums" }}>{k.qty}</strong>
                         <span style={{ flex: 1 }}>
                           <strong>{k.label}</strong>
@@ -294,7 +294,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                       </div>
                     ))}
                   </div>
-                  <span style={{ display: "block", marginTop: "10px", fontSize: "13px", color: "#5a4a3c" }}>Нужно больше? Дополнительные веники, шапки и полотенца — в блоке «Добавить к заказу» справа.</span>
+                  <span style={{ display: "block", marginTop: "10px", fontSize: "14px", color: "#5a4a3c" }}>Нужно больше? Дополнительные веники, шапки и полотенца — в блоке «Добавить к заказу» справа.</span>
                 </div>
               )}
 
@@ -313,18 +313,18 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                     const mine = mineDay(d);
                     const b = !mine && busyDay(d);
                     return (
-                      <span key={d} className="day" style={{ background: mine ? "#c9962f" : b ? "#e2e5ea" : "#ffffff", color: b ? "#7a6a5c" : "#15263b", textDecoration: b ? "line-through" : "none" }} aria-label={`${d} ${MONTHS_GEN[month]}${mine ? ", ваши даты" : b ? ", занято" : ""}`}>
+                      <span key={d} className="day" style={{ background: mine ? "#c9962f" : b ? "#e6e0d6" : "#ffffff", color: b ? "#6f6a64" : "#15263b", textDecoration: b ? "line-through" : "none" }} aria-label={`${d} ${MONTHS_GEN[month]}${mine ? ", ваши даты" : b ? ", занято" : ""}`}>
                         {d}
                       </span>
                     );
                   })}
                 </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginTop: "12px", fontSize: "13px", color: "#5a4a3c" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginTop: "12px", fontSize: "14px", color: "#5a4a3c" }}>
                   <span>
-                    <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "3px", background: "#c9962f" }} /> ваши даты
+                    <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "8px", background: "#c9962f" }} /> ваши даты
                   </span>
                   <span>
-                    <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "3px", background: "#e2e5ea" }} /> занято
+                    <span style={{ display: "inline-block", width: "12px", height: "12px", borderRadius: "8px", background: "#e6e0d6" }} /> занято
                   </span>
                   <span>
                     В {MONTHS[month]} занята {busyCount} {plural(busyCount, "день", "дня", "дней")} из {daysIn}
@@ -348,7 +348,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                       lines={point && !q.self ? [{ id: "way", from: { lat: Math.round(bath.point.lat * 100) / 100, lng: Math.round(bath.point.lng * 100) / 100 }, to: point, label: km !== null ? `${Math.round(km)} км` : undefined, primary: true }] : []}
                     />
                   </div>
-                  <span style={{ fontSize: "13px", color: "#5a4a3c" }}>Стоянка показана примерно, с точностью до километра. Пунктир — зона, куда владелец возит баню.</span>
+                  <span style={{ fontSize: "14px", color: "#5a4a3c" }}>Стоянка показана примерно, с точностью до километра. Пунктир — зона, куда владелец возит баню.</span>
                 </div>
               )}
 
@@ -418,9 +418,9 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                       const d = new Date(r.createdAt.getTime() + 3 * 3_600_000);
                       return (
                         <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                          <span style={{ fontSize: "13px", color: "#5a4a3c" }}>
+                          <span style={{ fontSize: "14px", color: "#5a4a3c" }}>
                             {r.author} · {MONTHS_NOM[d.getUTCMonth()]} {d.getUTCFullYear()} · <span style={{ color: "#c9962f" }}>{"★".repeat(r.rating)}</span>
-                            <span style={{ color: "#d9cbb3" }}>{"★".repeat(5 - r.rating)}</span> · заказ подтверждён
+                            <span style={{ color: "#c9b9a3" }}>{"★".repeat(5 - r.rating)}</span> · заказ подтверждён
                           </span>
                           {r.text && <span style={{ lineHeight: "24px" }}>{r.text}</span>}
                           {r.reply && <span style={{ marginTop: "4px", paddingLeft: "12px", borderLeft: "2px solid #c9962f", color: "#5a4a3c", fontSize: "14px" }}>Владелец: {r.reply}</span>}
@@ -444,13 +444,13 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                   brand={brandOffers}
                 />
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "24px", borderRadius: "20px", background: "#f4f5f7", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "24px", borderRadius: "20px", background: "#f6f3ee", boxShadow: "0 1px 2px rgba(21,38,59,.08), 0 6px 20px rgba(21,38,59,.08)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                     <span style={{ fontSize: "28px", fontWeight: 800 }}>от {rub(bath.pricing.prices.day3plus)}</span>
-                    <span style={{ fontSize: "13px", color: "#5a4a3c" }}>за сутки</span>
+                    <span style={{ fontSize: "14px", color: "#5a4a3c" }}>за сутки</span>
                   </div>
                   {offerError && (
-                    <p role="alert" data-testid="offer-error" style={{ margin: 0, padding: "8px 12px", borderRadius: "10px", background: "#f9eeda", color: "#7b5a12", fontSize: "14px", fontWeight: 600 }}>
+                    <p role="alert" data-testid="offer-error" style={{ margin: 0, padding: "8px 12px", borderRadius: "12px", background: "#f9eeda", color: "#7b5a12", fontSize: "14px", fontWeight: 600 }}>
                       {offerError}
                     </p>
                   )}

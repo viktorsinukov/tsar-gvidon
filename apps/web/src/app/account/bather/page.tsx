@@ -61,20 +61,20 @@ export default async function ClientBather() {
             {(r.status === "open" || r.status === "accepted") && <HealthForm requestId={r.id} guests={r.health} count={r.adults + r.kids} editable />}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(400px, 100%), 1fr))", gap: "16px" }}>
               {visible.map((o) => (
-                <article key={o.id} className="card" style={{ background: o.status === "accepted" ? "#fbf3e0" : "#f4f5f7", border: o.status === "accepted" ? "1.5px solid #c9962f" : 0 }} data-testid="bather-offer">
+                <article key={o.id} className="card" style={{ background: o.status === "accepted" ? "#fbf3e0" : "#f6f3ee", border: o.status === "accepted" ? "1.5px solid #c9962f" : 0 }} data-testid="bather-offer">
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "14px", alignItems: "center" }}>
                     <div className="ph" style={{ width: "70px", height: "70px", borderRadius: "50%", flex: "none" }}>
                       ФОТО
                     </div>
                     <div style={{ flex: "1 1 200px", display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <strong style={{ fontSize: "19px" }}>{o.name}</strong>
-                      <span className="muted" style={{ fontSize: "13px" }}>
+                      <strong style={{ fontSize: "20px" }}>{o.name}</strong>
+                      <span className="muted" style={{ fontSize: "14px" }}>
                         {o.profile?.title ?? "Банщик"} · {o.profile?.experienceYears ?? 1} {plural(o.profile?.experienceYears ?? 1, "год", "года", "лет")}
                       </span>
-                      <span style={{ fontSize: "13px" }}>{o.rating ? `★ ${o.rating.avg.toLocaleString("ru-RU")} · ${o.rating.count} ${plural(o.rating.count, "отзыв", "отзыва", "отзывов")}` : "новый мастер — пока без отзывов"}</span>
+                      <span style={{ fontSize: "14px" }}>{o.rating ? `★ ${o.rating.avg.toLocaleString("ru-RU")} · ${o.rating.count} ${plural(o.rating.count, "отзыв", "отзыва", "отзывов")}` : "новый мастер — пока без отзывов"}</span>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <strong style={{ fontSize: "26px" }}>{rub(o.price)}</strong>
+                      <strong style={{ fontSize: "28px" }}>{rub(o.price)}</strong>
                       <br />
                       <span className="muted" style={{ fontSize: "12px" }}>
                         за всё, с выездом
@@ -92,7 +92,7 @@ export default async function ClientBather() {
                     </div>
                   )}
                   {o.message && (
-                    <div style={{ padding: "10px 12px", borderRadius: "10px", background: "#ffffff" }}>
+                    <div style={{ padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
                       <span className="tag">СООБЩЕНИЕ МАСТЕРА</span>
                       <p style={{ margin: "2px 0 0", fontSize: "14px" }}>{o.message}</p>
                     </div>
@@ -100,14 +100,14 @@ export default async function ClientBather() {
                   <OfferActions requestId={r.id} offerId={o.id} batherId={o.batherId} price={rub(o.price)} name={o.name} state={r.status !== "open" && o.status === "pending" ? "closed" : o.status === "withdrawn" ? "closed" : o.status} />
                   {o.status === "accepted" && <ChoiceActions requestId={r.id} offerId={o.id} done={r.status === "done"} reviewed={Boolean(o.review)} />}
                   {o.review && (
-                    <span style={{ fontSize: "13px" }} data-testid="bather-my-review">
+                    <span style={{ fontSize: "14px" }} data-testid="bather-my-review">
                       Ваш отзыв: <span style={{ color: "#c9962f" }}>{"★".repeat(o.review.rating)}</span> {o.review.text}
                     </span>
                   )}
                 </article>
               ))}
             </div>
-            <span className="muted" style={{ fontSize: "13px" }}>
+            <span className="muted" style={{ fontSize: "14px" }}>
               Предложения действуют до {dayMon(r.expiresAt)}. Если не выберете — заявка закроется, деньги не спишутся. Правила отмены банщика — те же, что у бани.
             </span>
           </section>
