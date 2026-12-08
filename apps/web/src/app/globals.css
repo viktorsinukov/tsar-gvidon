@@ -119,3 +119,19 @@ html {
   from { scale: 1.07; }
   to { scale: 1; }
 }
+
+/* Сворачиваемый блок (страница бани, «Что внутри»): по умолчанию закрыт, кнопка «Раскрыть» */
+.gv-fold > summary::-webkit-details-marker { display: none; }
+.gv-fold-btn {
+  flex: none;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid #15263b;
+  font: 700 14px/22px var(--font-manrope), sans-serif;
+  color: #15263b;
+}
+.gv-fold > summary:hover .gv-fold-btn { background: #15263b; color: #fff; }
+.gv-fold-open { display: none; }
+.gv-fold[open] .gv-fold-open { display: inline; }
+.gv-fold[open] .gv-fold-closed { display: none; }
