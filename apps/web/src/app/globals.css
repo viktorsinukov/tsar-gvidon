@@ -177,3 +177,66 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* Кабинеты: разделы. Компьютер — столбец, кнопки внизу; телефон — шапка в одну строку и полоса разделов с прокруткой */
+.cab .cnav .cnav-links {
+  display: contents;
+}
+.cab .cnav .cnav-spacer {
+  order: 8;
+}
+.cab .cnav .cnav-footer {
+  order: 9;
+}
+.cab .cnav .cnav-bottom {
+  order: 10;
+}
+@media (max-width: 860px) {
+  .cab .cnav {
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    /* строка разделов прокручивается внутри, сама панель — не шире экрана */
+    width: 100%;
+    max-width: 100vw;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .cab .cnav .cnav-brand {
+    flex: 0 0 auto !important;
+    padding: 0 6px !important;
+  }
+  .cab .cnav .cnav-brand + .cnav-brand {
+    flex: 1 1 0 !important;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px !important;
+  }
+  .cab .cnav .cnav-links {
+    display: flex;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    padding-right: 32px;
+  }
+  .cab .cnav .cnav-links::-webkit-scrollbar {
+    display: none;
+  }
+  .cab .cnav .cnav-links a {
+    flex: none;
+    white-space: nowrap;
+    min-height: 40px !important;
+    padding: 0 14px !important;
+    border: 1px solid #2b4468;
+    font-size: 14px !important;
+  }
+  .cab .cnav .cnav-footer {
+    flex: 1 1 100%;
+  }
+}
