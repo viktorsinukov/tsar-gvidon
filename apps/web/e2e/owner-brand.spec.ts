@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginHere, mskLocal, publishedBath, randomPhone, sql, sqlValue, staffWith2FA } from "./helpers";
+import { loginHere, mskLocal, publishedBath, randomPhone, sql, sqlValue, staffIp, staffWith2FA } from "./helpers";
 
 const POOL = "Надувной бассейн 3 × 2 м";
 
@@ -40,7 +40,7 @@ test.describe("Фирменные допы «Царь Гвидон» (прото
     await owner.getByRole("tab", { name: /Вода и охлаждение/ }).click();
 
     // Отдел закупок: дата поставки и «доставлено на стоянку»
-    const staffCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.201" } });
+    const staffCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
     const staff = await staffCtx.newPage();
     await staffWith2FA(staff, "procurement");
     await staff.goto("/admin/brand");
@@ -70,7 +70,7 @@ test.describe("Фирменные допы «Царь Гвидон» (прото
 
     // Опубликованная баня: правила меняются без повторной проверки
     await owner.goto(`/owner/baths/${bathId}?step=4`);
-    await owner.getByLabel("Правила бани").fill("Не курить внутри. Дрова — только из комплекта.");
+    await owner.getByRole("textbox", { name: "Правила бани" }).fill("Не курить внутри. Дрова — только из комплекта.");
     await owner.getByRole("button", { name: "Сохранить правила" }).click();
     await expect(owner.getByTestId("wizard-message")).toContainText("Сохранено");
     await expect(owner.getByTestId("bath-status")).toHaveText("Опубликована");

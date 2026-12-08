@@ -15,7 +15,7 @@ async function becomeBather(browser: Browser, name: string, ip: string): Promise
   await page.getByLabel("Опыт, лет").fill("7");
   await page.getByLabel("Рассказ для клиентов").fill("Парю 7 лет, классика с дубом и берёзой.");
   await page.getByRole("button", { name: "Стать банщиком" }).click();
-  await expect(page.getByRole("alert")).toContainText("правила");
+  await expect(page.getByText("Нужно принять правила для банщиков.")).toBeVisible();
   await page.getByRole("checkbox", { name: /Принимаю правила/ }).check();
   await page.getByRole("button", { name: "Стать банщиком" }).click();
   await expect(page).toHaveURL(/\/master$/);

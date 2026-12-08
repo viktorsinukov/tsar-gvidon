@@ -108,7 +108,7 @@ test.describe("Этап 2: владелец заводит баню, модер�
     await expect(page.getByTestId("cancel-rule")).toContainText("Одинаково для всех бань");
     await page.getByRole("switch", { name: "Удерживать из залога, если баню сдали грязной" }).click();
     await page.getByLabel("Сумма за уборку, ₽").fill("2000");
-    await page.getByLabel("Правила бани").fill("Не курить внутри.");
+    await page.getByRole("textbox", { name: "Правила бани" }).fill("Не курить внутри.");
     await page.getByRole("radio", { name: "Веники в подарок" }).click();
     await page.getByRole("radio", { name: "Без подарка" }).click();
     await page.getByRole("radio", { name: "Скидка 10 % на следующий заказ" }).click();

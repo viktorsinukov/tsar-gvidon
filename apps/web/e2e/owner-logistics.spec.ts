@@ -83,7 +83,7 @@ test.describe("Заявки, лист сборки и доставки (прот
     await owner.getByTestId(`packing-${number}`).getByLabel(`Кто забирает: заказ ${number}`).selectOption("self");
     await expect(owner.getByTestId(`packing-${number}`).getByTestId("portal-status")).toHaveCount(0);
     expect(sqlValue(`SELECT status FROM trips WHERE order_id = '${orderId}' AND leg = 'pickup'`)).toBe("cancelled");
-    await owner.getByTestId(`packing-${number}`).getByRole("button", { name: /Свернуть заказ/ }).click();
+    await owner.getByRole("button", { name: `Свернуть заказ ${number}` }).click();
     await expect(owner.getByTestId(`packing-${number}`)).toHaveCount(0);
 
     // Доставки на неделю: выезд с назначенным своим водителем
