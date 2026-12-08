@@ -98,3 +98,24 @@ html {
     transition: none !important;
   }
 }
+
+/* Первый экран на планшете и телефоне: фото на всю высоту блока, без тёмной полосы снизу */
+@media (max-width: 1000px) {
+  .p-Main .hero-wrap {
+    top: 0 !important;
+    height: 100%;
+    width: auto !important;
+    min-width: 100%;
+    left: 50% !important;
+    transform: none !important;
+    translate: -50% 0;
+    animation-name: gv-hero-zoom-m !important;
+  }
+  .p-Main .hero-wrap img {
+    object-fit: cover;
+  }
+}
+@keyframes gv-hero-zoom-m {
+  from { scale: 1.07; }
+  to { scale: 1; }
+}
