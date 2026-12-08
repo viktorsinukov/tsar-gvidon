@@ -40,6 +40,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ru" className={`${manrope.variable} ${monomakh.variable}`}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
+        {/* Для клавиатуры и экранных дикторов: первым по Tab — переход сразу к содержимому, мимо шапки и меню */}
+        <a href="#content" className="gv-skip">
+          Перейти к содержимому
+        </a>
         {process.env.DEMO_MODE === "1" && (
           <a href="/demo" className="block bg-gold px-4 py-1 text-center text-sm font-medium text-navy" data-testid="demo-banner">
             Демо-версия: тестовые аккаунты и SMS-коды — здесь
@@ -49,7 +53,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <HeaderGate>
           <SiteHeader />
         </HeaderGate>
-        <div className="flex-1">{children}</div>
+        <div className="flex-1" id="content" tabIndex={-1}>
+          {children}
+        </div>
         <FooterGate>
           <SiteFooter />
         </FooterGate>
