@@ -5,12 +5,16 @@ test.describe("Меню главной, сертификаты и корпора
   test("пункты меню и кнопки главной ведут на свои страницы и блоки", async ({ page }) => {
     await page.goto("/");
     const menu = () => page.getByRole("navigation", { name: "Основное меню" });
+    // Пункты шапки ведут на свои внутренние страницы, а не прокручивают главную
     await menu().getByRole("link", { name: "Корпоративы" }).click();
-    await expect(page.locator("#corp")).toBeInViewport();
+    await expect(page).toHaveURL(/\/korporativy$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Несколько бань и чанов — одним заказом");
+    await expect(page.getByTestId("corp-steps")).toContainText("Отметьте галочками несколько");
     await menu().getByRole("link", { name: "Владельцам бань" }).click();
-    await expect(page.locator("#owners")).toBeInViewport();
+    await expect(page).toHaveURL(/\/become-owner|\/login/);
+    await page.goto("/");
     await page.getByRole("link", { name: "Подобрать для компании" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Баня на корпоратив");
+    await expect(page).toHaveURL(/\/korporativy$/);
     await page.goto("/");
     await page.getByRole("link", { name: "Разместить баню" }).click();
     await expect(page).toHaveURL(/\/become-owner|\/login/);

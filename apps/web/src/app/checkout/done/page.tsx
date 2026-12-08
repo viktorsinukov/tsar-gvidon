@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClearCart } from "@/components/brand/CartButton";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@gvidon/db";
 import { DEFAULT_SETTINGS } from "@gvidon/shared";
@@ -43,12 +44,8 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
 
   return (
     <main className="p-BookingDesktop" style={{ fontFamily: "var(--font-manrope), sans-serif", color: "#15263b", background: "#ffffff" }}>
-      <header style={{ minHeight: "72px", padding: "0 48px", background: "#15263b", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
-        <a href="/" style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "28px", color: "#f3e9d8", textDecoration: "none" }}>
-          Царь Гвидон
-        </a>
-        <span style={{ fontSize: "14px", color: "#e8dcc6" }}>Защищённая оплата · поддержка 9:00–23:00</span>
-      </header>
+      <ClearCart />
+      <p style={{ maxWidth: "1240px", margin: "0 auto", padding: "12px 24px 0", fontSize: "13px", color: "#5a4a3c" }}>🔒 Защищённая оплата · поддержка 9:00–23:00</p>
       <div style={{ maxWidth: "860px", margin: "0 auto", padding: "40px 24px 64px", display: "flex", flexDirection: "column", gap: "20px" }}>
         <section className="card" style={{ background: "#fbf3e0", border: "2px solid #c9962f" }} data-testid="booking-sent">
           <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>

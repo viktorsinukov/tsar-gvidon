@@ -35,11 +35,8 @@ export function SearchTopBar({ q }: { q: SearchQuery }) {
   }
 
   return (
-    <header style={{ background: "#15263b" }}>
+    <div style={{ background: "#15263b" }}>
       <div style={{ padding: "12px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "20px" }}>
-        <a href="/" style={{ fontFamily: "var(--font-monomakh), serif", fontSize: "24px", color: "#f3e9d8", textDecoration: "none" }}>
-          Царь Гвидон
-        </a>
         <form
           role="search"
           aria-label="Изменить поиск"
@@ -96,6 +93,6 @@ export function SearchTopBar({ q }: { q: SearchQuery }) {
           Войти
         </a>
       </div>
-    </header>
+    </div>
   );
 }
