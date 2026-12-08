@@ -169,6 +169,8 @@ jobs:
           curl -sf http://localhost:3100/ | grep -q 'data-testid="demo-banner"'
           # Снимки экранов демо-сайта для сверки с прототипами
           BASE_URL=http://localhost:3100 OUT=/tmp/screens pnpm run screens || echo "::warning::снимки экранов не сняты"
+          # Скорость: Lighthouse (как на телефоне) и короткая нагрузка k6 — таблица в отчёте запуска
+          bash ../../perf/run.sh http://localhost:3100 /tmp/perf || echo "::warning::замеры скорости не сняты"
           kill %1 || true
       - name: Снимки экранов — в артефакт
         if: always()
@@ -178,6 +180,14 @@ jobs:
           path: /tmp/screens
           if-no-files-found: ignore
           retention-days: 3
+      - name: Замеры скорости — в артефакт
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf
+          path: /tmp/perf
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Отчёт о падении
         if: failure()
         uses: actions/upload-artifact@v4
