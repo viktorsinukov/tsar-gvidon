@@ -20,7 +20,13 @@ function msk(daysAhead: number, hour: number): string {
 
 async function lastCode(phone: string): Promise<string> {
   for (let i = 0; i < 40; i++) {
-    const lines = readFileSync(SMS, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as { phone: string; text: string });
+    let raw = "";
+    try {
+      raw = readFileSync(SMS, "utf8");
+    } catch {
+      // файл SMS появляется с первым отправленным кодом — ждём
+    }
+    const lines = raw.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as { phone: string; text: string });
     const code = lines.filter((l) => l.phone === `+7${phone}`).at(-1)?.text.match(/\b(\d{6})\b/)?.[1];
     if (code) return code;
     await new Promise((r) => setTimeout(r, 250));
@@ -68,7 +74,7 @@ async function main() {
   const client = await loginAs(browser, "9000000002", "198.51.100.250");
   if (bath) await shoot(client, "04b-checkout-pay", `/checkout?bath=${bath.id}&${q}&step=3`);
   for (const [n, p] of [["07-client-orders", "/account/orders"], ["07b-client-profile", "/account"], ["07c-client-certs", "/account/certificates"], ["07d-client-ref", "/account/referral"]] as const) await shoot(client, n, p, true);
-  if (order) await shoot(client, "07e-client-order", `/account/orders/${order.id}`);
+  if (order) await shoot(client, "07e-client-order", `/account/orders/${order.id}`, true);
 
   const owner = await loginAs(browser, "9000000001", "198.51.100.251");
   for (const [n, p] of [
@@ -84,14 +90,14 @@ async function main() {
     ["08j-owner-brand", "/owner/brand"],
     ["08k-owner-chats", "/owner/chats"],
   ] as const)
-    await shoot(owner, n, p);
+    await shoot(owner, n, p, true);
   if (ownerBath) await shoot(owner, "08l-owner-bath-edit", `/owner/baths/${ownerBath.id}`);
 
   const driver = await loginAs(browser, "9000000003", "198.51.100.252");
-  for (const [n, p] of [["09-driver", "/driver"], ["09b-driver-trips", "/driver/trips"], ["09c-driver-calendar", "/driver/calendar"], ["09d-driver-payouts", "/driver/payouts"], ["09e-driver-profile", "/driver/profile"]] as const) await shoot(driver, n, p);
+  for (const [n, p] of [["09-driver", "/driver"], ["09b-driver-trips", "/driver/trips"], ["09c-driver-calendar", "/driver/calendar"], ["09d-driver-payouts", "/driver/payouts"], ["09e-driver-profile", "/driver/profile"]] as const) await shoot(driver, n, p, true);
 
   const master = await loginAs(browser, "9000000006", "198.51.100.253").catch(() => null);
-  if (master) for (const [n, p] of [["10-master", "/master"], ["10b-master-profile", "/master/profile"]] as const) await shoot(master, n, p);
+  if (master) for (const [n, p] of [["10-master", "/master"], ["10b-master-profile", "/master/profile"]] as const) await shoot(master, n, p, true);
 
   await browser.close();
   await prisma.$disconnect();
