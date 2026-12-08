@@ -61,11 +61,11 @@ test.describe("Подарочные сертификаты по прототип
     await buyer.reload();
     await expect(buyer.getByTestId("gifted-row").filter({ hasText: code })).toContainText("получен");
 
-    // Бронь и оплата сертификатом (сумма бани больше остатка — доплата картой)
+    // Бронь и оплата сертификатом (аренда с доставкой — ровно 10 000 ₽, доплата не нужна)
     const q = `addr=Истра&lat=55.9196&lng=36.8642&from=${mskLocal(12, 12)}&to=${mskLocal(13, 12)}`;
     await rec.goto(`/checkout?bath=${bathId}&${q}&step=3`);
     await expect(rec.getByTestId("cert-pay")).toContainText("Спишем с сертификата");
-    await expect(rec.getByTestId("cert-pay")).toContainText("Доплатить картой");
+    await expect(rec.getByTestId("cert-pay")).toContainText("Доплата не нужна");
     await rec.getByRole("checkbox", { name: /Согласен с офертой/ }).check();
     await rec.getByRole("button", { name: /^Оплатить/ }).click();
     await expect(rec.getByTestId("booking-sent")).toBeVisible();
@@ -89,6 +89,7 @@ test.describe("Подарочные сертификаты по прототип
     const buyerCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.193" } });
     const buyer = await buyerCtx.newPage();
     await login(buyer, randomPhone());
+    await expect(buyer).toHaveURL(/\/account$/);
     const holder = randomPhone();
     const r = await buyer.evaluate(
       async (body) => (await fetch("/api/certificates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json() as Promise<{ code: string }>,

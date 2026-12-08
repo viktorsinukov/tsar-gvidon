@@ -175,7 +175,7 @@ export async function requestsForBather(batherId: string, profile: { baseLat: nu
     .filter((x) => x.mine || (x.r.clientId !== batherId && (x.km === null || x.km <= profile.radiusKm) && x.dayOk));
 }
 
-export async function makeOffer(batherId: string, requestId: string, input: { price: number; includes: string[]; message: string }): Promise<true | BatherError> {
+export async function makeOffer(batherId: string, requestId: string, input: { price: number; includes: string[]; message: string }): Promise<{ id: string } | BatherError> {
   const r = await prisma.batherRequest.findUnique({ where: { id: requestId } });
   if (!r) return "not_found";
   if (r.status !== "open" || r.expiresAt < new Date()) return "closed";
@@ -184,14 +184,14 @@ export async function makeOffer(batherId: string, requestId: string, input: { pr
   const p = await prisma.batherProfile.findUnique({ where: { userId: batherId } });
   if (!p) return "not_found";
   if (r.lat !== null && r.lng !== null && haversineKm({ lat: p.baseLat, lng: p.baseLng }, { lat: r.lat, lng: r.lng }) > p.radiusKm) return "too_far";
-  await prisma.batherOffer.upsert({
+  const offer = await prisma.batherOffer.upsert({
     where: { requestId_batherId: { requestId, batherId } },
     create: { requestId, batherId, price: input.price, includes: input.includes.slice(0, 10), message: input.message || null },
     update: { price: input.price, includes: input.includes.slice(0, 10), message: input.message || null, status: "pending" },
   });
   const order = await prisma.order.findUnique({ where: { id: r.orderId }, select: { number: true } });
   await notifyUser(r.clientId, { title: "Банщик прислал цену", body: `Заказ №${order?.number ?? ""}: ${Math.round(input.price / 100)} ₽ — сравните предложения`, url: "/account/bather" }, "bather").catch(() => undefined);
-  return true;
+  return { id: offer.id };
 }
 
 export async function withdrawOffer(batherId: string, offerId: string): Promise<true | BatherError> {

@@ -15,6 +15,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse("Not found", { status: 404 });
   const r = await makeOffer(b.session.userId, id, { ...parsed.data, price: parsed.data.price * 100 });
-  if (r !== true) return NextResponse.json({ error: r }, { status: STATUS[r], headers: noStore });
-  return NextResponse.json({ ok: true }, { status: 201, headers: noStore });
+  if (typeof r === "string") return NextResponse.json({ error: r }, { status: STATUS[r], headers: noStore });
+  return NextResponse.json({ ok: true, id: r.id }, { status: 201, headers: noStore });
 }

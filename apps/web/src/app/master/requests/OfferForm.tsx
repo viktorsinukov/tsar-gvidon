@@ -7,8 +7,12 @@ import { api } from "@/components/ui";
 const rubR = (r: number) => `${r.toLocaleString("ru-RU")} ₽`;
 
 /** «Ваше предложение» (прототип 10.1): цена за всё с выездом, что входит, сообщение клиенту. */
-export function OfferForm({ requestId, offerId, initial, status }: { requestId: string; offerId: string | null; initial: { price: number; includes: string; message: string }; status: string | null }) {
+export function OfferForm({ requestId, offerId: offerIdProp, initial, status: statusProp }: { requestId: string; offerId: string | null; initial: { price: number; includes: string; message: string }; status: string | null }) {
   const router = useRouter();
+  // Своё состояние предложения: кнопки «Задать вопрос» и «Отозвать» работают сразу, не дожидаясь обновления страницы
+  const [mine, setMine] = useState<{ id: string | null; status: string | null }>({ id: offerIdProp, status: statusProp });
+  const offerId = mine.id ?? offerIdProp;
+  const status = mine.id ? mine.status : statusProp;
   const [price, setPrice] = useState(initial.price);
   const [includes, setIncludes] = useState(initial.includes);
   const [message, setMessage] = useState(initial.message);
@@ -26,8 +30,9 @@ export function OfferForm({ requestId, offerId, initial, status }: { requestId: 
       onSubmit={async (e) => {
         e.preventDefault();
         setMsg(null);
-        const r = await api<{ error?: string }>(`/api/bather/requests/${requestId}/offer`, "POST", { price, includes: includes.split(/[\n.;]+/).map((x) => x.trim()).filter((x) => x.length >= 2).slice(0, 10), message });
+        const r = await api<{ error?: string; id?: string }>(`/api/bather/requests/${requestId}/offer`, "POST", { price, includes: includes.split(/[\n.;]+/).map((x) => x.trim()).filter((x) => x.length >= 2).slice(0, 10), message });
         if (!r.ok) return setMsg({ ok: false, text: ERR[r.data.error ?? ""] ?? "Не удалось отправить." });
+        setMine({ id: r.data.id ?? offerId, status: "pending" });
         setMsg({ ok: true, text: "Предложение отправлено клиенту" });
         router.refresh();
       }}
@@ -80,7 +85,8 @@ export function OfferForm({ requestId, offerId, initial, status }: { requestId: 
             className="pbtn line"
             style={{ borderColor: "#e2e5ea" }}
             onClick={async () => {
-              await api(`/api/bather/offers/${offerId}`, "DELETE");
+              const r = await api(`/api/bather/offers/${offerId}`, "DELETE");
+              if (r.ok) setMine({ id: offerId, status: "withdrawn" });
               router.refresh();
             }}
           >
