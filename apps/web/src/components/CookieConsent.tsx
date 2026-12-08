@@ -32,8 +32,12 @@ function loadMetrika(id: string, nonce: string) {
   window.ym(Number(id), "init", { clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false });
 }
 
-export function CookieConsent({ metrikaId, nonce }: { metrikaId: string; nonce: string }) {
-  const [choice, setChoice] = useState<"essential" | "analytics" | null | undefined>(undefined);
+/**
+ * Выбор посетителя известен уже на сервере (cookie gv_consent) — плашка приходит в первом HTML,
+ * а не вставляется после загрузки: страница не «прыгает» вниз (CLS).
+ */
+export function CookieConsent({ metrikaId, nonce, initial }: { metrikaId: string; nonce: string; initial?: "essential" | "analytics" | null }) {
+  const [choice, setChoice] = useState<"essential" | "analytics" | null | undefined>(initial);
 
   useEffect(() => {
     setChoice(readConsent());

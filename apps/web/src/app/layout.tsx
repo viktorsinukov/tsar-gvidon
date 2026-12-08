@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { HeaderGate } from "@/components/HeaderGate";
 import { SiteHeader } from "@/components/brand/SiteHeader";
 import { Manrope, Monomakh } from "next/font/google";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { CookieConsent } from "@/components/CookieConsent";
 import { FooterGate } from "@/components/FooterGate";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -37,6 +37,8 @@ export const viewport: Viewport = { themeColor: "#15263b" };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Чтение заголовков делает страницы динамическими: каждая получает свой nonce для CSP.
   const nonce = (await headers()).get("x-nonce") ?? "";
+  const consentRaw = (await cookies()).get("gv_consent")?.value;
+  const consent = consentRaw === "essential" || consentRaw === "analytics" ? consentRaw : null;
   return (
     <html lang="ru" className={`${manrope.variable} ${monomakh.variable}`}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
@@ -49,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             Демо-версия: тестовые аккаунты и SMS-коды — здесь
           </a>
         )}
-        <CookieConsent metrikaId={process.env.YM_COUNTER_ID ?? ""} nonce={nonce} />
+        <CookieConsent metrikaId={process.env.YM_COUNTER_ID ?? ""} nonce={nonce} initial={consent} />
         <HeaderGate>
           <SiteHeader />
         </HeaderGate>
