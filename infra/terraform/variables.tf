@@ -72,3 +72,15 @@ variable "external_secrets" {
   default     = {}
   sensitive   = true
 }
+
+variable "site_indexable" {
+  description = "Открыть сайт для поисковиков (robots.txt и meta robots). До запуска — false."
+  type        = bool
+  default     = false
+}
+
+variable "yandex_verification" {
+  description = "Код подтверждения из Яндекс Вебмастера (meta yandex-verification). Не секрет."
+  type        = string
+  default     = ""
+}

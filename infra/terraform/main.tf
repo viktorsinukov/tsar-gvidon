@@ -335,14 +335,16 @@ resource "yandex_container_registry" "main" {
 
 locals {
   plain_env = {
-    NODE_ENV          = "production"
-    APP_ORIGIN        = "https://${var.domain}"
-    TRUST_PROXY       = "1"
-    ADMIN_ALLOWED_IPS = join(",", var.admin_allowed_ips)
-    S3_ENDPOINT       = "https://storage.yandexcloud.net"
-    S3_BUCKET         = yandex_storage_bucket.media.bucket
-    SMS_PROVIDER      = var.sms_provider
-    PAYMENT_PROVIDER  = var.payment_provider
+    NODE_ENV            = "production"
+    APP_ORIGIN          = "https://${var.domain}"
+    TRUST_PROXY         = "1"
+    ADMIN_ALLOWED_IPS   = join(",", var.admin_allowed_ips)
+    S3_ENDPOINT         = "https://storage.yandexcloud.net"
+    S3_BUCKET           = yandex_storage_bucket.media.bucket
+    SMS_PROVIDER        = var.sms_provider
+    PAYMENT_PROVIDER    = var.payment_provider
+    SITE_INDEXABLE      = var.site_indexable ? "1" : "0"
+    YANDEX_VERIFICATION = var.yandex_verification
   }
   secret_keys = keys(merge(local.generated, local.external))
 }
