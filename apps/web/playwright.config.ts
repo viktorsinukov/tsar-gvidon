@@ -68,6 +68,8 @@ export default defineConfig({
         // Тестовые ключи CRM: не секреты, только для автотестов
         CRM_DATA_KEYS: "1:Y3JtY3JtY3JtY3JtY3JtY3JtY3JtY3JtY3JtY3JtY3I=",
         CRM_INDEX_KEY: "crm-e2e-index-key-crm-e2e-index-key",
+        // В тестах сверка автоэтапов — на каждом открытии страницы
+        CRM_SYNC_EVERY_MS: "0",
       },
     },
   ],

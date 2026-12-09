@@ -2,7 +2,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/server/auth";
-import { staffNames } from "@/server/crm";
+import { prisma } from "@gvidon/db";
+import { ownScope, staffNames } from "@/server/crm";
 import { thread } from "@/server/inbox";
 import { ErrorNote, Shell, when } from "@/components/Shell";
 import { inboxStateAction, replyAction } from "../../actions";
@@ -22,6 +23,8 @@ export default async function InboxThread({ params, searchParams }: { params: Pr
   if (!t) notFound();
   const { e } = await searchParams;
   const names = await staffNames();
+  // Карточка в CRM, если контакт с тем же телефоном есть у сотрудника (связь — по пользователю сайта)
+  const contact = u.perms.has("crm.view") ? await prisma.crmContact.findFirst({ where: { siteUserId: t.user_id, ...ownScope(u) }, select: { id: true, name: true } }) : null;
   const edit = u.perms.has("inbox.edit");
   const closed = !!t.state?.closedAt;
   return (
@@ -35,6 +38,11 @@ export default async function InboxThread({ params, searchParams }: { params: Pr
         {t.state?.assigneeId ? ` · ведёт ${names.get(t.state.assigneeId) ?? "—"}` : " · не закреплено"}
         {t.has_telegram ? " · Telegram подключён: ответ придёт и туда, если пользователь писал из бота" : ""}
       </p>
+      {contact && (
+        <p>
+          Контакт в CRM: <Link href={`/contacts/${contact.id}`} data-testid="thread-contact">{contact.name}</Link>
+        </p>
+      )}
       <ErrorNote code={e} />
       <ul className="chat" data-testid="thread-messages">
         {t.messages.map((m) => (

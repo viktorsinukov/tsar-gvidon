@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/server/auth";
+import { syncAutomation } from "@/server/automation";
 import { can, staffNames, visibleDeal } from "@/server/crm";
 import { ErrorNote, Shell, rub, when } from "@/components/Shell";
 import { closeDealAction, moveDealAction, noteAction } from "../../actions";
@@ -16,6 +17,7 @@ export default async function Deal({ params, searchParams }: { params: Promise<{
   const u = await currentUser();
   if (!u) redirect("/login");
   if (!u.perms.has("crm.view")) redirect("/");
+  await syncAutomation();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const deal = await visibleDeal(u, id);

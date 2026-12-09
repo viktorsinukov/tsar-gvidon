@@ -10,7 +10,21 @@ let ring: Keyring | undefined;
 const keyring = () => (ring ??= parseKeyring(env().CRM_DATA_KEYS));
 const phoneKey = (phone: string) => createHmac("sha256", env().CRM_INDEX_KEY).update(`phone:${phone}`).digest("hex");
 
+/** Автор записей, сделанных автоматизацией (не сотрудник). */
+export const AUTOMATION_ID = "00000000-0000-0000-0000-000000000000";
+
 export const can = (u: CrmUser, p: Permission) => u.perms.has(p);
+
+/** Телефон контакта в открытом виде — только для серверных задач (поиск пользователя сайта), не для показа. */
+export function contactPhone(c: { id: string; phoneEnc: Uint8Array | null }): string | null {
+  return c.phoneEnc ? decryptFieldText(keyring(), c.phoneEnc, `crm_contact_phone:${c.id}`) : null;
+}
+
+/** id пользователя сайта с этим телефоном (или null). Функция в базе отдаёт только id. */
+export async function findSiteUser(phone: string): Promise<string | null> {
+  const r = await prisma.$queryRaw<{ id: string | null }[]>`SELECT crm_find_user_by_phone(${phone}) AS id`;
+  return r[0]?.id ?? null;
+}
 
 /** «Только свои» (ответственный — сотрудник) без права crm.all — проверка на сервере, а не скрытие в интерфейсе. */
 export function ownScope(u: CrmUser): { ownerId?: string } {
@@ -19,7 +33,7 @@ export function ownScope(u: CrmUser): { ownerId?: string } {
 
 export async function staffNames(): Promise<Map<string, string>> {
   const rows = await prisma.$queryRaw<{ user_id: string; name: string | null }[]>`SELECT user_id, name FROM crm_staff_access_v`;
-  return new Map(rows.map((r) => [r.user_id, r.name ?? "Сотрудник"]));
+  return new Map([...rows.map((r): [string, string] => [r.user_id, r.name ?? "Сотрудник"]), [AUTOMATION_ID, "Автоматизация"]]);
 }
 
 export async function pipelines() {
@@ -80,6 +94,7 @@ export async function createContact(u: CrmUser, input: ContactInput, headers: He
       consentPdAt: input.consentPd ? now : null,
       consentAdsAt: input.consentAds ? now : null,
       consentNote: input.consentNote?.trim() || null,
+      siteUserId: phone ? await findSiteUser(phone) : null,
       ownerId: u.userId,
       createdBy: u.userId,
     },

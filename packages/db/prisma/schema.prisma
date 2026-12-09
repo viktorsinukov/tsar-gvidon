@@ -1344,6 +1344,8 @@ model CrmStage {
   kind         CrmStageKind @default(open)
   exitCriteria String?      @map("exit_criteria")
   normDays     Int?         @map("norm_days")
+  /// Событие сайта, по которому сделка переходит на этап сама (registered, bath_moderation, bath_published, first_order, first_order_done)
+  autoEvent    String?      @map("auto_event")
   pipeline     CrmPipeline  @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
   deals        CrmDeal[]
 
@@ -1368,6 +1370,8 @@ model CrmContact {
   consentAdsAt DateTime?      @map("consent_ads_at") @db.Timestamptz(3)
   consentNote  String?        @map("consent_note")
   note         String?
+  /// Пользователь сайта с тем же телефоном (находит функция crm_find_user_by_phone): для автоматического движения сделок
+  siteUserId   String?        @map("site_user_id") @db.Uuid
   ownerId      String         @map("owner_id") @db.Uuid
   createdBy    String         @map("created_by") @db.Uuid
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1378,6 +1382,7 @@ model CrmContact {
 
   @@index([ownerId])
   @@index([name])
+  @@index([siteUserId])
   @@map("crm_contacts")
 }
 

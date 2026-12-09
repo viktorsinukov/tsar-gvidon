@@ -2,11 +2,16 @@ import Link from "next/link";
 import type { CrmUser } from "@/server/auth";
 import { overdueCount } from "@/server/tasks";
 import { waitingCount } from "@/server/inbox";
+import { syncAutomation } from "@/server/automation";
+import { canReports } from "@/server/reports";
 
 /** Шапка CRM: разделы, счётчик просроченных задач, кто вошёл, выход. */
 export async function Shell({ user, children }: { user: CrmUser; children: React.ReactNode }) {
   const deals = user.perms.has("crm.view");
+  // Сверка с сайтом (автоэтапы сделок) — не чаще раза в минуту на процесс
+  if (deals) await syncAutomation();
   const inbox = user.perms.has("inbox.view");
+  const reports = canReports(user);
   const [overdue, waiting] = await Promise.all([deals ? overdueCount(user) : 0, inbox ? waitingCount() : 0]);
   return (
     <>
@@ -36,6 +41,7 @@ export async function Shell({ user, children }: { user: CrmUser; children: React
             )}
           </Link>
           )}
+          {reports && <Link href="/reports">Отчёты</Link>}
         </nav>
         <span className="who" data-testid="crm-user">
           {user.name ?? "Сотрудник"} · {user.roles.join(", ")}
