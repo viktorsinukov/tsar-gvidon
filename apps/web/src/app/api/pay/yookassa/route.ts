@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isYooKassaIp, parseYkNotification } from "@gvidon/shared";
 import { clientIp } from "@/server/crypto";
+import { alert } from "@/server/alerts";
 import { env } from "@/server/env";
 import { syncProviderPayment } from "@/server/pay/flow";
 
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   try {
     await syncProviderPayment(n.paymentId);
   } catch (e) {
-    console.error("yookassa webhook", e);
+    await alert("payment_webhook", e instanceof Error ? e.message : String(e), `платёж ${n.paymentId.slice(0, 8)}`);
     return new NextResponse("Retry", { status: 500 }); // ЮKassa повторит позже
   }
   return NextResponse.json({ ok: true });

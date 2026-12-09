@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@gvidon/db";
+import { alert } from "./alerts";
 import { refundToCertificate } from "./certificates";
 import { refundToCard } from "./pay/flow";
 
@@ -44,7 +45,7 @@ export async function refundOrder(orderId: string, amount: number): Promise<{ to
   });
   if (!res) return null;
   if (res.toCard + res.deposit > 0) {
-    await refundToCard(res.paymentId, res.toCard + res.deposit, `refund:${orderId}`, `Возврат по заказу №${res.number}`).catch((e: unknown) => console.error("card refund", e));
+    await refundToCard(res.paymentId, res.toCard + res.deposit, `refund:${orderId}`, `Возврат по заказу №${res.number}`).catch((e: unknown) => alert("refund", e instanceof Error ? e.message : String(e), `заказ ${orderId.slice(0, 8)}`));
   }
   return { toCert: res.toCert, toBonus: res.toBonus, toCard: res.toCard };
 }
