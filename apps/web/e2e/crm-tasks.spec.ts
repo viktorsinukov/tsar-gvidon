@@ -57,5 +57,5 @@ test("CRM: задачи и напоминания", async ({ browser }) => {
   // Чужие задачи не видны
   const other = await crmAs(browser, "sales");
   await other.goto(`${CRM}/tasks`);
-  await expect(other.getByTestId("tasks-tomorrow")).not.toContainText("Показать бани на базе");
+  await expect(other.locator("main")).not.toContainText("Показать бани на базе");
 });
