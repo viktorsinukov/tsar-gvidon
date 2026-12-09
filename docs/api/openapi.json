@@ -670,7 +670,7 @@
     "/api/admin/brand/{id}": {
       "patch": {
         "summary": "Отдел закупок: дата поставки фирменного инвентаря владельцу и «доставлено на стоянку».",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (procurement или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -736,7 +736,7 @@
     "/api/admin/drivers/{id}": {
       "post": {
         "summary": "Проверка водителя: документы на месте → допуск; иначе — вернуть с причиной или заблокировать.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (moderator или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -810,7 +810,7 @@
     "/api/admin/leads/{id}/reveal": {
       "post": {
         "summary": "Показать полный номер для звонка — каждое открытие записывается в журнал. «Не беспокоить» — номер не выдаётся.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (support или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -837,7 +837,7 @@
     "/api/admin/leads/{id}": {
       "patch": {
         "summary": "Статус и заметка по лиду. «Приглашён» ставит дату приглашения.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (support или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -892,7 +892,7 @@
     "/api/admin/leads/import": {
       "post": {
         "summary": "Загрузка базы владельцев (CSV до 2 МБ, до 5 000 строк). Дубли и уже загруженные номера пропускаются.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (support или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -924,7 +924,7 @@
     "/api/admin/moderation/{id}": {
       "post": {
         "summary": "Решение модератора по бане: опубликовать или вернуть владельцу с причиной (ТЗ 11).",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (moderator или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -998,7 +998,7 @@
     "/api/admin/payouts/{id}/paid": {
       "post": {
         "summary": "Отметить выплату перечисленной (до интеграции с банком). После отметки выплата неизменяема.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (finance или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -1025,7 +1025,7 @@
     "/api/admin/payouts/bank": {
       "get": {
         "summary": "Платёжные поручения на выплаты за период — файл «1С: Клиент-банк» (Windows-1251) для интернет-банка платформы. В файл попадают выплаты «к выплате» с проверенными реквизитами; остальные — в списке ?check=1 с причиной. Деньги отправляет банк после подписи бухгалтера; потом выплаты отмечаются «выплачено» в реестре.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (finance или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [],
         "responses": {
           "200": {
@@ -1046,7 +1046,7 @@
     "/api/admin/payouts/csv": {
       "get": {
         "summary": "Выгрузка реестра выплат за период для бухгалтерии (CSV, разделитель «;», UTF-8 с BOM для Excel).",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (finance или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [],
         "responses": {
           "200": {
@@ -1064,7 +1064,7 @@
     "/api/admin/payouts": {
       "post": {
         "summary": "Сформировать реестр выплат за закрытый период (финансист или администратор).",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (finance или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1107,7 +1107,7 @@
     "/api/admin/requests/{id}/reveal": {
       "post": {
         "summary": "Полный номер для звонка по заявке — каждое открытие записывается в журнал.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (support или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -1131,7 +1131,7 @@
     "/api/admin/requests/{id}": {
       "patch": {
         "summary": "Статус и заметка по заявке на сертификат или корпоратив.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (support или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -1185,7 +1185,7 @@
     "/api/admin/reviews/{id}": {
       "post": {
         "summary": "Модерация отзыва: скрыть или вернуть (ТЗ 11).",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (moderator, support или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -1233,10 +1233,105 @@
         }
       }
     },
+    "/api/admin/roles": {
+      "post": {
+        "summary": "Создать или изменить свою роль (набор галочек).",
+        "description": "Доступ: открыто.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "permissions": {
+                    "maxItems": 80,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "permissions"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Создать или изменить свою роль (набор галочек). */ export async function POST(req: Request) { const staff = await requirePermission(req.headers, \"roles.edit\"); if (!staff) return new NextResponse(\"Not found\", { status: 404 }); const parsed = await parseJson(req, Body); if (\"response\" in parsed) return parsed.response; const r = await saveCustomRole(staff.perms, parsed.data); if (\"error\" in r) return NextResponse.json(r, { status: STATUS[r.error as keyof typeof STATUS] ?? 400, headers: noStore }); await audit(staff.session.userId, parsed.data.id ? \"roles.update\" : \"roles.create\", hashIp(clientIp(req.headers)), { name: parsed.data.name, permissions: parsed.data.permissions }, { type: \"staff_role\", id: r.id }); return NextResponse.json({ ok: true, id: r.id }, { headers: noStore }); } /** Удалить свою роль: сотрудники с ней теряют её права сразу.",
+        "description": "Доступ: открыто.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          }
+        }
+      }
+    },
+    "/api/admin/staff": {
+      "post": {
+        "summary": "Назначить сотруднику роли (полная замена). Пустые списки — сотрудник теряет доступ к админке.",
+        "description": "Доступ: открыто.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "схема не вычисляется статически — см. код маршрута"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
     "/api/admin/vehicles/{id}": {
       "post": {
         "summary": "Проверка транспорта: СТС обязательно, для машины — срок ОСАГО.",
-        "description": "Доступ: сотрудник с 2FA из разрешённой сети (moderator или admin).",
+        "description": "Доступ: открыто.",
         "parameters": [
           {
             "name": "id",
@@ -2881,7 +2976,7 @@
         }
       },
       "delete": {
-        "summary": "Выдача файла после проверки прав. Чужое — 404 (не раскрываем, что файл существует). */ export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; const notFound = () => new NextResponse(\"Not found\", { status: 404, headers: { \"Cache-Control\": \"no-store\" } }); if (!UUID.test(id)) return notFound(); const media = await prisma.mediaFile.findUnique({ where: { id } }); if (!media || media.status !== \"ready\") return notFound(); const session = await currentSession(); const staff = session ? (await requireStaff(req.headers)) !== null : false; if (!(await canView(media, { userId: session?.userId ?? null, staff }))) return notFound(); const body = await getObjectStream(media.storageKey); if (!body) return notFound(); // Кэшировать в общих кэшах можно только фото опубликованной бани (черновик видит лишь владелец). const isPublic = media.kind === \"bath_photo\" && !!media.bathId && (await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } }))?.status === \"published\"; // Уменьшенная копия для списков и телефонов: ?w=320|640|1280 (оригинал — до 2560 px). const w = Number(new URL(req.url).searchParams.get(\"w\")); if (WIDTHS.has(w) && media.mime.startsWith(\"image/\")) { const original = Buffer.from(await new Response(body).arrayBuffer()); const small = await sharp(original, { limitInputPixels: 50_000_000 }).resize({ width: w, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer(); return new NextResponse(new Uint8Array(small), { headers: { \"Content-Type\": \"image/webp\", \"Content-Length\": String(small.length), \"Content-Disposition\": \"inline\", \"X-Content-Type-Options\": \"nosniff\", \"Content-Security-Policy\": \"default-src 'none'; sandbox\", \"Cache-Control\": isPublic ? \"public, max-age=86400, immutable\" : \"private, no-store\", ETag: `\"${media.sha256}-w${w}\"`, }, }); } return new NextResponse(body, { headers: { \"Content-Type\": media.mime, \"Content-Length\": String(media.bytes), \"Content-Disposition\": \"inline\", \"X-Content-Type-Options\": \"nosniff\", \"Content-Security-Policy\": \"default-src 'none'; sandbox\", \"Cache-Control\": isPublic ? \"public, max-age=86400, immutable\" : \"private, no-store\", ETag: `\"${media.sha256}\"`, }, }); } /** Удалить свой файл (например, фото из карточки бани). Файл помечается удалённым.",
+        "summary": "Выдача файла после проверки прав. Чужое — 404 (не раскрываем, что файл существует). */ export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; const notFound = () => new NextResponse(\"Not found\", { status: 404, headers: { \"Cache-Control\": \"no-store\" } }); if (!UUID.test(id)) return notFound(); const media = await prisma.mediaFile.findUnique({ where: { id } }); if (!media || media.status !== \"ready\") return notFound(); const session = await currentSession(); const staff = session ? await requireStaff(req.headers) : null; const access = await canView(media, { userId: session?.userId ?? null, staffPerms: staff?.perms ?? null }); if (!access) return notFound(); // Просмотр чужого файла сотрудником — в журнал (политика ПД обещает фиксацию доступа сотрудников) if (access === \"staff\" && staff && (media.kind === \"document\" || media.kind === \"act_photo\")) await audit(staff.session.userId, \"media.staff_view\", hashIp(clientIp(req.headers)), { kind: media.kind }, { type: \"media\", id }); const body = await getObjectStream(media.storageKey); if (!body) return notFound(); // Кэшировать в общих кэшах можно только фото опубликованной бани (черновик видит лишь владелец). const isPublic = media.kind === \"bath_photo\" && !!media.bathId && (await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } }))?.status === \"published\"; // Уменьшенная копия для списков и телефонов: ?w=320|640|1280 (оригинал — до 2560 px). const w = Number(new URL(req.url).searchParams.get(\"w\")); if (WIDTHS.has(w) && media.mime.startsWith(\"image/\")) { const original = Buffer.from(await new Response(body).arrayBuffer()); const small = await sharp(original, { limitInputPixels: 50_000_000 }).resize({ width: w, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer(); return new NextResponse(new Uint8Array(small), { headers: { \"Content-Type\": \"image/webp\", \"Content-Length\": String(small.length), \"Content-Disposition\": \"inline\", \"X-Content-Type-Options\": \"nosniff\", \"Content-Security-Policy\": \"default-src 'none'; sandbox\", \"Cache-Control\": isPublic ? \"public, max-age=86400, immutable\" : \"private, no-store\", ETag: `\"${media.sha256}-w${w}\"`, }, }); } return new NextResponse(body, { headers: { \"Content-Type\": media.mime, \"Content-Length\": String(media.bytes), \"Content-Disposition\": \"inline\", \"X-Content-Type-Options\": \"nosniff\", \"Content-Security-Policy\": \"default-src 'none'; sandbox\", \"Cache-Control\": isPublic ? \"public, max-age=86400, immutable\" : \"private, no-store\", ETag: `\"${media.sha256}\"`, }, }); } /** Удалить свой файл (например, фото из карточки бани). Файл помечается удалённым.",
         "description": "Доступ: вошедший пользователь.",
         "parameters": [
           {

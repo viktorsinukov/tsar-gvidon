@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@gvidon/db";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore, parseJson } from "@/server/http";
-import { audit, requireStaff } from "@/server/staff";
+import { audit, requirePermission } from "@/server/staff";
 
 const Body = z
   .object({
@@ -14,7 +14,7 @@ const Body = z
 
 /** Статус и заметка по лиду. «Приглашён» ставит дату приглашения. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaff(req.headers, ["support"]);
+  const staff = await requirePermission(req.headers, "leads.edit");
   if (!staff) return new NextResponse("Not found", { status: 404 });
   const parsed = await parseJson(req, Body);
   if ("response" in parsed) return parsed.response;

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@gvidon/db";
 import { BATH_TYPES, LEGAL_FORMS, maskPhone } from "@gvidon/shared";
+import { guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Модерация" };
 
 export default async function ModerationQueue() {
+  await guardPage("moderation.view");
   const baths = await prisma.bath.findMany({
     where: { status: "moderation" },
     orderBy: { submittedAt: "asc" },

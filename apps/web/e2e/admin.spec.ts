@@ -20,7 +20,7 @@ test.describe("Админка: доступ из разрешённой сети
 
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Сводка" })).toBeVisible();
-    await expect(page.getByTestId("staff-roles")).toContainText("admin");
+    await expect(page.getByTestId("staff-roles")).toContainText("Администратор");
 
     // Тот же код второй раз не принимается (защита от повтора)
     const replay = await page.evaluate(async (c) => {

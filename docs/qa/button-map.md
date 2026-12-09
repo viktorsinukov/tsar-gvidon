@@ -2,7 +2,7 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **220**, нажимаются в тестах: **213**, исключения с причиной: **7**, без теста: **0**.
+Всего кнопок: **226**, нажимаются в тестах: **219**, исключения с причиной: **7**, без теста: **0**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
@@ -46,6 +46,12 @@
 | /admin/payouts | Сформировать реестр | — | money.spec.ts |
 | /admin/requests | … показать | — | leads.spec.ts, requests.spec.ts |
 | /admin/reviews | Вернуть / Скрыть | — | certificates.spec.ts, owner-brand.spec.ts, owner.spec.ts, rental.spec.ts |
+| /admin/roles | {r.name} | — | rbac.spec.ts |
+| /admin/roles | + Новая роль | открыть / переключить на экране | rbac.spec.ts |
+| /admin/roles | Отмена | — | bather.spec.ts, buttons.spec.ts, money.spec.ts, owner-brand.spec.ts |
+| /admin/roles | Сохранить | — | bather.spec.ts, certificates.spec.ts, ical.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
+| /admin/roles | Сохранить роль | — | rbac.spec.ts |
+| /admin/roles | Удалить роль … | — | rbac.spec.ts |
 | /baths/[id] | {c.name} | открыть / переключить на экране | booking.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts |
 | /baths/[id] | {fmt(v)} | открыть / переключить на экране | bather.spec.ts, cart.spec.ts, owner.spec.ts |
 | /baths/[id] | {t.label} | открыть / переключить на экране | bather.spec.ts, cart.spec.ts, owner-brand.spec.ts |

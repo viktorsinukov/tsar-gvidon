@@ -3,11 +3,13 @@ import { prisma } from "@gvidon/db";
 import { lastClosedPeriod, periodByIndex, maskPhone } from "@gvidon/shared";
 import { dt, rub } from "@/lib/format";
 import { BuildRegistry, MarkPaid } from "./PayoutsClient";
+import { guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Реестр выплат" };
 
 /** Реестр выплат раз в 14 дней (ТЗ 11, финансы). */
 export default async function AdminPayouts({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+  await guardPage("payouts.view");
   const closed = lastClosedPeriod(new Date());
   const raw = Number((await searchParams).period);
   const index = Number.isInteger(raw) && raw >= 0 && raw <= closed.index ? raw : closed.index;

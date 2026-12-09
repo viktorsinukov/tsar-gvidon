@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { requireStaff } from "@/server/staff";
+import { requirePermission } from "@/server/staff";
 import { prisma, type LeadStatus, type Prisma } from "@gvidon/db";
 import { LEAD_STATUS_TEXT, leadStats } from "@/server/leads";
 import { LeadImport, LeadRowActions } from "./LeadsClient";
@@ -12,7 +12,7 @@ const STATUSES = Object.keys(LEAD_STATUS_TEXT) as LeadStatus[];
 
 /** База потенциальных владельцев: персональные приглашения и статусы (ТЗ 13). */
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string; city?: string; page?: string }> }) {
-  if (!(await requireStaff(await headers(), ["support"]))) notFound();
+  if (!(await requirePermission(await headers(), "leads.view"))) notFound();
   const sp = await searchParams;
   const status = STATUSES.includes(sp.status as LeadStatus) ? (sp.status as LeadStatus) : undefined;
   const city = (sp.city ?? "").trim().slice(0, 80);

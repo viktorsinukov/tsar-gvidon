@@ -3,11 +3,11 @@ import { prisma } from "@gvidon/db";
 import { LEGAL_FORMS } from "@gvidon/shared";
 import { clientIp, hashIp } from "@/server/crypto";
 import { toCsv } from "@/server/ledger";
-import { audit, requireStaff } from "@/server/staff";
+import { audit, requirePermission } from "@/server/staff";
 
 /** Выгрузка реестра выплат за период для бухгалтерии (CSV, разделитель «;», UTF-8 с BOM для Excel). */
 export async function GET(req: Request) {
-  const staff = await requireStaff(req.headers, ["finance"]);
+  const staff = await requirePermission(req.headers, "payouts.export");
   if (!staff) return new NextResponse("Not found", { status: 404 });
   const period = Number(new URL(req.url).searchParams.get("period"));
   if (!Number.isInteger(period) || period < 0) return new NextResponse("Bad request", { status: 400 });
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
       p.id,
     ]);
   }
-  await audit(staff.session.userId, "payouts.export", hashIp(clientIp(req.headers)), { period }, { type: "payouts" });
+  await audit(staff.session.userId, "payouts.export", hashIp(clientIp(req.headers)), { period, rows: payouts.length, fields: rows[0] }, { type: "payouts" });
   return new NextResponse(toCsv(rows), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

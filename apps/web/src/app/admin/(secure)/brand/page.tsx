@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { brandItem } from "@gvidon/shared";
 import { brandQueue } from "@/server/brand";
-import { requireStaff } from "@/server/staff";
+import { requirePermission } from "@/server/staff";
 import { BrandRowActions } from "./BrandRow";
 
 export const metadata: Metadata = { title: "Фирменные допы: поставки" };
@@ -12,7 +12,7 @@ const fmt = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "
 
 /** Очередь закупок: владельцы купили фирменный инвентарь — назначить дату поставки и отметить доставку на стоянку. */
 export default async function BrandQueuePage() {
-  if (!(await requireStaff(await headers(), ["procurement"]))) notFound();
+  if (!(await requirePermission(await headers(), "brand.view"))) notFound();
   const rows = await brandQueue();
   return (
     <>

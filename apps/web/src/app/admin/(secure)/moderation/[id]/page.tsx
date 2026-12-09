@@ -5,7 +5,7 @@ import { prisma } from "@gvidon/db";
 import { BATH_TYPES, CHECKLIST, LEGAL_FORMS, formatHHMM, maskPhone, type ChecklistGroup } from "@gvidon/shared";
 import { clientIp, hashIp } from "@/server/crypto";
 import { bathView } from "@/server/owner";
-import { audit, staffState } from "@/server/staff";
+import { audit, guardPage, staffState } from "@/server/staff";
 import { StatusBadge } from "@/components/ui";
 import { ModerationActions } from "./ModerationActions";
 
@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Проверка бани" };
 const WD = ["", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
 export default async function ModerationItem({ params }: { params: Promise<{ id: string }> }) {
+  await guardPage("moderation.view");
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const bath = await prisma.bath.findUnique({ where: { id }, include: { owner: { include: { partner: true } } } });
@@ -24,7 +25,7 @@ export default async function ModerationItem({ params }: { params: Promise<{ id:
     await audit(st.session.userId, "moderation.bath.view", hashIp(clientIp(await headers())), {}, { type: "bath", id });
   }
   const partner = bath.owner.partner;
-  const canModerate = st.kind === "ok" && st.staffRoles.some((r) => r === "moderator" || r === "admin");
+  const canModerate = st.kind === "ok" && st.perms.has("moderation.edit");
 
   return (
     <div className="flex flex-col gap-6">

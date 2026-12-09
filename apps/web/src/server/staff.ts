@@ -1,7 +1,9 @@
 import "server-only";
+import { headers as requestHeaders } from "next/headers";
+import { notFound } from "next/navigation";
 import { securityEvent } from "@/lib/securityLog";
 import { prisma, type StaffRole } from "@gvidon/db";
-import { ipAllowed, parseAllowlist } from "@gvidon/shared";
+import { effectivePermissions, ipAllowed, parseAllowlist, type Permission } from "@gvidon/shared";
 import { decryptFieldText, encryptField, generateTotpSecret, verifyTotp } from "@gvidon/shared/server";
 import { clientIp, hashIp } from "./crypto";
 import { env } from "./env";
@@ -20,22 +22,24 @@ export type StaffState =
   | { kind: "not_staff"; session: CurrentSession }
   | { kind: "needs_setup"; session: CurrentSession; staffRoles: StaffRole[] }
   | { kind: "needs_code"; session: CurrentSession; staffRoles: StaffRole[] }
-  | { kind: "ok"; session: CurrentSession; staffRoles: StaffRole[] };
+  | { kind: "ok"; session: CurrentSession; staffRoles: StaffRole[]; customRoles: string[]; perms: Set<Permission> };
 
 export async function staffState(): Promise<StaffState> {
   const session = await currentSession();
   if (!session) return { kind: "anonymous" };
-  const [roles, factor, s] = await Promise.all([
+  const [roles, custom, factor, s] = await Promise.all([
     prisma.staffMember.findMany({ where: { userId: session.userId }, select: { role: true } }),
+    prisma.staffCustomRoleMember.findMany({ where: { userId: session.userId }, select: { role: { select: { name: true, permissions: true } } } }),
     prisma.staffSecondFactor.findUnique({ where: { userId: session.userId }, select: { confirmedAt: true } }),
     prisma.session.findUnique({ where: { id: session.id }, select: { secondFactorAt: true } }),
   ]);
   const staffRoles = roles.map((r) => r.role);
-  if (staffRoles.length === 0) return { kind: "not_staff", session };
+  if (staffRoles.length === 0 && custom.length === 0) return { kind: "not_staff", session };
   if (!factor?.confirmedAt) return { kind: "needs_setup", session, staffRoles };
   const fresh = s?.secondFactorAt && Date.now() - s.secondFactorAt.getTime() < SECOND_FACTOR_TTL_MS;
   if (!fresh) return { kind: "needs_code", session, staffRoles };
-  return { kind: "ok", session, staffRoles };
+  const perms = effectivePermissions(staffRoles, custom.map((c) => c.role.permissions));
+  return { kind: "ok", session, staffRoles, customRoles: custom.map((c) => c.role.name), perms };
 }
 
 /** Повторная проверка сети на сервере — на случай, если запрос обошёл middleware. */
@@ -44,12 +48,31 @@ export function adminNetworkAllowed(headers: Headers): boolean {
   return nets.length === 0 || ipAllowed(clientIp(headers), nets);
 }
 
-/** Для API админки: сотрудник с действующим вторым фактором и нужной ролью. */
-export async function requireStaff(headers: Headers, allowed?: readonly StaffRole[]) {
+/** Любой сотрудник с действующим вторым фактором и из разрешённой сети. */
+export async function requireStaff(headers: Headers) {
   if (!adminNetworkAllowed(headers)) return null;
   const st = await staffState();
-  if (st.kind !== "ok") return null;
-  if (allowed && !st.staffRoles.some((r) => allowed.includes(r) || r === "admin")) return null;
+  return st.kind === "ok" ? st : null;
+}
+
+/**
+ * Для API и страниц админки: сотрудник с нужным правом из матрицы (packages/shared/src/access/permissions.ts).
+ * Отказ без права записывается в журнал безопасности — так видно попытки зайти не в свой раздел.
+ */
+export async function requirePermission(headers: Headers, perm: Permission) {
+  const st = await requireStaff(headers);
+  if (!st) return null;
+  if (!st.perms.has(perm)) {
+    securityEvent("staff_permission_denied", { reason: perm });
+    return null;
+  }
+  return st;
+}
+
+/** Для страниц админки: без нужного права — 404 (раздел для сотрудника как будто не существует). */
+export async function guardPage(perm: Permission) {
+  const st = await requirePermission(await requestHeaders(), perm);
+  if (!st) notFound();
   return st;
 }
 

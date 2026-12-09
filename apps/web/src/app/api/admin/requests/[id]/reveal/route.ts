@@ -3,11 +3,11 @@ import { prisma } from "@gvidon/db";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore } from "@/server/http";
 import { revealRequestPhone } from "@/server/serviceRequests";
-import { audit, requireStaff } from "@/server/staff";
+import { audit, requirePermission } from "@/server/staff";
 
 /** Полный номер для звонка по заявке — каждое открытие записывается в журнал. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaff(req.headers, ["support"]);
+  const staff = await requirePermission(req.headers, "requests.pii");
   if (!staff) return new NextResponse("Not found", { status: 404 });
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse("Not found", { status: 404 });

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { funnelReport } from "@/server/metrics";
+import { guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Воронка" };
 
@@ -13,6 +14,7 @@ const LOSSES: Record<string, string> = {
 
 /** Воронка: где уходят клиенты (ТЗ 11). Без персональных данных. */
 export default async function FunnelPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  await guardPage("funnel.view");
   const days = (await searchParams).days === "30" ? 30 : (await searchParams).days === "1" ? 1 : 7;
   const r = await funnelReport(days);
   const max = Math.max(1, ...r.steps.map((s) => s.value));

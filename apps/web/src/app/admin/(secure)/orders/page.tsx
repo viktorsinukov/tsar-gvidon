@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { prisma, type OrderStatus } from "@gvidon/db";
 import { STATUS_TEXT, sweepExpired } from "@/server/orders";
 import { dt, rub } from "@/lib/format";
+import { guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Заказы" };
 
 /** Все заказы со статусами и тревогами (ТЗ 11). Персональные данные клиентов здесь не показываются. */
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  await guardPage("orders.view");
   await sweepExpired();
   const raw = (await searchParams).status;
   const status = raw && raw in STATUS_TEXT ? (raw as OrderStatus) : undefined;

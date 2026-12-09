@@ -13,7 +13,9 @@ export async function handleSecondFactor(req: Request, confirm: boolean) {
   if (!adminNetworkAllowed(req.headers)) return new NextResponse("Not found", { status: 404 });
   const session = await currentSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });
-  const isStaff = await prisma.staffMember.count({ where: { userId: session.userId } });
+  const isStaff =
+    (await prisma.staffMember.count({ where: { userId: session.userId } })) +
+    (await prisma.staffCustomRoleMember.count({ where: { userId: session.userId } }));
   if (!isStaff) return new NextResponse("Not found", { status: 404 });
   const parsed = await parseJson(req, Body);
   if ("response" in parsed) return parsed.response;

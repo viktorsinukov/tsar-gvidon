@@ -120,9 +120,14 @@ test.describe("Этап 4: аренда с фото-актами и отзыв",
     await client.reload();
     await expect(client.getByTestId("reviews")).toHaveCount(0);
 
-    // Админка заказов видит завершённый заказ
-    await mod.getByRole("link", { name: "Заказы" }).click();
-    await expect(mod.getByTestId("admin-orders")).toContainText(title);
+    // Заказы модератору не положены (матрица прав); поддержка видит завершённый заказ
+    await expect(mod.getByRole("link", { name: "Заказы" })).toHaveCount(0);
+    const supCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
+    const sup = await supCtx.newPage();
+    await staffWith2FA(sup, "support");
+    await sup.getByRole("link", { name: "Заказы" }).click();
+    await expect(sup.getByTestId("admin-orders")).toContainText(title);
+    await supCtx.close();
 
     await modCtx.close();
     await clientCtx.close();

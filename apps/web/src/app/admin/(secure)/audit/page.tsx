@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@gvidon/db";
+import { guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Журнал действий" };
 
@@ -38,6 +39,7 @@ const LABELS: Record<string, string> = {
 };
 
 export default async function AuditPage() {
+  await guardPage("audit.view");
   const rows = await prisma.auditLog.findMany({ orderBy: { id: "desc" }, take: 200 });
   return (
     <>

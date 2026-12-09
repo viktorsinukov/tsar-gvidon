@@ -4,7 +4,7 @@ import { prisma } from "@gvidon/db";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore, parseJson } from "@/server/http";
 import { bathView } from "@/server/owner";
-import { audit, requireStaff } from "@/server/staff";
+import { audit, requirePermission } from "@/server/staff";
 
 const Body = z.discriminatedUnion("decision", [
   z.object({ decision: z.literal("approve") }).strict(),
@@ -13,7 +13,7 @@ const Body = z.discriminatedUnion("decision", [
 
 /** Решение модератора по бане: опубликовать или вернуть владельцу с причиной (ТЗ 11). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaff(req.headers, ["moderator"]);
+  const staff = await requirePermission(req.headers, "moderation.edit");
   if (!staff) return new NextResponse("Not found", { status: 404 });
   const parsed = await parseJson(req, Body);
   if ("response" in parsed) return parsed.response;

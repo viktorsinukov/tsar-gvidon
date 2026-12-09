@@ -30,6 +30,11 @@ enum StaffRole {
   support
   finance
   procurement
+  sales
+  call_center
+  analyst
+  marketing
+  privacy
 }
 
 enum UserStatus {
@@ -56,6 +61,7 @@ model User {
 
   roles         UserRole[]
   staffRoles    StaffMember[]
+  staffCustomRoles StaffCustomRoleMember[]
   secondFactor  StaffSecondFactor?
   sessions      Session[]
   consents      Consent[]
@@ -92,6 +98,29 @@ model StaffMember {
 
   @@id([userId, role])
   @@map("staff_members")
+}
+
+/// Своя роль сотрудника, собранная галочками из каталога прав (packages/shared/src/access/permissions.ts).
+model StaffCustomRole {
+  id          String                  @id @default(uuid()) @db.Uuid
+  name        String                  @unique
+  permissions String[]
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  members     StaffCustomRoleMember[]
+
+  @@map("staff_custom_roles")
+}
+
+model StaffCustomRoleMember {
+  userId    String          @map("user_id") @db.Uuid
+  roleId    String          @map("role_id") @db.Uuid
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      StaffCustomRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("staff_custom_role_members")
 }
 
 /// Второй фактор сотрудника (TOTP). Секрет зашифрован (AES-256-GCM, контекст staff_totp:<userId>).
