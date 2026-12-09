@@ -6,6 +6,7 @@ import { z } from "zod";
 import { currentUser } from "@/server/auth";
 import { addNote, closeDeal, createContact, createDeal, moveDeal, revealPhone } from "@/server/crm";
 import { completeTask, createTask, mskMoment } from "@/server/tasks";
+import { reply, setState } from "@/server/inbox";
 
 const UUID = z.string().uuid();
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
@@ -140,4 +141,22 @@ export async function completeTaskAction(form: FormData) {
   if (!UUID.safeParse(id).success) redirect(safeBack);
   const r = await completeTask(u, id);
   redirect(`${safeBack}${"error" in r ? `?e=${r.error}` : ""}`);
+}
+
+/** Ответ в обращение поддержки. */
+export async function replyAction(form: FormData) {
+  const u = await user();
+  const id = str(form, "threadId");
+  if (!UUID.safeParse(id).success) redirect("/inbox");
+  const r = await reply(u, id, str(form, "text"), await headers());
+  redirect(`/inbox/${id}${"error" in r ? `?e=${r.error}` : ""}`);
+}
+
+export async function inboxStateAction(form: FormData) {
+  const u = await user();
+  const id = str(form, "threadId");
+  const action = z.enum(["take", "close", "reopen"]).safeParse(str(form, "action"));
+  if (!UUID.safeParse(id).success || !action.success) redirect("/inbox");
+  const r = await setState(u, id, action.data);
+  redirect(`/inbox/${id}${"error" in r ? `?e=${r.error}` : ""}`);
 }

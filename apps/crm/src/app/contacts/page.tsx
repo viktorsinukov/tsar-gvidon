@@ -10,6 +10,7 @@ export const metadata = { title: "Контакты" };
 export default async function Contacts({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const u = await currentUser();
   if (!u) redirect("/login");
+  if (!u.perms.has("crm.view")) redirect("/");
   const { q = "" } = await searchParams;
   const [list, names] = await Promise.all([contacts(u, q), staffNames()]);
   return (

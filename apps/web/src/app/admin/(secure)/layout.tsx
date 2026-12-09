@@ -44,7 +44,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 {n.label}
               </Link>
             ))}
-            {env().CRM_ORIGIN && st.perms.has("crm.view") && (
+            {env().CRM_ORIGIN && (st.perms.has("crm.view") || st.perms.has("inbox.view")) && (
               <a href="/api/admin/crm" className="btn inline-flex items-center font-semibold text-gold-soft hover:text-paper" data-testid="open-crm">
                 CRM →
               </a>

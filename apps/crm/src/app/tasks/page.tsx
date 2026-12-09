@@ -12,6 +12,7 @@ export const metadata = { title: "Задачи" };
 export default async function Tasks({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
   const u = await currentUser();
   if (!u) redirect("/login");
+  if (!u.perms.has("crm.view")) redirect("/");
   const { e } = await searchParams;
   const t = await myTasks(u);
   return (

@@ -11,6 +11,7 @@ export const metadata = { title: "Сделки" };
 export default async function Deals({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const u = await currentUser();
   if (!u) redirect("/login");
+  if (!u.perms.has("crm.view")) redirect("/");
   const { p } = await searchParams;
   const b = await board(u, p ?? "owners");
   const names = await staffNames();

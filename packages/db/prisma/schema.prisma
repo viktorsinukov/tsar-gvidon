@@ -644,6 +644,10 @@ model ChatMessage {
   authorId  String?    @map("author_id") @db.Uuid // null — системное сообщение
   text      String
   filtered  Boolean    @default(false)
+  /// Откуда пришло: site — чат сайта, telegram — сообщение боту, crm — ответ поддержки из CRM
+  source    String     @default("site")
+  /// Когда ответ поддержки переслан пользователю в Telegram
+  tgSentAt  DateTime?  @map("tg_sent_at") @db.Timestamptz(3)
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
@@ -1452,4 +1456,15 @@ model CrmTask {
   @@index([dealId])
   @@index([contactId])
   @@map("crm_tasks")
+}
+
+/// CRM этап 3: состояние обращения в поддержку (чат сайта / Telegram) — кто ведёт, закрыто ли, когда прочитано.
+model CrmInboxState {
+  threadId   String    @id @map("thread_id") @db.Uuid
+  assigneeId String?   @map("assignee_id") @db.Uuid
+  closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
+  readAt     DateTime? @map("read_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("crm_inbox_state")
 }

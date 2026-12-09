@@ -44,6 +44,9 @@ async function adminSessionActive(id: string): Promise<boolean> {
   return rows[0]?.active === true;
 }
 
+/** В CRM пускаем продажи (сделки) и поддержку (входящие); дальше каждый раздел проверяет своё право. */
+const crmAllowed = (p: Set<Permission>) => p.has("crm.view") || p.has("inbox.view");
+
 export type SsoResult = { ok: true } | { ok: false; reason: "invalid" | "no_access" };
 
 /** Погасить пропуск (атомарно — второй раз не сработает) и открыть сессию CRM. */
@@ -56,7 +59,7 @@ export async function consumeSso(token: string, headers: Headers): Promise<SsoRe
   if (claimed.count === 0) return { ok: false, reason: "invalid" };
   const staff = await staffRow(row.userId);
   const perms = staff ? effectivePermissions(staff.system_roles, [staff.custom_permissions]) : new Set<Permission>();
-  if (!staff || staff.status !== "active" || !perms.has("crm.view") || !(await adminSessionActive(row.adminSessionId))) {
+  if (!staff || staff.status !== "active" || !crmAllowed(perms) || !(await adminSessionActive(row.adminSessionId))) {
     return { ok: false, reason: "no_access" };
   }
   const session = randomBytes(32).toString("base64url");
@@ -84,7 +87,7 @@ export async function currentUser(): Promise<CrmUser | null> {
   const [staff, adminOk] = await Promise.all([staffRow(s.userId), adminSessionActive(s.adminSessionId)]);
   if (!staff || staff.status !== "active" || !adminOk) return null;
   const perms = effectivePermissions(staff.system_roles, [staff.custom_permissions]);
-  if (!perms.has("crm.view")) return null;
+  if (!crmAllowed(perms)) return null;
   if (Date.now() - s.lastSeenAt.getTime() > TOUCH_MS) await prisma.crmSession.update({ where: { id: s.id }, data: { lastSeenAt: new Date() } });
   const titles = staff.system_roles.map((r) => (SYSTEM_ROLES as Record<string, { title: string }>)[r]?.title ?? r);
   return { sessionId: s.id, userId: s.userId, name: staff.name, roles: [...titles, ...staff.custom_roles], perms };
