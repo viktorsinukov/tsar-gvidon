@@ -102,6 +102,7 @@ test.describe("Права доступа: чужие объекты недост
       ["POST", `/api/admin/moderation/${bathId}`, { decision: "approve" }],
       ["POST", `/api/admin/reviews/${orderId}`, { decision: "hide", note: "чужое решение" }],
       ["GET", "/api/admin/payouts/csv"],
+      ["GET", "/api/admin/payouts/bank?period=0"],
       ["POST", "/api/admin/payouts"],
       ["GET", "/api/cron/sweep"],
     ];

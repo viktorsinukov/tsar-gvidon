@@ -33,6 +33,7 @@ export * from "./geo/cities";
 export * from "./money/settlement";
 export * from "./billing/services";
 export * from "./billing/yookassa";
+export * from "./billing/bankExchange";
 export * from "./referral/rules";
 export * from "./drivers/rules";
 export * from "./brand/catalog";

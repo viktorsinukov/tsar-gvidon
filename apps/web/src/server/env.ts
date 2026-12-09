@@ -42,6 +42,14 @@ const schema = z
     YOOKASSA_SHOP_ID: z.string().default(""),
     YOOKASSA_SECRET_KEY: z.string().default(""),
     YOOKASSA_API_URL: z.string().url().default("https://api.yookassa.ru/v3"),
+    // Реквизиты платформы для платёжных поручений партнёрам (файл «1С: Клиент-банк» в админке)
+    PAYER_NAME: z.string().default(""),
+    PAYER_INN: z.string().default(""),
+    PAYER_KPP: z.string().default(""),
+    PAYER_ACCOUNT: z.string().default(""),
+    PAYER_BIK: z.string().default(""),
+    PAYER_BANK: z.string().default(""),
+    PAYER_CORR: z.string().default(""),
     // Telegram-бот для владельцев: off — выключен; file — автотесты; api — боевой (нужны токен, имя и секрет вебхука).
     TELEGRAM_PROVIDER: z.enum(["off", "file", "api"]).default("off"),
     TELEGRAM_BOT_TOKEN: z.string().default(""),

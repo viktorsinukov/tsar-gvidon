@@ -103,6 +103,16 @@ test.describe("Этап 5 (часть 1): начисления, тарифы, у
     await fin.getByRole("button", { name: "Сформировать реестр" }).click();
     await expect(fin.getByTestId("payouts").locator("tr", { hasText: /19\s938\s₽/ })).toHaveCount(1);
 
+    // Платёжки для банка: без реквизитов платформы файл не отдаётся, проверка показывает, чего не хватает
+    const bankHref = (await fin.getByRole("link", { name: "Платёжки для банка" }).getAttribute("href")) as string;
+    expect(bankHref).toContain("/api/admin/payouts/bank?period=");
+    const check = await fin.request.get(`${bankHref}&check=1`);
+    expect(check.status()).toBe(200);
+    const checked = (await check.json()) as { payer: string[]; ready: number; skipped: { reasons: string[] }[] };
+    expect(checked.payer.length).toBeGreaterThan(0);
+    expect(checked.ready + checked.skipped.length).toBe(1);
+    expect((await fin.request.get(bankHref)).status()).toBe(409);
+
     await row.getByRole("button", { name: "Отметить выплаченной" }).click();
     await expect(fin.getByTestId("payouts").locator("tr", { hasText: /19\s938\s₽/ })).toContainText("выплачено");
 
