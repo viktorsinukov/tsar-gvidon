@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { prisma } from "@gvidon/db";
+import { TelegramCard } from "@/components/owner/TelegramCard";
+import { staffState } from "@/server/staff";
+import { telegramEnabled } from "@/server/telegram";
 
 export const metadata: Metadata = { title: "Админка" };
 
@@ -10,6 +13,8 @@ export default async function AdminHome() {
     prisma.order.count(),
     prisma.bath.count({ where: { status: "moderation" } }),
   ]);
+  const st = await staffState();
+  const linked = st.kind === "ok" ? (await prisma.telegramChat.count({ where: { userId: st.session.userId } })) > 0 : false;
   const cards = [
     { label: "Пользователей", value: users },
     { label: "Бань в каталоге", value: baths },
@@ -29,6 +34,7 @@ export default async function AdminHome() {
           </div>
         ))}
       </div>
+      <TelegramCard linked={linked} enabled={telegramEnabled()} endpoint="/api/admin/telegram" staff />
     </>
   );
 }

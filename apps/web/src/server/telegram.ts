@@ -68,6 +68,8 @@ export function webhookAuthorized(header: string | null): boolean {
 
 const HELP = "Я присылаю новые заявки — подтверждайте их кнопкой прямо здесь.\n\n/busy — отметить баню занятой (например, сдали мимо площадки)\n/stop — отключить уведомления\n\nВопрос в поддержку — просто напишите его сюда сообщением.";
 
+const STAFF_HELP = "Сюда приходят напоминания CRM: задачи за 15 минут до срока и просроченные, новые обращения в поддержку. Отвечать на обращения — в CRM.\n\n/stop — отключить";
+
 async function ownerOfChat(chatId: number) {
   const link = await prisma.telegramChat.findUnique({ where: { chatId: BigInt(chatId) }, select: { userId: true } });
   if (!link) return null;
@@ -98,12 +100,15 @@ async function onMessage(chatId: number, text: string) {
     ]);
     return send(chatId, `Готово, уведомления подключены.\n\n${HELP}`);
   }
-  const ownerId = await ownerOfChat(chatId);
-  if (!ownerId) return send(chatId, "Этот чат не привязан к кабинету. Откройте кабинет владельца → «Уведомления в Telegram» и нажмите ссылку.");
+  // Привязанный пользователь: владелец (заявки, /busy, вопросы в поддержку) или сотрудник (напоминания CRM)
+  const link = await prisma.telegramChat.findUnique({ where: { chatId: BigInt(chatId) }, select: { userId: true, user: { select: { status: true } } } });
+  if (!link || link.user.status !== "active") return send(chatId, "Этот чат не привязан к кабинету. Откройте кабинет владельца → «Уведомления в Telegram» и нажмите ссылку.");
   if (cmd.kind === "stop") {
-    await unlink(ownerId);
+    await unlink(link.userId);
     return send(chatId, "Уведомления отключены. Подключить снова можно в кабинете.");
   }
+  const ownerId = await ownerOfChat(chatId);
+  if (!ownerId) return send(chatId, STAFF_HELP);
   if (cmd.kind === "busy") {
     const baths = await prisma.bath.findMany({ where: { ownerId, status: "published" }, select: { id: true, title: true }, orderBy: { createdAt: "asc" }, take: 20 });
     if (baths.length === 0) return send(chatId, "Нет опубликованных бань.");
@@ -182,6 +187,14 @@ async function onCallback(q: NonNullable<TgUpdate["callback_query"]>) {
   await answer("Отмечено");
   const until = new Date(endsAt.getTime() - 1).toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long" });
   return send(chatId, `«${bath.title}» закрыта для бронирования по ${until} включительно. Снять отметку — в календаре кабинета.`);
+}
+
+/** Сообщение сотруднику (напоминания CRM). Без телефонов и адресов клиентов. */
+export async function sendToUser(userId: string, text: string): Promise<boolean> {
+  const link = await prisma.telegramChat.findUnique({ where: { userId }, select: { chatId: true } });
+  if (!link) return false;
+  await send(link.chatId, text);
+  return true;
 }
 
 /** Новая заявка — владельцу в Telegram с кнопками (вдобавок к SMS). */
