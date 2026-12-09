@@ -12,31 +12,76 @@ async function countable(): Promise<boolean> {
   return !(h.get("next-router-prefetch") || h.get("purpose") === "prefetch" || !isHumanAgent(h.get("user-agent")));
 }
 
+/**
+ * Счётчики копятся в памяти и пишутся в базу пачкой раз в несколько секунд:
+ * в пик каждый просмотр не ждёт блокировки одной и той же строки «за сегодня».
+ * При остановке экземпляра теряются максимум последние секунды — для воронки это допустимо.
+ */
+const viewBuf = new Map<string, number>(); // «день|метрика» → сколько
+const demandBuf = new Map<string, { searches: number; empty: number }>(); // «день|город|дата» → сколько
+const FLUSH_MS = 5_000;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let buffered = 0;
+
+function schedule() {
+  buffered += 1;
+  if (buffered >= 200) {
+    void flushMetrics();
+    return;
+  }
+  if (timer) return;
+  timer = setTimeout(() => void flushMetrics(), FLUSH_MS);
+  timer.unref?.();
+}
+
+/** Записать накопленные счётчики (перед отчётами — чтобы они видели всё до последнего просмотра). */
+export async function flushMetrics(): Promise<void> {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  buffered = 0;
+  const views = [...viewBuf.entries()];
+  const demand = [...demandBuf.entries()];
+  viewBuf.clear();
+  demandBuf.clear();
+  for (const [key, n] of views) {
+    const [day, metric] = key.split("|");
+    await prisma.$executeRaw`
+      INSERT INTO daily_metrics (day, metric, value) VALUES (${day}::date, ${metric}, ${n})
+      ON CONFLICT (day, metric) DO UPDATE SET value = daily_metrics.value + ${n}`.catch(() => undefined);
+  }
+  for (const [key, d] of demand) {
+    const [day, city, wanted] = key.split("|");
+    await prisma.$executeRaw`
+      INSERT INTO demand_stats (day, city, wanted, searches, empty) VALUES (${day}::date, ${city}, ${wanted}::date, ${d.searches}, ${d.empty})
+      ON CONFLICT (day, city, wanted) DO UPDATE SET searches = demand_stats.searches + ${d.searches}, empty = demand_stats.empty + ${d.empty}`.catch(() => undefined);
+  }
+}
+
 /** Спрос: город (ближайший к адресу поиска) × дата доставки; отдельно — поиски без свободных бань. */
 export async function trackDemand(point: { lat: number; lng: number } | null, deliveryAt: Date, found: number): Promise<void> {
   if (!point || !(await countable())) return;
   const city = nearestCity(point);
   if (!city) return;
-  const day = mskDay(new Date());
-  const wanted = mskDay(deliveryAt);
-  const empty = found === 0 ? 1 : 0;
-  await prisma.$executeRaw`
-    INSERT INTO demand_stats (day, city, wanted, searches, empty) VALUES (${day}::date, ${citySlug(city.name)}, ${wanted}::date, 1, ${empty})
-    ON CONFLICT (day, city, wanted) DO UPDATE SET searches = demand_stats.searches + 1, empty = demand_stats.empty + ${empty}`.catch(() => undefined);
+  const key = `${mskDay(new Date())}|${citySlug(city.name)}|${mskDay(deliveryAt)}`;
+  const d = demandBuf.get(key) ?? { searches: 0, empty: 0 };
+  d.searches += 1;
+  d.empty += found === 0 ? 1 : 0;
+  demandBuf.set(key, d);
+  schedule();
 }
 
 export async function track(metric: ViewMetric): Promise<void> {
   if (!(await countable())) return;
-  const day = mskDay(new Date());
-  await prisma.$executeRaw`
-    INSERT INTO daily_metrics (day, metric, value) VALUES (${day}::date, ${metric}, 1)
-    ON CONFLICT (day, metric) DO UPDATE SET value = daily_metrics.value + 1`.catch(() => undefined);
+  const key = `${mskDay(new Date())}|${metric}`;
+  viewBuf.set(key, (viewBuf.get(key) ?? 0) + 1);
+  schedule();
 }
 
 const MSK = 3 * 3_600_000;
 
 /** Воронка и причины потерь за последние N московских суток (включая сегодня). */
 export async function funnelReport(days: number, now = new Date()) {
+  await flushMetrics();
   const today = mskDay(now);
   const fromDay = mskDay(new Date(now.getTime() - (days - 1) * 86_400_000));
   const from = new Date(Date.parse(`${fromDay}T00:00:00Z`) - MSK);

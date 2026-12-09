@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=) */
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { BATH_TYPES, CHECKLIST, DEFAULT_SETTINGS, QUOTE_FAILURE_TEXT, formatHHMM, discountDelivery, quoteBath, type ChecklistGroup } from "@gvidon/shared";
 import { prisma } from "@gvidon/db";
@@ -14,6 +15,9 @@ import { dayMon } from "@/lib/format";
 import { DatesForm } from "./DatesForm";
 import { OsmMap } from "@/components/map/OsmMap";
 import { JsonLd } from "@/components/JsonLd";
+
+/** Заголовок страницы и сама страница берут баню одним запросом к базе на заход */
+const bathOnce = cache(publicBath);
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +39,7 @@ function shortDt(d: Date): string {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const b = await publicBath((await params).id);
+  const b = await bathOnce((await params).id);
   if (!b) return { title: "Баня не найдена", robots: { index: false } };
   const kind = BATH_TYPES[b.type as keyof typeof BATH_TYPES] ?? "Мобильная баня";
   const city = b.baseAddress ? (b.baseAddress.split(",")[0] ?? "").trim() : "";
@@ -54,7 +58,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 /** Карточка бани по прототипу «3. Карточка бани». */
 export default async function BathPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const bath = await publicBath((await params).id);
+  const bath = await bathOnce((await params).id);
   if (!bath) notFound();
   await track("bath_view");
   const q = parseQuery(await searchParams);
