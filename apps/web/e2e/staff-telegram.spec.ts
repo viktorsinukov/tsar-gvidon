@@ -58,6 +58,9 @@ test("напоминания сотруднику в Telegram: задача за
        SELECT gen_random_uuid(), t.id, u.id, 'Не приехала баня, что делать?', 'site', now() - interval '5 minutes'
        FROM chat_threads t JOIN chat_members m ON m.thread_id = t.id AND m.role = 'support_user' JOIN users u ON u.id = m.user_id
        WHERE u.phone = '+7${phone}'`);
+  // Приветствие поддержки — раньше вопроса, иначе последним в чате будет оно
+  sql(`UPDATE chat_messages SET created_at = now() - interval '10 minutes'
+       WHERE author_id IS NULL AND thread_id IN (SELECT m.thread_id FROM chat_members m JOIN users u ON u.id = m.user_id WHERE m.role = 'support_user' AND u.phone = '+7${phone}')`);
 
   const sweep = await request.get("/api/cron/sweep", { headers: { authorization: `Bearer ${CRON_SECRET}` } });
   expect(sweep.status()).toBe(200);

@@ -37,6 +37,7 @@ export async function crmStaffReminders(): Promise<{ tasks: number; inbox: numbe
     WHERE t.last_author = 'user' AND s.closed_at IS NULL
       AND t.last_at < now() - interval '2 minutes' AND t.last_at > now() - interval '1 day'
       AND (s.notified_at IS NULL OR s.notified_at < t.last_at)
+    ORDER BY t.last_at DESC
     LIMIT 50`;
   if (waiting.length) {
     const responders = await inboxResponders();
