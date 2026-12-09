@@ -162,9 +162,15 @@ test.describe("Этап 2: владелец заводит баню, модер�
     await expect(page.getByText("Профиль на проверке")).toHaveCount(0);
 
     // Журнал действий фиксирует решения
-    await mod.goto("/admin/audit");
-    await expect(mod.getByTestId("audit-table")).toContainText("Баня опубликована");
-    await expect(mod.getByTestId("audit-table")).toContainText("Баня отклонена");
+    // Журнал действий фиксирует решения; модератор журнал не видит — его читает ответственный за ПД
+    expect((await mod.goto("/admin/audit"))?.status()).toBe(404);
+    const dpoCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": staffIp() } });
+    const dpo = await dpoCtx.newPage();
+    await staffWith2FA(dpo, "privacy");
+    await dpo.goto("/admin/audit");
+    await expect(dpo.getByTestId("audit-table")).toContainText("Баня опубликована");
+    await expect(dpo.getByTestId("audit-table")).toContainText("Баня отклонена");
+    await dpoCtx.close();
     await admin.close();
   });
 
