@@ -17,6 +17,14 @@ BATH=$(curl -s "$BASE/" | grep -oE '/baths/[0-9a-f-]{36}' | head -1 | cut -d/ -f
 CHROME_PATH=$(cd "$HERE/../apps/web" && node -e "console.log(require('@playwright/test').chromium.executablePath())")
 export CHROME_PATH
 
+# Lighthouse — на втором экземпляре сайта, открытом для поисковиков (SITE_INDEXABLE=1), как будет на боевом:
+# иначе SEO теряет баллы за намеренный запрет индексации тестовой копии
+LH="${BASE}"
+if [ -z "${NO_INDEXABLE_COPY:-}" ]; then
+  (cd "$HERE/../apps/web" && SITE_INDEXABLE=1 APP_ORIGIN=http://localhost:3200 nohup pnpm exec next start -p 3200 > "$OUT/indexable.log" 2>&1 &)
+  for _ in $(seq 1 40); do curl -sf http://localhost:3200/api/health >/dev/null && { LH=http://localhost:3200; break; }; sleep 1; done
+fi
+
 {
   echo "### Lighthouse (телефон, медленный 4G)"
   echo ""
@@ -36,10 +44,27 @@ lh() {
   ' "$OUT/lh-$name.json" "$name" >> "$SUMMARY"
 }
 
-lh "Главная" "$BASE/"
-lh "Поиск" "$BASE/search?$Q"
-[ -n "$BATH" ] && lh "Баня" "$BASE/baths/$BATH?$Q"
-lh "Сертификаты" "$BASE/sertifikaty"
+lh "Главная" "$LH/"
+lh "Поиск" "$LH/search?$Q"
+[ -n "$BATH" ] && lh "Баня" "$LH/baths/$BATH?$Q"
+lh "Сертификаты" "$LH/sertifikaty"
+lh "Корпоративы" "$LH/korporativy"
+
+# Что именно снижает оценки (кроме скорости): проваленные проверки по каждой странице
+{
+  echo ""
+  echo "#### Не пройдено (SEO, доступность, практики)"
+  for f in "$OUT"/lh-*.json; do
+    node -e '
+      const r = require(process.argv[1]); const name = process.argv[1].replace(/.*lh-|\.json$/g, "");
+      const bad = [];
+      for (const cat of ["seo", "accessibility", "best-practices"]) for (const ref of r.categories[cat].auditRefs) {
+        const a = r.audits[ref.id]; if (ref.weight > 0 && a.score !== null && a.score < 1) bad.push(`${cat}: ${a.id} — ${a.title}`);
+      }
+      console.log(`- ${name}: ${bad.length ? bad.join("; ") : "всё пройдено"}`);
+    ' "$f"
+  done
+} >> "$SUMMARY"
 
 echo "" >> "$SUMMARY"
 docker run --rm --network host -v "$HERE/k6:/scripts:ro" -v "$OUT:/out" -e BASE="$BASE" -e BATH="$BATH" -e OUT=/out \
