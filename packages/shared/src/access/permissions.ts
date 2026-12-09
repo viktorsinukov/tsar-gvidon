@@ -1,7 +1,8 @@
 /**
  * Права сотрудников: раздел × действие. Одна матрица для админки сайта и CRM.
  * view — видеть раздел; edit — менять; export — выгружать файлы; pii — видеть персональные данные полностью
- * (без него телефоны и имена маскируются). Администратор получает всё.
+ * (без него телефоны и имена маскируются); all — все записи раздела, а не только свои (CRM: сделки и контакты,
+ * где сотрудник ответственный). Администратор получает всё.
  */
 export const SECTIONS = {
   orders: "Заказы",
@@ -21,7 +22,7 @@ export const SECTIONS = {
 } as const;
 export type Section = keyof typeof SECTIONS;
 
-export const ACTIONS = { view: "смотреть", edit: "менять", export: "выгружать", pii: "персональные данные" } as const;
+export const ACTIONS = { view: "смотреть", edit: "менять", export: "выгружать", pii: "персональные данные", all: "все записи, не только свои" } as const;
 export type Action = keyof typeof ACTIONS;
 export type Permission = `${Section}.${Action}`;
 
@@ -38,7 +39,7 @@ export const SECTION_ACTIONS: Record<Section, readonly Action[]> = {
   requests: ["view", "edit", "pii"],
   brand: ["view", "edit"],
   settings: ["view", "edit"],
-  crm: ["view", "edit", "export", "pii"],
+  crm: ["view", "edit", "export", "pii", "all"],
   roles: ["view", "edit"],
   audit: ["view", "export"],
 };

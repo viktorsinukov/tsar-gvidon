@@ -12,6 +12,10 @@ const schema = z.object({
   // Сети сотрудников (CIDR через запятую). Пусто — открыто отовсюду, только для разработки
   CRM_ALLOWED_IPS: z.string().default(""),
   TRUST_PROXY: z.enum(["0", "1"]).default("0"),
+  // Шифрование телефонов и почты контактов: свой ключ CRM ("1:<base64 32 байта>"), сайт его не знает
+  CRM_DATA_KEYS: z.string().min(46, "CRM_DATA_KEYS: нужен хотя бы один ключ"),
+  // Ключ HMAC для поиска совпадений по телефону (не меняется при ротации ключей шифрования)
+  CRM_INDEX_KEY: z.string().min(32, "CRM_INDEX_KEY: минимум 32 символа"),
 });
 
 let cached: z.infer<typeof schema> | null = null;

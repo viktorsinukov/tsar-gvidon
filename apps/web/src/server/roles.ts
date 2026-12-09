@@ -7,7 +7,7 @@ export const SYSTEM_ROLE_KEYS = Object.keys(SYSTEM_ROLES) as StaffRole[];
 export type RoleError = "bad_permissions" | "restricted_permission" | "escalation" | "name_taken" | "not_found" | "user_not_found" | "last_admin" | "self_change";
 
 /** Выгрузки и полные персональные данные — только через утверждённые системные роли, не галочками (рекомендация юриста, ФСТЭК № 21 УПД.5). */
-export const isRestrictedForCustom = (p: string) => p.endsWith(".export") || p.endsWith(".pii") || p.startsWith("roles.") || p.startsWith("audit.");
+export const isRestrictedForCustom = (p: string) => p.endsWith(".export") || p.endsWith(".pii") || p.endsWith(".all") || p.startsWith("roles.") || p.startsWith("audit.");
 
 /** Сохранить свою роль. Выдать можно только те права, что есть у самого сотрудника. */
 export async function saveCustomRole(granter: ReadonlySet<Permission>, input: { id?: string; name: string; permissions: string[] }): Promise<{ id: string } | { error: RoleError; missing?: string[] }> {

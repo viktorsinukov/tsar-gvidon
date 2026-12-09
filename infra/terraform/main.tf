@@ -482,6 +482,12 @@ locals {
 resource "random_password" "crm_session" {
   length = 48
 }
+resource "random_bytes" "crm_data_key" {
+  length = 32
+}
+resource "random_password" "crm_index" {
+  length = 48
+}
 
 resource "yandex_iam_service_account" "crm" {
   name        = "${local.name}-crm"
@@ -510,6 +516,14 @@ resource "yandex_lockbox_secret_version" "crm" {
   entries {
     key        = "SESSION_SECRET"
     text_value = random_password.crm_session.result
+  }
+  entries {
+    key        = "CRM_DATA_KEYS"
+    text_value = "1:${random_bytes.crm_data_key.base64}"
+  }
+  entries {
+    key        = "CRM_INDEX_KEY"
+    text_value = random_password.crm_index.result
   }
 }
 
@@ -541,7 +555,7 @@ resource "yandex_serverless_container" "crm" {
   }
 
   dynamic "secrets" {
-    for_each = toset(["DATABASE_URL", "SESSION_SECRET"])
+    for_each = toset(["DATABASE_URL", "SESSION_SECRET", "CRM_DATA_KEYS", "CRM_INDEX_KEY"])
     content {
       id                   = yandex_lockbox_secret.crm.id
       version_id           = yandex_lockbox_secret_version.crm.id

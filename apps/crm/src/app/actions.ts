@@ -1,0 +1,111 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { currentUser } from "@/server/auth";
+import { addNote, closeDeal, createContact, createDeal, moveDeal, revealPhone } from "@/server/crm";
+
+const UUID = z.string().uuid();
+const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
+
+async function user() {
+  const u = await currentUser();
+  if (!u) redirect("/login");
+  return u;
+}
+
+const NewDeal = z.object({
+  pipelineId: UUID,
+  title: z.string().trim().min(2).max(200),
+  amountRub: z.coerce.number().min(0).max(100_000_000).optional(),
+  source: z.string().max(100).optional(),
+  expectedClose: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  contactId: UUID.optional(),
+  kind: z.enum(["person", "company"]).default("person"),
+  name: z.string().trim().max(200).optional(),
+  company: z.string().trim().max(200).optional(),
+  position: z.string().trim().max(100).optional(),
+  city: z.string().trim().max(100).optional(),
+  phone: z.string().trim().max(30).optional(),
+  email: z.string().trim().max(200).optional(),
+  consentPd: z.boolean(),
+  consentAds: z.boolean(),
+  consentNote: z.string().trim().max(300).optional(),
+});
+
+/** Новая сделка: с существующим контактом или с новым (тогда нужно основание обработки данных). */
+export async function createDealAction(form: FormData) {
+  const u = await user();
+  const pick = (k: string) => str(form, k) || undefined;
+  const parsed = NewDeal.safeParse({
+    pipelineId: pick("pipelineId"),
+    title: pick("title"),
+    amountRub: pick("amountRub"),
+    source: pick("source"),
+    expectedClose: pick("expectedClose"),
+    contactId: pick("contactId"),
+    kind: pick("kind"),
+    name: pick("name"),
+    company: pick("company"),
+    position: pick("position"),
+    city: pick("city"),
+    phone: pick("phone"),
+    email: pick("email"),
+    consentPd: form.get("consentPd") === "on",
+    consentAds: form.get("consentAds") === "on",
+    consentNote: pick("consentNote"),
+  });
+  const back = (e: string, extra = "") => redirect(`/deals/new?pipeline=${encodeURIComponent(str(form, "pipelineId"))}&e=${e}${extra}`);
+  if (!parsed.success) return back("bad_input");
+  const d = parsed.data;
+  const h = await headers();
+  let contactId = d.contactId;
+  if (!contactId) {
+    if (!d.name || d.name.length < 2) return back("bad_input");
+    const c = await createContact(u, { kind: d.kind, name: d.name, company: d.company, position: d.position, city: d.city, phone: d.phone, email: d.email, source: d.source, consentPd: d.consentPd, consentAds: d.consentAds, consentNote: d.consentNote }, h);
+    if ("error" in c) return back(c.error, c.existingId ? `&existing=${c.existingId}` : "");
+    contactId = c.id;
+  }
+  const r = await createDeal(u, { pipelineId: d.pipelineId, title: d.title, contactId, amountRub: d.amountRub, source: d.source, expectedClose: d.expectedClose }, h);
+  if ("error" in r) return back(r.error);
+  redirect(`/deals/${r.id}`);
+}
+
+export async function moveDealAction(form: FormData) {
+  const u = await user();
+  const id = str(form, "dealId");
+  if (!UUID.safeParse(id).success) redirect("/deals");
+  const r = await moveDeal(u, id, str(form, "stageId"));
+  redirect(`/deals/${id}${"error" in r ? `?e=${r.error}` : ""}`);
+}
+
+export async function closeDealAction(form: FormData) {
+  const u = await user();
+  const id = str(form, "dealId");
+  if (!UUID.safeParse(id).success) redirect("/deals");
+  const result = str(form, "result") === "won" ? "won" : "lost";
+  const r = await closeDeal(u, id, result, str(form, "reason") || undefined, await headers());
+  redirect(`/deals/${id}${"error" in r ? `?e=${r.error}` : ""}`);
+}
+
+export async function noteAction(form: FormData) {
+  const u = await user();
+  const dealId = str(form, "dealId");
+  const contactId = str(form, "contactId");
+  const text = str(form, "text").trim();
+  const back = dealId ? `/deals/${dealId}` : `/contacts/${contactId}`;
+  if (!text || (!UUID.safeParse(dealId).success && !UUID.safeParse(contactId).success)) redirect(`${back}?e=bad_input`);
+  const r = await addNote(u, dealId ? { dealId } : { contactId }, text);
+  redirect(`${back}${"error" in r ? `?e=${r.error}` : ""}`);
+}
+
+/** Показ полного телефона: результат возвращается в форму, в журнал пишется каждый показ. */
+export async function revealPhoneAction(_prev: { phone?: string; error?: string }, form: FormData): Promise<{ phone?: string; error?: string }> {
+  const u = await currentUser();
+  if (!u) return { error: "forbidden" };
+  const id = str(form, "contactId");
+  if (!UUID.safeParse(id).success) return { error: "not_found" };
+  const r = await revealPhone(u, id, await headers());
+  return "error" in r ? { error: r.error } : { phone: r.phone };
+}

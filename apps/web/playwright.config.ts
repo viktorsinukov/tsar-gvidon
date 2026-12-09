@@ -61,6 +61,9 @@ export default defineConfig({
         CRM_ORIGIN: `http://localhost:${CRM_PORT}`,
         CRM_ALLOWED_IPS: "127.0.0.0/8, ::1/128",
         TRUST_PROXY: "1",
+        // Тестовые ключи CRM: не секреты, только для автотестов
+        CRM_DATA_KEYS: "1:Y3JtY3JtY3JtY3JtY3JtY3JtY3JtY3JtY3JtY3JtY3I=",
+        CRM_INDEX_KEY: "crm-e2e-index-key-crm-e2e-index-key",
       },
     },
   ],
