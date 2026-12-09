@@ -1452,6 +1452,8 @@ model CrmTask {
   assigneeId String      @map("assignee_id") @db.Uuid
   createdBy  String      @map("created_by") @db.Uuid
   doneAt     DateTime?   @map("done_at") @db.Timestamptz(3)
+  /// Когда отправлено напоминание в Telegram (за 15 минут или о просрочке)
+  remindedAt DateTime?   @map("reminded_at") @db.Timestamptz(3)
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   deal       CrmDeal?    @relation(fields: [dealId], references: [id], onDelete: Cascade)
@@ -1469,6 +1471,8 @@ model CrmInboxState {
   assigneeId String?   @map("assignee_id") @db.Uuid
   closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
   readAt     DateTime? @map("read_at") @db.Timestamptz(3)
+  /// Время последнего сообщения пользователя, о котором сотрудникам уже отправлено уведомление в Telegram
+  notifiedAt DateTime? @map("notified_at") @db.Timestamptz(3)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("crm_inbox_state")

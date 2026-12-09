@@ -4,7 +4,7 @@
 
 Сессия — cookie `__Host-gv_session`; изменяющие запросы — только с Origin сайта; ошибки — `{ "error": "код" }`; чужие объекты — 404.
 
-Всего операций: **117**.
+Всего операций: **119**.
 
 | Метод | Путь | Доступ | Что делает |
 |---|---|---|---|
@@ -38,6 +38,8 @@
 | POST | `/api/admin/roles` | открыто | Создать или изменить свою роль (набор галочек). |
 | DELETE | `/api/admin/roles` | открыто | Создать или изменить свою роль (набор галочек). */ export async function POST(req: Request) { const staff = await requirePermission(req.headers, "roles.edit"); if (!staff) return new NextResponse("Not found", { status: 404 }); const parsed = await parseJson(req, Body); if ("response" in parsed) return parsed.response; const r = await saveCustomRole(staff.perms, parsed.data); if ("error" in r) return NextResponse.json(r, { status: STATUS[r.error as keyof typeof STATUS] ?? 400, headers: noStore }); await audit(staff.session.userId, parsed.data.id ? "roles.update" : "roles.create", hashIp(clientIp(req.headers)), { name: parsed.data.name, permissions: parsed.data.permissions }, { type: "staff_role", id: r.id }); return NextResponse.json({ ok: true, id: r.id }, { headers: noStore }); } /** Удалить свою роль: сотрудники с ней теряют её права сразу. |
 | POST | `/api/admin/staff` | открыто | Назначить сотруднику роли (полная замена). Пустые списки — сотрудник теряет доступ к админке. |
+| POST | `/api/admin/telegram` | сотрудник с 2FA из разрешённой сети | Сотрудник: ссылка для привязки Telegram — туда приходят напоминания о задачах CRM и новые обращения. |
+| DELETE | `/api/admin/telegram` | сотрудник с 2FA из разрешённой сети | — |
 | POST | `/api/admin/vehicles/{id}` | открыто | Проверка транспорта: СТС обязательно, для машины — срок ОСАГО. |
 | POST | `/api/auth/logout` | открыто | Выход: сессия отзывается, cookie удаляется. |
 | POST | `/api/auth/request-code` | открыто | Отправить SMS-код для входа. Ответ не раскрывает, зарегистрирован ли номер; пауза 60 с, лимиты на номер и IP. |

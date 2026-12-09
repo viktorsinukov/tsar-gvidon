@@ -10,6 +10,7 @@ import { sweepCertificates } from "@/server/certificates";
 import { sweepUnpaid } from "@/server/pay/flow";
 import { alert } from "@/server/alerts";
 import { forwardSupportReplies } from "@/server/telegram";
+import { crmStaffReminders } from "@/server/crmReminders";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
   };
   const unpaid = await step("неоплаченные брони", sweepUnpaid);
   const supportTg = await step("ответы поддержки в Telegram", forwardSupportReplies);
+  const reminders = await step("напоминания сотрудникам", crmStaffReminders);
   const processed = await step("истёкшие заявки", sweepExpired);
   const accepted = await step("автоприёмка актов", autoAcceptPickups);
   const charged = await step("абонентская плата", chargeSubscriptions);
@@ -45,5 +47,5 @@ export async function GET(req: Request) {
   const purged = new Date().getUTCMinutes() % 15 === 0 || new URL(req.url).searchParams.get("purge") === "1" ? await step("сроки хранения", purgeExpired) : null;
   const calendars = await step("календари", syncDue);
   const certificates = await step("сертификаты", sweepCertificates);
-  return NextResponse.json({ ok: true, unpaid, supportTg, processed, accepted, charged, osago, purged, calendars, certificates }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: true, unpaid, supportTg, reminders, processed, accepted, charged, osago, purged, calendars, certificates }, { headers: { "Cache-Control": "no-store" } });
 }
