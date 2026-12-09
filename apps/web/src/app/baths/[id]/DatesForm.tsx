@@ -34,13 +34,14 @@ export function DatesForm({ bathId, q }: { bathId: string; q: SearchQuery }) {
         router.push(`/baths/${bathId}?${toParams({ ...q, addr, lat: point?.lat ?? null, lng: point?.lng ?? null, from, to, self })}`);
       }}
     >
-      <label style={box}>
+      {/* Дата со временем целиком не помещается в половину узкой карточки — каждое поле на всю ширину */}
+      <label style={{ ...box, gridColumn: "span 2" }}>
         ПРИВЕЗТИ
-        <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={{ ...inp, fontSize: "13px" }} required />
+        <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={inp} required />
       </label>
-      <label style={box}>
+      <label style={{ ...box, gridColumn: "span 2" }}>
         ЗАБРАТЬ
-        <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} style={{ ...inp, fontSize: "13px" }} required />
+        <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} style={inp} required />
       </label>
       <label style={{ ...box, gridColumn: "span 2" }}>
         АДРЕС
