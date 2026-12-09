@@ -245,7 +245,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
               <details className="box gv-fold" data-testid="inside" style={{ padding: "16px 20px" }}>
                 <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", cursor: "pointer", listStyle: "none" }}>
                   <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Что внутри</h3>
+                    <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Что внутри</h2>
                     <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>{insideSummary}</span>
                   </span>
                   <span className="gv-fold-btn" aria-hidden="true">
@@ -291,7 +291,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
               {bath.kit.length > 0 && (
                 <div className="box" style={{ padding: "16px 20px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "10px", flexWrap: "wrap" }}>
-                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Входит в комплект</h3>
+                    <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Входит в комплект</h2>
                     <span style={{ fontSize: "12px", color: "#5a4a3c" }}>бесплатно, уже в цене · больше — в «Добавить к заказу»</span>
                   </div>
                   <ul style={{ display: "flex", flexWrap: "wrap", gap: "6px", margin: 0, padding: 0, listStyle: "none" }} data-testid="kit">
@@ -362,7 +362,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
               </div>
 
               <div className="box" style={{ padding: "16px 20px" }}>
-                <h3 style={{ margin: "0 0 10px", fontSize: "18px", fontWeight: 800 }}>Правила владельца</h3>
+                <h2 style={{ margin: "0 0 10px", fontSize: "18px", fontWeight: 800 }}>Правила владельца</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "8px" }} id="rules" data-testid="owner-rules">
                   <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
                     <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Доставка</span>

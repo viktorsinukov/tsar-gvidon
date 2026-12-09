@@ -72,8 +72,8 @@ export function buy() {
   checkoutTime.add(r.timings.duration);
   let err = "";
   try { err = r.json("error") || ""; } catch (_) { err = ""; }
-  // 200 — заказ создан; 409 — даты уже заняты (кто-то успел раньше); 429 — у клиента 5 неоплаченных заявок
-  if (r.status === 200) created.add(1);
+  // 201 — заказ создан; 409 — даты уже заняты (кто-то успел раньше); 429 — у клиента 5 неоплаченных заявок
+  if (r.status === 200 || r.status === 201) created.add(1);
   else if (r.status === 409) taken.add(1);
   else if (r.status === 429) limited.add(1);
   else {
@@ -91,7 +91,7 @@ export function handleSummary(d) {
   const results = [`создано ${c("checkout_created")}`, `даты уже заняты ${c("checkout_dates_taken")}`, `лимит заявок ${c("checkout_limit")}`, `прочие отказы ${c("checkout_other")}`];
   const lines = [
     "### Нагрузка «пик сезона» (k6)",
-    `Одновременно: до ${BROWSE} выбирают + до ${BUY} оформляют = ${BROWSE + BUY} посетителей; запросов ${m.http_reqs.values.count}; ошибок сервера (5xx/обрыв): ${m.server_errors ? m.server_errors.values.count : 0}`,
+    `Одновременно: до ${BROWSE} выбирают + до ${BUY} оформляют = ${BROWSE + BUY} посетителей; запросов ${m.http_reqs.values.count} (${m.http_reqs.values.rate.toFixed(0)} в секунду); ошибок сервера (5xx/обрыв): ${m.server_errors ? m.server_errors.values.count : 0}`,
     `Оформления: ${results.join(", ")}`,
     "",
     "| Действие | p95, мс |",

@@ -59,7 +59,7 @@ lh "Корпоративы" "$LH/korporativy"
       const r = require(process.argv[1]); const name = process.argv[1].replace(/.*lh-|\.json$/g, "");
       const bad = [];
       for (const cat of ["seo", "accessibility", "best-practices"]) for (const ref of r.categories[cat].auditRefs) {
-        const a = r.audits[ref.id]; if (ref.weight > 0 && a.score !== null && a.score < 1) bad.push(`${cat}: ${a.id} — ${a.title}`);
+        const a = r.audits[ref.id]; if (ref.weight > 0 && a.score !== null && a.score < 1) { const it = a.details && a.details.items && a.details.items[0]; const node = it && (it.node || (it.subItems && it.subItems.items[0] && it.subItems.items[0].relatedNode)); bad.push(`${cat}: ${a.id} — ${a.title}${node && node.snippet ? " [" + node.snippet.slice(0, 140).replace(/[|\n]/g, " ") + "]" : ""}`); }
       }
       console.log(`- ${name}: ${bad.length ? bad.join("; ") : "всё пройдено"}`);
     ' "$f"

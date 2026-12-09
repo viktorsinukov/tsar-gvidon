@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=), иллюстрация — со srcset */
 import { Fragment, type CSSProperties } from "react";
+import { unstable_cache } from "next/cache";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { BATH_TYPES, findCity } from "@gvidon/shared";
@@ -46,7 +47,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
 };
 
 /** Карточки «Свободны на выходных рядом с …»: опубликованные бани, которые свободны и доезжают до города. */
-async function weekendCards(cityName: string) {
+async function weekendCardsFresh(cityName: string) {
   const city = findCity(cityName);
   if (!city) return [];
   const { from, to } = nextWeekend();
@@ -74,6 +75,12 @@ async function weekendCards(cityName: string) {
     };
   });
 }
+
+/**
+ * Карточки одинаковы для всех посетителей — считаем раз в минуту, а не на каждый заход:
+ * в пик сезона главная не нагружает базу поиском свободных бань.
+ */
+const weekendCards = unstable_cache(weekendCardsFresh, ["home-weekend-cards"], { revalidate: 60 });
 
 /** Главная по утверждённому прототипу «1. Главная — компьютер». */
 export default async function HomePage() {

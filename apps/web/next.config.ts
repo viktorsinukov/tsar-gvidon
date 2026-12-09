@@ -29,6 +29,9 @@ const config: NextConfig = {
     // Фото до 10 МБ проходят через middleware целиком.
     middlewareClientMaxBodySize: "12mb",
   },
+  // Метатеги (description, Open Graph, verification) — всегда в <head> исходного HTML, а не потоком в конце страницы:
+  // так их видят любые поисковики, Lighthouse и превью ссылок в мессенджерах
+  htmlLimitedBots: /.*/,
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@gvidon/shared", "@gvidon/db"],

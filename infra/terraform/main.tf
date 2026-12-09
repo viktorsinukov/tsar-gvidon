@@ -289,7 +289,8 @@ locals {
   db_host = "c-${yandex_mdb_postgresql_cluster.main.id}.rw.mdb.yandexcloud.net"
   # Секреты, которые создаём сами; ключи внешних сервисов (SMS, ЮKassa, Telegram) добавляются в тот же секрет руками
   generated = {
-    DATABASE_URL         = "postgresql://${yandex_mdb_postgresql_user.app.name}:${random_password.db.result}@${local.db_host}:6432/${yandex_mdb_postgresql_database.app.name}?sslmode=verify-full"
+    # Пул Prisma — 5 соединений на экземпляр сайта (до 16 запросов одновременно): 25 экземпляров в пик укладываются в conn_limit 150
+    DATABASE_URL         = "postgresql://${yandex_mdb_postgresql_user.app.name}:${random_password.db.result}@${local.db_host}:6432/${yandex_mdb_postgresql_database.app.name}?sslmode=verify-full&connection_limit=5&pool_timeout=20"
     OTP_PEPPER           = random_password.otp_pepper.result
     SESSION_SECRET       = random_password.session.result
     DATA_ENCRYPTION_KEYS = "1:${random_bytes.data_key.base64}"
