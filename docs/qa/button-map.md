@@ -138,7 +138,7 @@
 | /owner/delivery | Цена за км больше | обработчик set | owner-logistics.spec.ts |
 | /owner/delivery | Цена за км меньше | обработчик set | owner-logistics.spec.ts |
 | /owner/extras | Добавить доп | отправка формы | owner.spec.ts |
-| /owner/extras | Скрыть / Показать | — | buttons.spec.ts, money.spec.ts, owner-brand.spec.ts, owner.spec.ts, rental.spec.ts |
+| /owner/extras | Скрыть / Показать | — | buttons.spec.ts, crm-tasks.spec.ts, money.spec.ts, owner-brand.spec.ts, owner.spec.ts, rental.spec.ts |
 | /owner/extras | Удалить | — | account.spec.ts, buttons.spec.ts, owner-logistics.spec.ts |
 | /owner/orders | ✓ Собрано — готово к отправке / Всё собрано — отметить готовым / Собрано … из … | открыть / переключить на экране | owner-logistics.spec.ts |
 | /owner/orders | Отметить всё | открыть / переключить на экране | owner-logistics.spec.ts |
@@ -160,7 +160,7 @@
 | /owner/services | Текущий тариф | — | money.spec.ts |
 | /pay/sandbox/[id] | Оплатить (тестовая карта) | обработчик go | payments.spec.ts |
 | /pay/sandbox/[id] | Отказаться от оплаты | обработчик go | payments.spec.ts |
-| /search | Показать | отправка формы | buttons.spec.ts, money.spec.ts, owner.spec.ts |
+| /search | Показать | отправка формы | buttons.spec.ts, crm-tasks.spec.ts, money.spec.ts, owner.spec.ts |
 | /sertifikaty | {rub(v)} | обработчик set | certificates.spec.ts |
 | /sertifikaty | В день праздника | обработчик set | certificates.spec.ts |
 | /sertifikaty | Мне — вручу сам | обработчик set | certificates.spec.ts |
@@ -192,7 +192,7 @@
 | компонент money/PayoutDetailsForm.tsx | Изменить реквизиты / Добавить реквизиты | открыть / переключить на экране | owner-logistics.spec.ts |
 | компонент money/PayoutDetailsForm.tsx | Отмена | — | bather.spec.ts, buttons.spec.ts, money.spec.ts, owner-brand.spec.ts |
 | компонент money/PayoutDetailsForm.tsx | Сохранить реквизиты | отправка формы | owner-logistics.spec.ts |
-| компонент money/PayoutsView.tsx | Показать | отправка формы | buttons.spec.ts, money.spec.ts, owner.spec.ts |
+| компонент money/PayoutsView.tsx | Показать | отправка формы | buttons.spec.ts, crm-tasks.spec.ts, money.spec.ts, owner.spec.ts |
 | компонент orders/ActsPanel.tsx | Выехал к клиенту | — | driver.spec.ts, rental.spec.ts |
 | компонент orders/ActsPanel.tsx | Не согласен | — | rental.spec.ts |
 | компонент orders/ActsPanel.tsx | Оспорить акт | — | rental.spec.ts |
