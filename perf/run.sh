@@ -74,9 +74,9 @@ docker run --rm --network host -v "$HERE/k6:/scripts:ro" -v "$OUT:/out" -e BASE=
 if [ -n "${PEAK:-}" ]; then
   echo "" >> "$SUMMARY"
   (cd "$HERE/../apps/web" && pnpm -s load:prep "$OUT/load.json" "${PEAK_BUY:-150}") >> "$OUT/load-prep.log" 2>&1
-  # Что упирается: загрузка процессора сайтом, базой и k6 каждые 10 секунд, плюс ответ /api/health (без базы)
+  # Что упирается: мгновенная загрузка процессора (100 % = одно ядро) сайтом, базой и k6 каждые 10 секунд, плюс ответ /api/health (без базы)
   ( for _ in $(seq 1 10); do sleep 10
-      echo "$(date +%T) health=$(curl -s -o /dev/null -w '%{time_total}' "$BASE/api/health")s $(ps -eo pcpu,comm --sort=-pcpu | head -6 | awk '{printf "%s:%s%% ", $2, $1}')"
+      echo "$(date +%T) health=$(curl -s -o /dev/null -w '%{time_total}' "$BASE/api/health")s $(top -b -n 1 -o %CPU | sed -n '8,12p' | awk '{printf "%s:%s%% ", $12, $9}')"
     done ) > "$OUT/peak-cpu.log" 2>&1 &
   SAMPLER=$!
   docker run --rm --network host -v "$HERE/k6:/scripts:ro" -v "$OUT:/out" -e BASE="$BASE" -e DATA=/out/load.json -e OUT=/out \
