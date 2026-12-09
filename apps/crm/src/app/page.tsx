@@ -4,6 +4,7 @@ import { prisma } from "@gvidon/db";
 import { ORDER_STATUS_TEXT, type OrderStatus } from "@gvidon/shared";
 import { currentUser } from "@/server/auth";
 import { Shell } from "@/components/Shell";
+import { canReports } from "@/server/reports";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Главная" };
@@ -14,7 +15,7 @@ const MODULES: { title: string; text: string; stage: number; href?: string }[] =
   { title: "Контакты", text: "Карточка с историей сделок и заметок", stage: 1, href: "/contacts" },
   { title: "Задачи", text: "Напоминания и просроченные дела", stage: 2, href: "/tasks" },
   { title: "Входящие", text: "Чат поддержки сайта и Telegram в одной ленте (почта — позже)", stage: 3, href: "/inbox" },
-  { title: "Автоматизации и отчёты", text: "Правила «если — то», конверсия, работа менеджеров", stage: 4 },
+  { title: "Автоматизации и отчёты", text: "Сделки владельцев двигаются сами; конверсия, менеджеры, скорость поддержки", stage: 4, href: "/reports" },
   { title: "Телефония", text: "Звонок из карточки, запись разговора", stage: 5 },
 ];
 
@@ -37,7 +38,7 @@ export default async function Home() {
             <div key={m.title} className="card">
               <h2>{m.title}</h2>
               <p className="muted">{m.text}</p>
-              {m.href && (m.href === "/inbox" ? user.perms.has("inbox.view") : user.perms.has("crm.view")) ? (
+              {m.href && (m.href === "/inbox" ? user.perms.has("inbox.view") : m.href === "/reports" ? canReports(user) : user.perms.has("crm.view")) ? (
                 <Link className="tag ready" href={m.href}>
                   открыть
                 </Link>

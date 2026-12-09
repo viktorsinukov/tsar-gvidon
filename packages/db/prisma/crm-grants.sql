@@ -20,6 +20,8 @@ BEGIN
     GRANT SELECT ON crm_support_threads_v, crm_support_messages_v TO gvidon_crm;
     GRANT INSERT (id, thread_id, author_id, text, filtered, source) ON chat_messages TO gvidon_crm;
     GRANT SELECT, INSERT, UPDATE ON crm_inbox_state TO gvidon_crm;
+    -- Автоматизации (этап 4): поиск пользователя по уже известному телефону и флаги прогресса владельца
+    GRANT EXECUTE ON FUNCTION crm_find_user_by_phone(text), crm_owner_progress(uuid) TO gvidon_crm;
     -- Журнал действий: только дописывать
     GRANT INSERT ON audit_log TO gvidon_crm;
     GRANT USAGE ON SEQUENCE audit_log_id_seq TO gvidon_crm;

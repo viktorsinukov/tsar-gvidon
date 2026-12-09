@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/server/auth";
+import { syncAutomation } from "@/server/automation";
 import { board, can, staffNames } from "@/server/crm";
 import { Shell, rub } from "@/components/Shell";
 
@@ -12,6 +13,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const u = await currentUser();
   if (!u) redirect("/login");
   if (!u.perms.has("crm.view")) redirect("/");
+  await syncAutomation();
   const { p } = await searchParams;
   const b = await board(u, p ?? "owners");
   const names = await staffNames();
