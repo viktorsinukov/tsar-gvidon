@@ -66,10 +66,10 @@ export function CookieConsent({ metrikaId, nonce, initial }: { metrikaId: string
           </Link>
         </p>
         <div className="flex w-full gap-2 sm:w-auto">
-          <button type="button" onClick={() => save("analytics")} className="btn flex-1 whitespace-nowrap rounded-full bg-navy px-3 text-paper sm:flex-none sm:px-5">
+          <button type="button" onClick={() => save("analytics")} className="btn flex-1 rounded-full leading-tight bg-navy px-3 text-paper sm:flex-none sm:px-5">
             Разрешить аналитику
           </button>
-          <button type="button" onClick={() => save("essential")} className="btn flex-1 whitespace-nowrap rounded-full border border-navy/30 px-3 text-navy sm:flex-none sm:px-5">
+          <button type="button" onClick={() => save("essential")} className="btn flex-1 rounded-full leading-tight border border-navy/30 px-3 text-navy sm:flex-none sm:px-5">
             Только необходимые
           </button>
         </div>
