@@ -3,6 +3,8 @@ import { prisma, type Prisma } from "@gvidon/db";
 import { batherNet, filterContacts, haversineKm } from "@gvidon/shared";
 import { decryptFieldText, encryptField } from "@gvidon/shared/server";
 import { keyring } from "./keyring";
+import { refundToCard, startSimplePayment } from "./pay/flow";
+import { paymentProvider, type PaymentProvider } from "./pay/provider";
 import { notifyUser } from "./push";
 import { currentSession } from "./session";
 import { writeEntries } from "./ledger";
@@ -96,7 +98,10 @@ export async function cancelRequestForOrder(orderId: string) {
   if (!r || r.status === "cancelled" || r.status === "done") return;
   await prisma.batherRequest.update({ where: { id: r.id }, data: { status: "cancelled", healthEnc: null } });
   for (const off of r.offers) {
-    if (off.paymentId) await prisma.payment.updateMany({ where: { id: off.paymentId, status: "paid" }, data: { status: "refunded", refunded: off.price } });
+    if (off.paymentId) {
+      await refundToCard(off.paymentId, off.price, `bather-order-cancel:${off.id}`, "Возврат за банщика: заказ бани отменён").catch((e: unknown) => console.error("bather refund", e));
+      await prisma.payment.updateMany({ where: { id: off.paymentId, status: "paid" }, data: { status: "refunded", refunded: off.price } });
+    }
     await notifyUser(off.batherId, { title: "Заказ отменён", body: "Баню отменили — выезд не нужен, предложение закрыто", url: "/master/jobs" }, "bather").catch(() => undefined);
   }
 }
@@ -152,7 +157,7 @@ export function readHealth(r: { id: string; healthEnc: Uint8Array | null }): Hea
 
 /* ───────── Предложения мастеров ───────── */
 
-export type BatherError = "not_found" | "closed" | "own" | "too_far" | "wrong_status" | "bad_price";
+export type BatherError = "not_found" | "closed" | "own" | "too_far" | "wrong_status" | "bad_price" | "payment_unavailable";
 
 /** Заявки для мастера: открытые в его радиусе и дни работы, плюс те, где он уже предложил цену. */
 export async function requestsForBather(batherId: string, profile: { baseLat: number; baseLng: number; radiusKm: number; days: number[] }) {
@@ -222,22 +227,63 @@ export async function clientRequests(clientId: string) {
   }));
 }
 
-/** Клиент выбирает мастера и оплачивает (тестовый режим): остальные предложения закрываются. */
-export async function acceptOffer(clientId: string, offerId: string, method: "card" | "sbp"): Promise<true | BatherError> {
+/**
+ * Клиент выбирает мастера и оплачивает: остальные предложения закрываются.
+ * Режим test — оплата проходит сразу. ЮKassa / песочница — платёж «ждёт оплаты», предложение пока остаётся
+ * в списке; выбор закрепляется после оплаты (batherPaid). Ответ — ссылка на страницу оплаты.
+ */
+export async function acceptOffer(clientId: string, offerId: string, method: "card" | "sbp", provider: PaymentProvider = paymentProvider()): Promise<{ confirmationUrl: string | null } | BatherError> {
   const off = await prisma.batherOffer.findUnique({ where: { id: offerId }, include: { request: true } });
   if (!off || off.request.clientId !== clientId) return "not_found";
   if (off.request.status !== "open" || off.status !== "pending") return "wrong_status";
-  const ok = await prisma.$transaction(async (tx) => {
-    const moved = await tx.batherRequest.updateMany({ where: { id: off.requestId, status: "open" }, data: { status: "accepted", acceptedOfferId: off.id } });
-    if (moved.count === 0) return false;
-    const pay = await tx.payment.create({ data: { clientId, purpose: "bather", method, amount: off.price } });
-    await tx.batherOffer.update({ where: { id: off.id }, data: { status: "accepted", paymentId: pay.id } });
-    await tx.batherOffer.updateMany({ where: { requestId: off.requestId, id: { not: off.id }, status: "pending" }, data: { status: "rejected" } });
-    return true;
-  });
+  if (provider.async) {
+    const pay = await prisma.payment.create({ data: { clientId, purpose: "bather", method, amount: off.price, provider: provider.name, status: "pending" } });
+    await prisma.batherOffer.update({ where: { id: off.id }, data: { paymentId: pay.id } });
+    try {
+      const url = await startSimplePayment(pay.id, { description: "Банщик к заказу «Царь Гвидон»", returnPath: `/account/orders/${off.request.orderId}`, items: [{ title: "Услуги банщика с выездом", kop: off.price, qty: 1 }] }, provider);
+      return { confirmationUrl: url };
+    } catch (e) {
+      console.error("bather payment start", e);
+      await prisma.payment.update({ where: { id: pay.id }, data: { status: "canceled" } });
+      await batherUnpaid(pay.id);
+      return "payment_unavailable";
+    }
+  }
+  const ok = await closeChoice(off.id, off.requestId, null, clientId, method, off.price);
   if (!ok) return "wrong_status";
   await notifyUser(off.batherId, { title: "Вас выбрали!", body: "Клиент оплатил парение — детали в «Выездах»", url: "/master/jobs" }, "bather").catch(() => undefined);
-  return true;
+  return { confirmationUrl: null };
+}
+
+/** Закрепить выбор мастера: заявка «выбран», предложение принято, остальные отклонены. */
+async function closeChoice(offerId: string, requestId: string, paymentId: string | null, clientId: string, method: "card" | "sbp", price: number): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const moved = await tx.batherRequest.updateMany({ where: { id: requestId, status: "open" }, data: { status: "accepted", acceptedOfferId: offerId } });
+    if (moved.count === 0) return false;
+    const payId = paymentId ?? (await tx.payment.create({ data: { clientId, purpose: "bather", method, amount: price } })).id;
+    await tx.batherOffer.update({ where: { id: offerId }, data: { status: "accepted", paymentId: payId } });
+    await tx.batherOffer.updateMany({ where: { requestId, id: { not: offerId }, status: "pending" }, data: { status: "rejected" } });
+    return true;
+  });
+}
+
+/** Оплата банщика прошла (ЮKassa / песочница). Если выбор уже невозможен — деньги назад. */
+export async function batherPaid(paymentId: string) {
+  const off = await prisma.batherOffer.findFirst({ where: { paymentId, status: "pending" }, include: { request: true } });
+  if (!off) return;
+  const ok = off.request.status === "open" && (await closeChoice(off.id, off.requestId, paymentId, off.request.clientId, "card", off.price));
+  if (!ok) {
+    await refundToCard(paymentId, off.price, `bather-refund:${paymentId}`, "Возврат: мастер уже недоступен").catch((e: unknown) => console.error("bather refund", e));
+    await prisma.payment.update({ where: { id: paymentId }, data: { status: "refunded", refunded: off.price } });
+    await prisma.batherOffer.updateMany({ where: { id: off.id, paymentId }, data: { paymentId: null } });
+    return;
+  }
+  await notifyUser(off.batherId, { title: "Вас выбрали!", body: "Клиент оплатил парение — детали в «Выездах»", url: "/master/jobs" }, "bather").catch(() => undefined);
+}
+
+/** Оплата банщика не прошла: предложение остаётся в списке, можно выбрать снова. */
+export async function batherUnpaid(paymentId: string) {
+  await prisma.batherOffer.updateMany({ where: { paymentId, status: "pending" }, data: { paymentId: null } });
 }
 
 export async function rejectOffer(clientId: string, offerId: string): Promise<true | BatherError> {
@@ -255,9 +301,12 @@ export async function cancelChoice(clientId: string, requestId: string): Promise
     await tx.batherRequest.update({ where: { id: r.id }, data: { status: "open", acceptedOfferId: null, expiresAt: new Date(Math.max(Date.now() + 3_600_000, r.at.getTime() - DAY)) } });
     if (off) {
       await tx.batherOffer.update({ where: { id: off.id }, data: { status: "rejected" } });
-      if (off.paymentId) await tx.payment.updateMany({ where: { id: off.paymentId }, data: { status: "refunded", refunded: off.price } });
     }
   });
+  if (off?.paymentId) {
+    await refundToCard(off.paymentId, off.price, `bather-cancel:${off.id}`, "Возврат за банщика").catch((e: unknown) => console.error("bather refund", e));
+    await prisma.payment.updateMany({ where: { id: off.paymentId }, data: { status: "refunded", refunded: off.price } });
+  }
   if (off) await notifyUser(off.batherId, { title: "Клиент отменил выбор", body: "Выезд отменён, деньги вернулись клиенту", url: "/master/jobs" }, "bather").catch(() => undefined);
   return true;
 }

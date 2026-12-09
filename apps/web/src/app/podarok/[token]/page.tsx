@@ -11,7 +11,7 @@ export default async function PostcardPage({ params }: { params: Promise<{ token
   const { token } = await params;
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) notFound();
   const c = await prisma.giftCertificate.findUnique({ where: { cardToken: token }, select: { code: true, amount: true, fromName: true, recipientName: true, message: true, expiresAt: true, status: true } });
-  if (!c || c.status === "refunded" || c.status === "scheduled") notFound();
+  if (!c || c.status === "refunded" || c.status === "scheduled" || c.status === "awaiting_payment") notFound();
   return (
     <main style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", background: "#f3e9d8", fontFamily: "var(--font-manrope), sans-serif" }}>
       <div style={{ width: "min(640px, 100%)", aspectRatio: "16 / 10", borderRadius: "24px", background: "linear-gradient(135deg,#2b4468,#15263b)", border: "4px solid #c9962f", padding: "32px", display: "flex", flexDirection: "column", gap: "12px", color: "#f3e9d8", boxSizing: "border-box" }} data-testid="postcard">

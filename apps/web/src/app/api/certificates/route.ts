@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buyCertificate } from "@/server/certificates";
+import { cookies } from "next/headers";
+import { env } from "@/server/env";
+import { paymentProvider, sandboxProvider } from "@/server/pay/provider";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore, parseJson } from "@/server/http";
 import { mskToDate } from "@/lib/search";
@@ -22,9 +25,9 @@ const Body = z
   })
   .strict();
 
-const ERR = { invalid_phone: 422, bad_amount: 422, own_phone: 422, bad_date: 422 } as const;
+const ERR = { invalid_phone: 422, bad_amount: 422, own_phone: 422, bad_date: 422, payment_unavailable: 503 } as const;
 
-/** Покупка подарочного сертификата (тестовая оплата). */
+/** Покупка подарочного сертификата (test — оплата сразу; ЮKassa / песочница — ссылка на страницу оплаты). */
 export async function POST(req: Request) {
   const s = await currentSession();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });
@@ -33,8 +36,10 @@ export async function POST(req: Request) {
   const d = parsed.data;
   const sendAt = d.sendAt ? mskToDate(d.sendAt) : null;
   if (d.sendAt && !sendAt) return NextResponse.json({ error: "bad_date" }, { status: 422, headers: noStore });
-  const r = await buyCertificate(s.userId, { amount: d.amount * 100, recipientName: d.recipientName, recipientPhone: d.recipientPhone, fromName: d.fromName, message: d.message, emailTo: d.emailTo, email: d.email, sendAt, method: d.method });
+  const e2eSandbox = env().E2E === "1" && (await cookies()).get("gv-e2e-pay")?.value === "sandbox";
+  const provider = e2eSandbox ? sandboxProvider() : paymentProvider();
+  const r = await buyCertificate(s.userId, { amount: d.amount * 100, recipientName: d.recipientName, recipientPhone: d.recipientPhone, fromName: d.fromName, message: d.message, emailTo: d.emailTo, email: d.email, sendAt, method: d.method }, provider);
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: ERR[r.error], headers: noStore });
-  await audit(s.userId, "certificate.buy", hashIp(clientIp(req.headers)), { amount: d.amount, provider: "test" }, { type: "certificate", id: r.id });
-  return NextResponse.json({ ok: true, code: r.code }, { status: 201, headers: noStore });
+  await audit(s.userId, "certificate.buy", hashIp(clientIp(req.headers)), { amount: d.amount, provider: provider.name }, { type: "certificate", id: r.id });
+  return NextResponse.json({ ok: true, code: r.code, confirmationUrl: r.confirmationUrl }, { status: 201, headers: noStore });
 }

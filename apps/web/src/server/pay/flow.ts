@@ -63,6 +63,47 @@ export async function startPayment(paymentId: string, groupId: string, p: Paymen
   return url;
 }
 
+/**
+ * Разовая оплата без ожидания владельца — сертификат, банщик: сразу списание (capture: true).
+ * Возвращает ссылку на страницу оплаты; итог приходит уведомлением.
+ */
+export async function startSimplePayment(paymentId: string, opts: { description: string; returnPath: string; items: { title: string; kop: number; qty: number }[] }, p: PaymentProvider = paymentProvider()): Promise<string | null> {
+  if (!p.async) return null;
+  const row = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
+  const client = await prisma.user.findUniqueOrThrow({ where: { id: row.clientId }, select: { phone: true } });
+  const origin = (env().APP_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
+  const yk = await p.create(
+    { kop: row.amount, capture: true, description: opts.description, returnUrl: `${origin}${opts.returnPath}`, metadata: { payment: row.id, purpose: row.purpose }, receipt: ykReceipt(client.phone, opts.items, row.amount) },
+    `create:${row.id}`,
+  );
+  const url = yk.confirmation?.confirmation_url ?? null;
+  await prisma.payment.update({ where: { id: row.id }, data: { provider: p.name, providerPaymentId: yk.id, confirmationUrl: url, expiresAt: new Date(Date.now() + PAY_WINDOW_MIN * 60_000) } });
+  return url;
+}
+
+/** Куда вернуть покупателя после страницы оплаты (песочница и ЮKassa). */
+export async function returnPathFor(paymentId: string): Promise<string> {
+  const row = await prisma.payment.findUnique({ where: { id: paymentId }, select: { purpose: true } });
+  if (row?.purpose === "certificate") return "/account/certificates";
+  if (row?.purpose === "bather") {
+    const off = await prisma.batherOffer.findFirst({ where: { paymentId }, select: { request: { select: { orderId: true } } } });
+    return off ? `/account/orders/${off.request.orderId}` : "/account/orders";
+  }
+  const g = await prisma.order.findFirst({ where: { paymentId }, select: { groupId: true } });
+  return `/checkout/done?g=${g?.groupId ?? ""}`;
+}
+
+/** Успех или провал разовой оплаты — передать разделу, которому она принадлежит. */
+async function simpleOutcome(row: Row, ok: boolean) {
+  if (row.purpose === "certificate") {
+    const { certificatePaid, certificateUnpaid } = await import("../certificates");
+    await (ok ? certificatePaid(row.id) : certificateUnpaid(row.id));
+  } else if (row.purpose === "bather") {
+    const { batherPaid, batherUnpaid } = await import("../bathers");
+    await (ok ? batherPaid(row.id) : batherUnpaid(row.id));
+  }
+}
+
 /** Заказы группы оплачены (деньги заморожены) → заявки уходят владельцам, отсчёт 10 минут. */
 async function activateGroup(groupId: string) {
   const now = Date.now();
@@ -101,7 +142,16 @@ async function failGroup(groupId: string, reason: string) {
  * со страницы «Заказ оформлен» (если уведомление задержалось) и из песочницы. Повторный вызов безопасен.
  */
 export async function applyProviderState(row: Row, yk: YkPayment) {
-  if (row.purpose !== "booking") return;
+  if (row.purpose !== "booking") {
+    if ((yk.status === "succeeded" || yk.status === "waiting_for_capture") && row.status === "pending") {
+      const upd = await prisma.payment.updateMany({ where: { id: row.id, status: "pending" }, data: { status: "paid", captured: ykKop(yk.amount.value) } });
+      if (upd.count) await simpleOutcome(row, true);
+    } else if (yk.status === "canceled" && row.status === "pending") {
+      const upd = await prisma.payment.updateMany({ where: { id: row.id, status: "pending" }, data: { status: "canceled" } });
+      if (upd.count) await simpleOutcome(row, false);
+    }
+    return;
+  }
   const groupId = await groupOf(row.id);
   if (yk.status === "waiting_for_capture" && row.status === "pending") {
     const upd = await prisma.payment.updateMany({ where: { id: row.id, status: "pending" }, data: { status: "authorized" } });
@@ -204,6 +254,11 @@ export async function sweepUnpaid(): Promise<number> {
     }
     if (yk && row.providerPaymentId) await providerFor(row.provider).cancel(row.providerPaymentId, `cancel:${row.id}`).catch(() => undefined);
     const upd = await prisma.payment.updateMany({ where: { id: row.id, status: "pending" }, data: { status: "canceled" } });
+    if (upd.count && row.purpose !== "booking") {
+      await simpleOutcome(row, false);
+      n++;
+      continue;
+    }
     const g = await groupOf(row.id);
     if (upd.count && g) {
       await failGroup(g, "payment_timeout");
@@ -211,4 +266,10 @@ export async function sweepUnpaid(): Promise<number> {
     }
   }
   return n;
+}
+
+/** Клиент вернулся со страницы ЮKassa раньше уведомления: свериться по его неоплаченным платежам за последние полчаса. */
+export async function syncPendingFor(clientId: string) {
+  const rows = await prisma.payment.findMany({ where: { clientId, status: "pending", provider: "yookassa", createdAt: { gt: new Date(Date.now() - 30 * 60_000) } }, select: { providerPaymentId: true }, take: 5 });
+  for (const r of rows) if (r.providerPaymentId) await syncProviderPayment(r.providerPaymentId).catch((e: unknown) => console.error("payment sync", e));
 }

@@ -111,7 +111,12 @@ export function OfferActions({ requestId, offerId, batherId, price, name, state 
   const [err, setErr] = useState<string | null>(null);
   async function act(body: Record<string, unknown>) {
     setBusy(true);
-    const r = await api(`/api/account/bather/offers/${offerId}`, "POST", body);
+    const r = await api<{ confirmationUrl?: string | null }>(`/api/account/bather/offers/${offerId}`, "POST", body);
+    // ЮKassa: страница оплаты; после неё — снова страница заказа
+    if (r.ok && r.data.confirmationUrl) {
+      window.location.assign(r.data.confirmationUrl);
+      return;
+    }
     setBusy(false);
     if (!r.ok) return setErr("Не получилось — обновите страницу.");
     router.refresh();
