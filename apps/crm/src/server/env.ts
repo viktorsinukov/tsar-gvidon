@@ -16,6 +16,12 @@ const schema = z.object({
   CRM_DATA_KEYS: z.string().min(46, "CRM_DATA_KEYS: нужен хотя бы один ключ"),
   // Ключ HMAC для поиска совпадений по телефону (не меняется при ротации ключей шифрования)
   CRM_INDEX_KEY: z.string().min(32, "CRM_INDEX_KEY: минимум 32 символа"),
+  // Телефония: off — выключена; test — звонки пишутся в файл (тесты, демо); generic — события по нашему формату JSON
+  // от АТС или посредника, звонок из карточки — POST на TELEPHONY_ORIGINATE_URL. Адаптеры Манго/Zadarma/UIS — после выбора оператора
+  TELEPHONY_PROVIDER: z.enum(["off", "test", "generic"]).default("off"),
+  TELEPHONY_WEBHOOK_SECRET: z.string().default(""),
+  TELEPHONY_FILE_PATH: z.string().default("/tmp/gvidon-telephony.log"),
+  TELEPHONY_ORIGINATE_URL: z.string().default(""),
 });
 
 let cached: z.infer<typeof schema> | null = null;

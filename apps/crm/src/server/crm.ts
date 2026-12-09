@@ -10,6 +10,11 @@ let ring: Keyring | undefined;
 const keyring = () => (ring ??= parseKeyring(env().CRM_DATA_KEYS));
 const phoneKey = (phone: string) => createHmac("sha256", env().CRM_INDEX_KEY).update(`phone:${phone}`).digest("hex");
 
+/** Для телефонии: тот же индекс и ключ шифрования, что у контактов. */
+export const phoneIndex = phoneKey;
+export const encryptCrm = (text: string, context: string) => new Uint8Array(encryptField(keyring(), text, context));
+export const decryptCrm = (blob: Uint8Array, context: string) => decryptFieldText(keyring(), blob, context);
+
 /** Автор записей, сделанных автоматизацией (не сотрудник). */
 export const AUTOMATION_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -64,7 +69,7 @@ export async function board(u: CrmUser, pipelineKey: string) {
 }
 
 export type ContactInput = { kind: CrmContactKind; name: string; company?: string; position?: string; city?: string; phone?: string; email?: string; source?: string; consentPd: boolean; consentAds: boolean; consentNote?: string };
-export type CrmError = "forbidden" | "not_found" | "bad_phone" | "no_consent" | "contact_exists" | "bad_stage" | "bad_reason" | "closed";
+export type CrmError = "forbidden" | "not_found" | "bad_input" | "bad_phone" | "no_consent" | "contact_exists" | "bad_stage" | "bad_reason" | "closed";
 
 /** Новый контакт: телефон и почта шифруются, повтор номера — ошибка с отсылкой к существующему контакту. */
 export async function createContact(u: CrmUser, input: ContactInput, headers: Headers): Promise<{ id: string } | { error: CrmError; existingId?: string }> {

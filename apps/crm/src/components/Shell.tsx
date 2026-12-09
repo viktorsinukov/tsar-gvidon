@@ -4,6 +4,8 @@ import { overdueCount } from "@/server/tasks";
 import { waitingCount } from "@/server/inbox";
 import { syncAutomation } from "@/server/automation";
 import { canReports } from "@/server/reports";
+import { telephonyEnabled } from "@/server/telephony";
+import { LiveCalls } from "./LiveCalls";
 
 /** Шапка CRM: разделы, счётчик просроченных задач, кто вошёл, выход. */
 export async function Shell({ user, children }: { user: CrmUser; children: React.ReactNode }) {
@@ -41,6 +43,7 @@ export async function Shell({ user, children }: { user: CrmUser; children: React
             )}
           </Link>
           )}
+          {deals && <Link href="/calls">Звонки</Link>}
           {reports && <Link href="/reports">Отчёты</Link>}
         </nav>
         <span className="who" data-testid="crm-user">
@@ -50,6 +53,7 @@ export async function Shell({ user, children }: { user: CrmUser; children: React
           <button type="submit">Выйти</button>
         </form>
       </header>
+      {deals && telephonyEnabled() && <LiveCalls />}
       <main>{children}</main>
     </>
   );
@@ -64,6 +68,10 @@ export const ERRORS: Record<string, string> = {
   bad_stage: "Такого этапа нет в этой воронке.",
   bad_reason: "Выберите причину проигрыша из списка.",
   closed: "Сделка уже закрыта.",
+  no_extension: "Укажите свой внутренний номер на странице «Звонки».",
+  telephony_off: "Телефония ещё не подключена.",
+  provider_error: "Оператор телефонии не ответил. Попробуйте ещё раз.",
+  extension_taken: "Этот внутренний номер уже у другого сотрудника.",
   bad_input: "Проверьте поля формы.",
 };
 

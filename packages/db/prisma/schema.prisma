@@ -1477,3 +1477,55 @@ model CrmInboxState {
 
   @@map("crm_inbox_state")
 }
+
+enum CrmCallDirection {
+  inbound
+  outbound
+}
+
+enum CrmCallStatus {
+  ringing
+  answered
+  completed
+  missed
+  failed
+}
+
+/// CRM этап 5: звонок через оператора телефонии. Номер зашифрован ключом CRM, совпадение с контактом — по HMAC.
+/// Запись разговора хранится у оператора; в CRM — только её идентификатор (выгрузка записей запрещена).
+model CrmCall {
+  id             String           @id @default(uuid()) @db.Uuid
+  provider       String
+  providerCallId String           @map("provider_call_id")
+  direction      CrmCallDirection
+  status         CrmCallStatus    @default(ringing)
+  phoneHash      String?          @map("phone_hash")
+  phoneEnc       Bytes?           @map("phone_enc")
+  phoneLast4     String?          @map("phone_last4")
+  contactId      String?          @map("contact_id") @db.Uuid
+  dealId         String?          @map("deal_id") @db.Uuid
+  staffId        String?          @map("staff_id") @db.Uuid
+  extension      String?
+  startedAt      DateTime         @default(now()) @map("started_at") @db.Timestamptz(3)
+  answeredAt     DateTime?        @map("answered_at") @db.Timestamptz(3)
+  endedAt        DateTime?        @map("ended_at") @db.Timestamptz(3)
+  durationSec    Int?             @map("duration_sec")
+  recordingRef   String?          @map("recording_ref")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([provider, providerCallId])
+  @@index([contactId, startedAt])
+  @@index([staffId, startedAt])
+  @@index([status, startedAt])
+  @@map("crm_calls")
+}
+
+/// Внутренний номер сотрудника у оператора телефонии: по нему звонок привязывается к сотруднику.
+model CrmStaffPhone {
+  userId    String   @id @map("user_id") @db.Uuid
+  extension String   @unique
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("crm_staff_phones")
+}

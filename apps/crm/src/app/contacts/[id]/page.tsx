@@ -4,7 +4,8 @@ import { prisma } from "@gvidon/db";
 import { currentUser } from "@/server/auth";
 import { can, staffNames, visibleContact } from "@/server/crm";
 import { ErrorNote, Shell, rub, when } from "@/components/Shell";
-import { noteAction } from "../../actions";
+import { callAction, noteAction } from "../../actions";
+import { telephonyEnabled } from "@/server/telephony";
 import { RevealPhone } from "./RevealPhone";
 import { openTasksFor } from "@/server/tasks";
 import { TaskForm, TaskList } from "@/components/Tasks";
@@ -12,7 +13,7 @@ import { TaskForm, TaskList } from "@/components/Tasks";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Контакт" };
 
-export default async function Contact({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
+export default async function Contact({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string; called?: string }> }) {
   const u = await currentUser();
   if (!u) redirect("/login");
   if (!u.perms.has("crm.view")) redirect("/");
@@ -20,7 +21,7 @@ export default async function Contact({ params, searchParams }: { params: Promis
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const c = await visibleContact(u, id);
   if (!c) notFound();
-  const { e } = await searchParams;
+  const { e, called } = await searchParams;
   const [deals, activities, names, tasks] = await Promise.all([
     prisma.crmDeal.findMany({ where: { contactId: c.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, amountKopecks: true, stage: { select: { name: true } }, pipeline: { select: { name: true } } } }),
     prisma.crmActivity.findMany({ where: { contactId: c.id }, orderBy: { createdAt: "desc" }, take: 100 }),
@@ -34,6 +35,11 @@ export default async function Contact({ params, searchParams }: { params: Promis
       </p>
       <h1 data-testid="contact-name">{c.name}</h1>
       <ErrorNote code={e} />
+      {called && (
+        <p className="muted" role="status" data-testid="call-started">
+          Звонок запущен: возьмите трубку на своём телефоне — оператор соединит с клиентом.
+        </p>
+      )}
       <dl className="facts">
         <dt>Тип</dt>
         <dd>{c.kind === "company" ? "Компания" : "Человек"}</dd>
@@ -44,6 +50,14 @@ export default async function Contact({ params, searchParams }: { params: Promis
           {c.phoneLast4 ? (
             <>
               <span className="mono">+7 *** ***-{c.phoneLast4.slice(0, 2)}-{c.phoneLast4.slice(2)}</span> {can(u, "crm.pii") && <RevealPhone contactId={c.id} />}
+              {telephonyEnabled() && can(u, "crm.edit") && (
+                <form action={callAction} className="inline">
+                  <input type="hidden" name="contactId" value={c.id} />
+                  <button type="submit" className="btn small" data-testid="call-contact">
+                    Позвонить
+                  </button>
+                </form>
+              )}
             </>
           ) : (
             "—"

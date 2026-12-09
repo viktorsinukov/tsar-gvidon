@@ -15,7 +15,7 @@ BEGIN
     GRANT SELECT, INSERT, UPDATE ON crm_sessions TO gvidon_crm;
     -- Данные CRM (этап 1): воронки — только чтение (меняются миграциями), остальное — работа менеджеров
     GRANT SELECT ON crm_pipelines, crm_stages TO gvidon_crm;
-    GRANT SELECT, INSERT, UPDATE ON crm_contacts, crm_deals, crm_activities, crm_tasks TO gvidon_crm;
+    GRANT SELECT, INSERT, UPDATE ON crm_contacts, crm_deals, crm_activities, crm_tasks, crm_calls, crm_staff_phones TO gvidon_crm;
     -- Единый ящик (этап 3): обращения только через представления; ответ — вставка сообщения без чтения таблицы
     GRANT SELECT ON crm_support_threads_v, crm_support_messages_v TO gvidon_crm;
     GRANT INSERT (id, thread_id, author_id, text, filtered, source) ON chat_messages TO gvidon_crm;

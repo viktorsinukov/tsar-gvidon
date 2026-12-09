@@ -7,6 +7,7 @@ import { currentUser } from "@/server/auth";
 import { addNote, closeDeal, createContact, createDeal, moveDeal, revealPhone } from "@/server/crm";
 import { completeTask, createTask, mskMoment } from "@/server/tasks";
 import { reply, setState } from "@/server/inbox";
+import { callContact, callPhone, linkCall, setExtension } from "@/server/telephony";
 
 const UUID = z.string().uuid();
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
@@ -63,11 +64,19 @@ export async function createDealAction(form: FormData) {
   const d = parsed.data;
   const h = await headers();
   let contactId = d.contactId;
+  // Контакт из пропущенного звонка: номер берём из звонка на сервере, сотруднику он не показывается
+  const fromCall = str(form, "callId");
+  if (!contactId && UUID.safeParse(fromCall).success) {
+    const phone = await callPhone(u, fromCall);
+    if (!phone) return back("not_found");
+    d.phone = phone;
+  }
   if (!contactId) {
     if (!d.name || d.name.length < 2) return back("bad_input");
     const c = await createContact(u, { kind: d.kind, name: d.name, company: d.company, position: d.position, city: d.city, phone: d.phone, email: d.email, source: d.source, consentPd: d.consentPd, consentAds: d.consentAds, consentNote: d.consentNote }, h);
     if ("error" in c) return back(c.error, c.existingId ? `&existing=${c.existingId}` : "");
     contactId = c.id;
+    if (UUID.safeParse(fromCall).success) await linkCall(fromCall, c.id);
   }
   const r = await createDeal(u, { pipelineId: d.pipelineId, title: d.title, contactId, amountRub: d.amountRub, source: d.source, expectedClose: d.expectedClose }, h);
   if ("error" in r) return back(r.error);
@@ -159,4 +168,19 @@ export async function inboxStateAction(form: FormData) {
   if (!UUID.safeParse(id).success || !action.success) redirect("/inbox");
   const r = await setState(u, id, action.data);
   redirect(`/inbox/${id}${"error" in r ? `?e=${r.error}` : ""}`);
+}
+
+/** Звонок из карточки контакта через оператора. */
+export async function callAction(form: FormData) {
+  const u = await user();
+  const id = str(form, "contactId");
+  if (!UUID.safeParse(id).success) redirect("/contacts");
+  const r = await callContact(u, id);
+  redirect(`/contacts/${id}?${"error" in r ? `e=${r.error}` : "called=1"}`);
+}
+
+export async function extensionAction(form: FormData) {
+  const u = await user();
+  const r = await setExtension(u, str(form, "extension"));
+  redirect(`/calls?${"error" in r ? `e=${r.error}` : "ok=1"}`);
 }

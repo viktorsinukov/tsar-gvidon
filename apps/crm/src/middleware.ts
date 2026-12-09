@@ -19,11 +19,13 @@ function requestIp(headers: Headers): string {
 
 export function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  if (path !== "/api/health") {
+  // События оператора телефонии приходят с его серверов: вместо списка сетей — секрет в заголовке (проверка в обработчике)
+  const telephonyHook = /^\/api\/telephony\/(?!live$)[a-z]+$/.test(path);
+  if (path !== "/api/health" && !telephonyHook) {
     nets ??= parseAllowlist(process.env.CRM_ALLOWED_IPS ?? "");
     if (nets.length > 0 && !ipAllowed(requestIp(req.headers), nets)) return new NextResponse("Not found", { status: 404 });
   }
-  if (MUTATING.has(req.method)) {
+  if (MUTATING.has(req.method) && !telephonyHook) {
     const origin = req.headers.get("origin");
     if (!origin || origin !== (process.env.CRM_ORIGIN ?? req.nextUrl.origin)) return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
   }
