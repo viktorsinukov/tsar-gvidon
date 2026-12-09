@@ -76,6 +76,7 @@ test.describe("CRM: единый ящик", () => {
     await item.getByRole("link").click();
     await support.getByRole("textbox", { name: "Ответ" }).fill("Кабинет → Бани → Доставка, радиус меняется ползунком");
     await support.getByTestId("reply-send").click();
+    await expect(support.getByTestId("thread-messages")).toContainText("радиус меняется ползунком");
 
     const sweep = await request.get("/api/cron/sweep", { headers: { authorization: `Bearer ${CRON_SECRET}` } });
     expect(sweep.status()).toBe(200);
