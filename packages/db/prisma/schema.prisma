@@ -1300,3 +1300,125 @@ model CrmSession {
   @@index([userId])
   @@map("crm_sessions")
 }
+
+enum CrmContactKind {
+  person
+  company
+}
+
+enum CrmStageKind {
+  open
+  won
+  lost
+}
+
+enum CrmDealStatus {
+  open
+  won
+  lost
+}
+
+/// CRM: воронка (владельцы бань, корпоративные клиенты, сертификаты для компаний).
+model CrmPipeline {
+  id          String     @id @default(uuid()) @db.Uuid
+  key         String     @unique
+  name        String
+  sort        Int        @default(0)
+  lostReasons String[]   @map("lost_reasons")
+  sources     String[]
+  stages      CrmStage[]
+  deals       CrmDeal[]
+
+  @@map("crm_pipelines")
+}
+
+model CrmStage {
+  id           String       @id @default(uuid()) @db.Uuid
+  pipelineId   String       @map("pipeline_id") @db.Uuid
+  name         String
+  sort         Int
+  kind         CrmStageKind @default(open)
+  exitCriteria String?      @map("exit_criteria")
+  normDays     Int?         @map("norm_days")
+  pipeline     CrmPipeline  @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  deals        CrmDeal[]
+
+  @@index([pipelineId, sort])
+  @@map("crm_stages")
+}
+
+/// Контакт CRM. Телефон и почта зашифрованы ключом CRM, совпадения ищутся по HMAC; показ полного номера — с записью в журнал.
+model CrmContact {
+  id           String         @id @default(uuid()) @db.Uuid
+  kind         CrmContactKind @default(person)
+  name         String
+  company      String?
+  position     String?
+  city         String?
+  phoneHash    String?        @unique @map("phone_hash")
+  phoneEnc     Bytes?         @map("phone_enc")
+  phoneLast4   String?        @map("phone_last4")
+  emailEnc     Bytes?         @map("email_enc")
+  source       String?
+  consentPdAt  DateTime?      @map("consent_pd_at") @db.Timestamptz(3)
+  consentAdsAt DateTime?      @map("consent_ads_at") @db.Timestamptz(3)
+  consentNote  String?        @map("consent_note")
+  note         String?
+  ownerId      String         @map("owner_id") @db.Uuid
+  createdBy    String         @map("created_by") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deals        CrmDeal[]
+  activities   CrmActivity[]
+
+  @@index([ownerId])
+  @@index([name])
+  @@map("crm_contacts")
+}
+
+model CrmDeal {
+  id             String        @id @default(uuid()) @db.Uuid
+  pipelineId     String        @map("pipeline_id") @db.Uuid
+  stageId        String        @map("stage_id") @db.Uuid
+  contactId      String        @map("contact_id") @db.Uuid
+  title          String
+  amountKopecks  Int?          @map("amount_kopecks")
+  ownerId        String        @map("owner_id") @db.Uuid
+  status         CrmDealStatus @default(open)
+  lostReason     String?       @map("lost_reason")
+  source         String?
+  expectedClose  DateTime?     @map("expected_close") @db.Date
+  fields         Json          @default("{}")
+  createdBy      String        @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  stageChangedAt DateTime      @default(now()) @map("stage_changed_at") @db.Timestamptz(3)
+  closedAt       DateTime?     @map("closed_at") @db.Timestamptz(3)
+  pipeline       CrmPipeline   @relation(fields: [pipelineId], references: [id])
+  stage          CrmStage      @relation(fields: [stageId], references: [id])
+  contact        CrmContact    @relation(fields: [contactId], references: [id])
+  activities     CrmActivity[]
+
+  @@index([pipelineId, stageId])
+  @@index([ownerId, status])
+  @@index([contactId])
+  @@map("crm_deals")
+}
+
+/// История: заметки, смены этапов, звонки (этап 5), письма (этап 3).
+model CrmActivity {
+  id        String      @id @default(uuid()) @db.Uuid
+  dealId    String?     @map("deal_id") @db.Uuid
+  contactId String?     @map("contact_id") @db.Uuid
+  authorId  String      @map("author_id") @db.Uuid
+  kind      String
+  text      String?
+  data      Json        @default("{}")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  deal      CrmDeal?    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  contact   CrmContact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([dealId, createdAt])
+  @@index([contactId, createdAt])
+  @@map("crm_activities")
+}

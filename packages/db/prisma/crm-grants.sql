@@ -13,6 +13,9 @@ BEGIN
     GRANT SELECT, UPDATE ON crm_sso_tokens TO gvidon_crm;
     -- Свои сессии
     GRANT SELECT, INSERT, UPDATE ON crm_sessions TO gvidon_crm;
+    -- Данные CRM (этап 1): воронки — только чтение (меняются миграциями), остальное — работа менеджеров
+    GRANT SELECT ON crm_pipelines, crm_stages TO gvidon_crm;
+    GRANT SELECT, INSERT, UPDATE ON crm_contacts, crm_deals, crm_activities TO gvidon_crm;
     -- Журнал действий: только дописывать
     GRANT INSERT ON audit_log TO gvidon_crm;
     GRANT USAGE ON SEQUENCE audit_log_id_seq TO gvidon_crm;

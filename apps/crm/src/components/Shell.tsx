@@ -1,0 +1,49 @@
+import Link from "next/link";
+import type { CrmUser } from "@/server/auth";
+
+/** Шапка CRM: разделы, кто вошёл, выход. */
+export function Shell({ user, children }: { user: CrmUser; children: React.ReactNode }) {
+  return (
+    <>
+      <header className="top">
+        <span className="brand">Гвидон · CRM</span>
+        <nav className="nav">
+          <Link href="/">Главная</Link>
+          <Link href="/deals">Сделки</Link>
+          <Link href="/contacts">Контакты</Link>
+        </nav>
+        <span className="who" data-testid="crm-user">
+          {user.name ?? "Сотрудник"} · {user.roles.join(", ")}
+        </span>
+        <form action="/api/logout" method="post">
+          <button type="submit">Выйти</button>
+        </form>
+      </header>
+      <main>{children}</main>
+    </>
+  );
+}
+
+export const ERRORS: Record<string, string> = {
+  forbidden: "Недостаточно прав для этого действия.",
+  not_found: "Запись не найдена или недоступна вашей роли.",
+  bad_phone: "Телефон не похож на российский номер.",
+  no_consent: "Укажите основание: согласие на обработку данных или откуда взят деловой контакт.",
+  contact_exists: "Контакт с таким телефоном уже есть.",
+  bad_stage: "Такого этапа нет в этой воронке.",
+  bad_reason: "Выберите причину проигрыша из списка.",
+  closed: "Сделка уже закрыта.",
+  bad_input: "Проверьте поля формы.",
+};
+
+export function ErrorNote({ code }: { code?: string }) {
+  if (!code) return null;
+  return (
+    <p className="error" role="alert" data-testid="crm-error">
+      {ERRORS[code] ?? "Не получилось. Попробуйте ещё раз."}
+    </p>
+  );
+}
+
+export const rub = (k: number | null) => (k === null ? "—" : `${Math.round(k / 100).toLocaleString("ru-RU")} ₽`);
+export const when = (d: Date) => d.toLocaleString("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

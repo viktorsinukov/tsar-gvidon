@@ -1,15 +1,17 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@gvidon/db";
 import { ORDER_STATUS_TEXT, type OrderStatus } from "@gvidon/shared";
 import { currentUser } from "@/server/auth";
+import { Shell } from "@/components/Shell";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Главная" };
 
 /** Модули CRM по плану: этап 1 — контакты и воронки, 2 — задачи и история, 3 — единый ящик, 4 — автоматизации и отчёты, 5 — телефония. */
-const MODULES = [
-  { title: "Воронки и сделки", text: "Владельцы бань, корпоративные клиенты, сертификаты для компаний", stage: 1 },
-  { title: "Контакты", text: "Карточка с историей заказов, звонков и переписки", stage: 1 },
+const MODULES: { title: string; text: string; stage: number; href?: string }[] = [
+  { title: "Воронки и сделки", text: "Владельцы бань, корпоративные клиенты, сертификаты для компаний", stage: 1, href: "/deals" },
+  { title: "Контакты", text: "Карточка с историей сделок и заметок", stage: 1, href: "/contacts" },
   { title: "Задачи", text: "Напоминания и просроченные дела", stage: 2 },
   { title: "Входящие", text: "Чат сайта, Telegram и почта в одной ленте", stage: 3 },
   { title: "Автоматизации и отчёты", text: "Правила «если — то», конверсия, работа менеджеров", stage: 4 },
@@ -27,17 +29,7 @@ export default async function Home() {
     FROM crm_orders_daily_v WHERE day >= (now() AT TIME ZONE 'Europe/Moscow')::date - 30
     GROUP BY status ORDER BY orders DESC`;
   return (
-    <>
-      <header className="top">
-        <span className="brand">Гвидон · CRM</span>
-        <span className="who" data-testid="crm-user">
-          {user.name ?? "Сотрудник"} · {user.roles.join(", ")}
-        </span>
-        <form action="/api/logout" method="post">
-          <button type="submit">Выйти</button>
-        </form>
-      </header>
-      <main>
+    <Shell user={user}>
         <h1>Добро пожаловать{user.name ? `, ${user.name.split(" ")[0]}` : ""}</h1>
         <p className="muted">CRM работает отдельно от сайта и видит только нужные данные. Модули появляются по этапам.</p>
         <div className="grid" data-testid="crm-modules">
@@ -45,7 +37,13 @@ export default async function Home() {
             <div key={m.title} className="card">
               <h2>{m.title}</h2>
               <p className="muted">{m.text}</p>
-              <span className="tag">этап {m.stage}</span>
+              {m.href ? (
+                <Link className="tag ready" href={m.href}>
+                  открыть
+                </Link>
+              ) : (
+                <span className="tag">этап {m.stage}</span>
+              )}
             </div>
           ))}
         </div>
@@ -76,7 +74,6 @@ export default async function Home() {
             )}
           </tbody>
         </table>
-      </main>
-    </>
+    </Shell>
   );
 }

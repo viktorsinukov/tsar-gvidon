@@ -57,7 +57,9 @@ if [ -n "${YC_CRM_CONTAINER_ID:-}" ]; then
     --environment "CRM_ORIGIN=${CRM_ORIGIN}" \
     --environment "CRM_ALLOWED_IPS=${CRM_NETS//,/;}" \
     --secret "id=${YC_CRM_LOCKBOX_SECRET_ID},version-id=${CRM_SECRET_VERSION},key=DATABASE_URL,environment-variable=DATABASE_URL" \
-    --secret "id=${YC_CRM_LOCKBOX_SECRET_ID},version-id=${CRM_SECRET_VERSION},key=SESSION_SECRET,environment-variable=SESSION_SECRET" >/dev/null
+    --secret "id=${YC_CRM_LOCKBOX_SECRET_ID},version-id=${CRM_SECRET_VERSION},key=SESSION_SECRET,environment-variable=SESSION_SECRET" \
+    --secret "id=${YC_CRM_LOCKBOX_SECRET_ID},version-id=${CRM_SECRET_VERSION},key=CRM_DATA_KEYS,environment-variable=CRM_DATA_KEYS" \
+    --secret "id=${YC_CRM_LOCKBOX_SECRET_ID},version-id=${CRM_SECRET_VERSION},key=CRM_INDEX_KEY,environment-variable=CRM_INDEX_KEY" >/dev/null
 else
   echo "CRM ещё не создана в облаке (нет YC_CRM_CONTAINER_ID) — пропускаем"
 fi
