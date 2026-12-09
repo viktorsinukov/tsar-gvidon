@@ -6,6 +6,8 @@ import { can, staffNames, visibleContact } from "@/server/crm";
 import { ErrorNote, Shell, rub, when } from "@/components/Shell";
 import { noteAction } from "../../actions";
 import { RevealPhone } from "./RevealPhone";
+import { openTasksFor } from "@/server/tasks";
+import { TaskForm, TaskList } from "@/components/Tasks";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Контакт" };
@@ -18,10 +20,11 @@ export default async function Contact({ params, searchParams }: { params: Promis
   const c = await visibleContact(u, id);
   if (!c) notFound();
   const { e } = await searchParams;
-  const [deals, activities, names] = await Promise.all([
+  const [deals, activities, names, tasks] = await Promise.all([
     prisma.crmDeal.findMany({ where: { contactId: c.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, amountKopecks: true, stage: { select: { name: true } }, pipeline: { select: { name: true } } } }),
     prisma.crmActivity.findMany({ where: { contactId: c.id }, orderBy: { createdAt: "desc" }, take: 100 }),
     staffNames(),
+    openTasksFor(u, { contactId: c.id }),
   ]);
   return (
     <Shell user={u}>
@@ -68,6 +71,9 @@ export default async function Contact({ params, searchParams }: { params: Promis
           </li>
         ))}
       </ul>
+      <h2>Задачи</h2>
+      {can(u, "crm.edit") && <TaskForm contactId={c.id} />}
+      <TaskList tasks={tasks} back={`/contacts/${c.id}`} overdueMark testId="contact-tasks" />
       <h2>История</h2>
       {can(u, "crm.edit") && (
         <form action={noteAction} className="inline">

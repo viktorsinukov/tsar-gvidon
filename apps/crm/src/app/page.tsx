@@ -12,7 +12,7 @@ export const metadata = { title: "Главная" };
 const MODULES: { title: string; text: string; stage: number; href?: string }[] = [
   { title: "Воронки и сделки", text: "Владельцы бань, корпоративные клиенты, сертификаты для компаний", stage: 1, href: "/deals" },
   { title: "Контакты", text: "Карточка с историей сделок и заметок", stage: 1, href: "/contacts" },
-  { title: "Задачи", text: "Напоминания и просроченные дела", stage: 2 },
+  { title: "Задачи", text: "Напоминания и просроченные дела", stage: 2, href: "/tasks" },
   { title: "Входящие", text: "Чат сайта, Telegram и почта в одной ленте", stage: 3 },
   { title: "Автоматизации и отчёты", text: "Правила «если — то», конверсия, работа менеджеров", stage: 4 },
   { title: "Телефония", text: "Звонок из карточки, запись разговора", stage: 5 },
