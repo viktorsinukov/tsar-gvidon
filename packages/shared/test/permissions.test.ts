@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL_PERMISSIONS, SYSTEM_ROLES, can, effectivePermissions, grantableBy, isPermission, maskEmail, maskName } from "../src/access/permissions.ts";
+import { ALL_PERMISSIONS, SYSTEM_ROLES, can, effectivePermissions, grantableBy, isPermission, maskEmail, maskName } from "../src/access/permissions";
 
 test("администратор получает все права", () => {
   const p = effectivePermissions(["admin"]);
