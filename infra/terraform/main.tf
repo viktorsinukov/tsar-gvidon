@@ -530,7 +530,7 @@ resource "yandex_serverless_container" "crm" {
   labels             = local.labels
 
   image {
-    url         = var.crm_image
+    url = var.crm_image
     environment = {
       NODE_ENV        = "production"
       ADMIN_ORIGIN    = "https://${var.domain}"
