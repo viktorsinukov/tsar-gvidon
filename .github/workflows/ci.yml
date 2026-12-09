@@ -90,6 +90,8 @@ jobs:
         run: pnpm test
       - name: Сборка сайта
         run: pnpm --filter @gvidon/web build
+      - name: Сборка CRM
+        run: pnpm --filter @gvidon/crm build
 
   e2e:
     name: Сквозные тесты (браузер + база)
@@ -130,6 +132,8 @@ jobs:
             -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" \
             chrislusf/seaweedfs:latest server -s3 -dir=/data
           pnpm --filter @gvidon/web s3:init
+      - name: Пользователь базы для CRM (минимальные права выдаёт crm-grants.sql при выкладке)
+        run: psql "$DATABASE_URL" -c "CREATE ROLE gvidon_crm LOGIN PASSWORD 'crm-ci-only'"
       - name: Применить миграции к чистой базе
         run: pnpm db:deploy
       - name: Проверить, что схема и миграции совпадают
@@ -143,8 +147,8 @@ jobs:
             unexpected=$(echo "$out" | grep -E '^\s+\[[-+*]\]' | grep -vE 'index on columns \((base_point|delivery_zone)\)' || true)
             if [ -n "$unexpected" ]; then echo "::error::Схема и миграции расходятся"; exit 1; fi
           elif [ "$code" != "0" ]; then exit "$code"; fi
-      - name: Сборка сайта
-        run: pnpm --filter @gvidon/web build
+      - name: Сборка сайта и CRM
+        run: pnpm --filter @gvidon/web build && pnpm --filter @gvidon/crm build
       - name: Браузеры для тестов
         run: pnpm --filter @gvidon/web exec playwright install --with-deps chromium
       - name: Сквозные тесты
@@ -246,6 +250,7 @@ jobs:
       - name: Сборка образов (сайт и миграции)
         run: |
           docker build --target runtime -t gvidon-web:ci .
+          docker build --target runtime-crm -t gvidon-crm:ci .
           docker build --target migrate -t gvidon-migrate:ci .
       - name: Миграции из образа применяются
         run: docker run --rm --network host -e DATABASE_URL gvidon-migrate:ci pnpm --filter @gvidon/db migrate:deploy

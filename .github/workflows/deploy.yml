@@ -45,11 +45,14 @@ jobs:
         run: |
           docker build --target runtime -t "$REGISTRY/gvidon-web:$TAG" .
           docker build --target migrate -t "$REGISTRY/gvidon-migrate:$TAG" .
+          docker build --target runtime-crm -t "$REGISTRY/gvidon-crm:$TAG" .
           docker push "$REGISTRY/gvidon-web:$TAG"
           docker push "$REGISTRY/gvidon-migrate:$TAG"
+          docker push "$REGISTRY/gvidon-crm:$TAG"
           echo "### Образы опубликованы" >> "$GITHUB_STEP_SUMMARY"
           echo "- \`$REGISTRY/gvidon-web:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- \`$REGISTRY/gvidon-migrate:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- \`$REGISTRY/gvidon-crm:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
 
   release:
     name: Миграции и новая ревизия сайта
@@ -88,4 +91,12 @@ jobs:
           SMS_PROVIDER: ${{ vars.SMS_PROVIDER }}
           PAYMENT_PROVIDER: ${{ vars.PAYMENT_PROVIDER }}
           MIN_INSTANCES: ${{ vars.MIN_INSTANCES }}
+          SITE_INDEXABLE: ${{ vars.SITE_INDEXABLE }}
+          YANDEX_VERIFICATION: ${{ vars.YANDEX_VERIFICATION }}
+          # CRM выкладывается, когда заданы её переменные (terraform output)
+          YC_CRM_CONTAINER_ID: ${{ vars.YC_CRM_CONTAINER_ID }}
+          YC_CRM_SA_ID: ${{ vars.YC_CRM_SA_ID }}
+          YC_CRM_LOCKBOX_SECRET_ID: ${{ vars.YC_CRM_LOCKBOX_SECRET_ID }}
+          CRM_ORIGIN: ${{ vars.CRM_ORIGIN }}
+          CRM_ALLOWED_IPS: ${{ vars.CRM_ALLOWED_IPS }}
         run: bash infra/deploy/deploy.sh

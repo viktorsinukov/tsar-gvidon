@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { SYSTEM_ROLES, type Permission } from "@gvidon/shared";
+import { env } from "@/server/env";
 import { adminNetworkAllowed, staffState } from "@/server/staff";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 {n.label}
               </Link>
             ))}
+            {env().CRM_ORIGIN && st.perms.has("crm.view") && (
+              <a href="/api/admin/crm" className="btn inline-flex items-center font-semibold text-gold-soft hover:text-paper" data-testid="open-crm">
+                CRM →
+              </a>
+            )}
           </nav>
           <span className="ml-auto text-xs text-paper/70" data-testid="staff-roles">
             {[...st.staffRoles.map((r) => SYSTEM_ROLES[r].title), ...st.customRoles].join(", ")}

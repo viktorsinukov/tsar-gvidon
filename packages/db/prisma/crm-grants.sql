@@ -1,0 +1,21 @@
+-- Права пользователя базы для CRM (gvidon_crm). Запускается после каждой выкладки миграций:
+-- идемпотентно, и ничего не делает, если такого пользователя нет (локальная разработка).
+-- Принцип (152-ФЗ ст. 5, ФСТЭК № 21 УПД.5): CRM видит только представления с нужными полями
+-- и свои таблицы; к телефонам, шифрованным полям, сессиям, кодам входа и чтению журнала доступа нет.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gvidon_crm') THEN
+    REVOKE ALL ON ALL TABLES IN SCHEMA public FROM gvidon_crm;
+    GRANT USAGE ON SCHEMA public TO gvidon_crm;
+    -- Только чтение: представления без персональных данных
+    GRANT SELECT ON crm_staff_access_v, crm_admin_session_v, crm_orders_daily_v TO gvidon_crm;
+    -- Пропуск из админки: прочитать и погасить
+    GRANT SELECT, UPDATE ON crm_sso_tokens TO gvidon_crm;
+    -- Свои сессии
+    GRANT SELECT, INSERT, UPDATE ON crm_sessions TO gvidon_crm;
+    -- Журнал действий: только дописывать
+    GRANT INSERT ON audit_log TO gvidon_crm;
+    GRANT USAGE ON SEQUENCE audit_log_id_seq TO gvidon_crm;
+  END IF;
+END
+$$;

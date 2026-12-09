@@ -84,3 +84,14 @@ variable "yandex_verification" {
   type        = string
   default     = ""
 }
+
+variable "crm_image" {
+  description = "Первый образ CRM (дальше ревизии выкладывает GitHub Actions)"
+  type        = string
+}
+
+variable "crm_allowed_ips" {
+  description = "Сети сотрудников для CRM (CIDR). Пусто — те же, что у админки"
+  type        = list(string)
+  default     = []
+}

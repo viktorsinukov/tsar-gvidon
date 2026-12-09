@@ -11,7 +11,7 @@
     "postinstall": "prisma generate",
     "validate": "prisma validate",
     "migrate:dev": "prisma migrate dev",
-    "migrate:deploy": "prisma migrate deploy",
+    "migrate:deploy": "prisma migrate deploy && prisma db execute --file prisma/crm-grants.sql --schema prisma/schema.prisma",
     "init-sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node -e \"process.exit(0)\"",

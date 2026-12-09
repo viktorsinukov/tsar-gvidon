@@ -10,6 +10,8 @@ const schema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.string().min(1),
     APP_ORIGIN: z.string().url().optional(),
+    // Адрес отдельного приложения CRM (apps/crm). Пусто — пункт «CRM» в админке не показывается.
+    CRM_ORIGIN: z.string().url().optional(),
     OTP_PEPPER: z.string().min(32, "OTP_PEPPER: минимум 32 символа"),
     SESSION_SECRET: z.string().min(32, "SESSION_SECRET: минимум 32 символа"),
     SMS_PROVIDER: z.enum(["console", "file", "smsaero", "smsru"]).default("console"),

@@ -113,3 +113,9 @@ test("белый список сетей для админки: IPv4 и IPv6", (
   assert.throws(() => parseAllowlist("300.1.1.1/8"));
   assert.throws(() => parseAllowlist("10.0.0.0/33"));
 });
+
+test("список сетей: «;» и пробелы тоже разделители (yc CLI режет запятые)", () => {
+  const list = parseAllowlist("203.0.113.0/24;198.51.100.7 10.0.0.0/8");
+  assert.equal(list.length, 3);
+  assert.ok(ipAllowed("10.1.2.3", list));
+});

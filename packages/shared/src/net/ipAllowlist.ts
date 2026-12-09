@@ -74,8 +74,9 @@ export function parseCidr(spec: string): Cidr {
   return { ...ip, prefix };
 }
 
+/** Сети через запятую, точку с запятой или пробел (yc CLI не пропускает запятые внутри значения переменной). */
 export function parseAllowlist(spec: string): Cidr[] {
-  return spec.split(",").map((s) => s.trim()).filter(Boolean).map(parseCidr);
+  return spec.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean).map(parseCidr);
 }
 
 export function ipInCidr(ip: string, net: Cidr): boolean {

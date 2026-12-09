@@ -1271,3 +1271,32 @@ model BatherReview {
   @@index([batherId, createdAt])
   @@map("bather_reviews")
 }
+
+/// CRM (отдельное приложение apps/crm). Одноразовый пропуск из админки: живёт 60 секунд, срабатывает один раз.
+model CrmSsoToken {
+  id             String    @id @default(uuid()) @db.Uuid
+  tokenHash      String    @unique @map("token_hash")
+  userId         String    @map("user_id") @db.Uuid
+  adminSessionId String    @map("admin_session_id") @db.Uuid
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt         DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("crm_sso_tokens")
+}
+
+/// Сессия CRM: привязана к сессии админки — отзыв или истечение той закрывает и CRM.
+model CrmSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  tokenHash      String    @unique @map("token_hash")
+  userId         String    @map("user_id") @db.Uuid
+  adminSessionId String    @map("admin_session_id") @db.Uuid
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("crm_sessions")
+}
