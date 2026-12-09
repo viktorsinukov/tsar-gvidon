@@ -16,6 +16,7 @@ import { ReviewForm } from "@/components/orders/ReviewForm";
 import { ClientActions } from "./ClientActions";
 import { AskOwner, VideoButton } from "./OrderExtras";
 import { dayMon, hm, rub } from "@/lib/format";
+import { syncPendingFor } from "@/server/pay/flow";
 
 const ACTIVE = ["confirmed", "in_transit", "at_client", "pickup", "returned", "completed"];
 
@@ -27,6 +28,7 @@ export default async function ClientOrder({ params }: { params: Promise<{ id: st
   const s = await currentSession();
   if (!s) redirect(`/login?next=/account/orders/${encodeURIComponent(id)}`);
   await autoAcceptPickups();
+  await syncPendingFor(s.userId); // оплата банщика: вернулись со страницы ЮKassa раньше уведомления
   const loaded = await orderFor(id, s.userId);
   if (!loaded || loaded.as !== "client") notFound();
   const v = orderView(loaded);

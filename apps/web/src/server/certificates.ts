@@ -7,6 +7,8 @@ import { randomToken } from "./crypto";
 import { emailSender } from "./email";
 import { env } from "./env";
 import { keyring } from "./keyring";
+import { refundToCard, startSimplePayment } from "./pay/flow";
+import { paymentProvider, type PaymentProvider } from "./pay/provider";
 import { smsSender } from "./sms";
 
 /**
@@ -41,8 +43,16 @@ export interface BuyInput {
   method: "card" | "sbp";
 }
 
-/** Покупка: тестовая оплата, выпуск сертификата и (если «сразу») SMS получателю. */
-export async function buyCertificate(buyerId: string, input: BuyInput): Promise<{ id: string; code: string } | { error: "invalid_phone" | "bad_amount" | "own_phone" | "bad_date" }> {
+/**
+ * Покупка: оплата, выпуск сертификата и (если «сразу») SMS получателю.
+ * Режим test — оплата проходит сразу. ЮKassa / песочница — сертификат «ждёт оплаты» и нигде не виден,
+ * в ответе ссылка на страницу оплаты; после оплаты — certificatePaid().
+ */
+export async function buyCertificate(
+  buyerId: string,
+  input: BuyInput,
+  provider: PaymentProvider = paymentProvider(),
+): Promise<{ id: string; code: string; confirmationUrl: string | null } | { error: "invalid_phone" | "bad_amount" | "own_phone" | "bad_date" | "payment_unavailable" }> {
   const phone = normalizeRuPhone(input.recipientPhone);
   if (!phone) return { error: "invalid_phone" };
   if (input.amount < CERT_MIN || input.amount > CERT_MAX || input.amount % 100 !== 0) return { error: "bad_amount" };
@@ -58,9 +68,10 @@ export async function buyCertificate(buyerId: string, input: BuyInput): Promise<
     const code = generateCertificateCode();
     try {
       const cert = await prisma.$transaction(async (tx) => {
-        const pay = await tx.payment.create({ data: { clientId: buyerId, purpose: "certificate", method: input.method, amount: input.amount } });
+        const pay = await tx.payment.create({ data: { clientId: buyerId, purpose: "certificate", method: input.method, amount: input.amount, provider: provider.name, status: provider.async ? "pending" : "paid" } });
         const c = await tx.giftCertificate.create({
           data: {
+            status: provider.async ? "awaiting_payment" : "scheduled",
             code,
             cardToken: randomToken(18),
             amount: input.amount,
@@ -83,14 +94,40 @@ export async function buyCertificate(buyerId: string, input: BuyInput): Promise<
         const email = input.email ? new Uint8Array(encryptField(keyring(), input.email, `cert_email:${c.id}`)) : null;
         return tx.giftCertificate.update({ where: { id: c.id }, data: { recipientPhoneEnc: enc, emailEnc: email } });
       });
+      if (provider.async && cert.paymentId) {
+        try {
+          const url = await startSimplePayment(cert.paymentId, { description: `Подарочный сертификат «Царь Гвидон» ${rubText(input.amount)}`, returnPath: "/account/certificates", items: [{ title: `Подарочный сертификат на ${rubText(input.amount)}`, kop: input.amount, qty: 1 }] }, provider);
+          return { id: cert.id, code: cert.code, confirmationUrl: url };
+        } catch (e) {
+          console.error("certificate payment start", e);
+          await prisma.payment.update({ where: { id: cert.paymentId }, data: { status: "canceled" } });
+          await certificateUnpaid(cert.paymentId);
+          return { error: "payment_unavailable" as const };
+        }
+      }
       if (!input.sendAt) await deliver(cert.id);
-      return { id: cert.id, code: cert.code };
+      return { id: cert.id, code: cert.code, confirmationUrl: null };
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") continue;
       throw e;
     }
   }
   throw new Error("could not allocate certificate code");
+}
+
+/** Оплата сертификата прошла: он выпускается (и уходит получателю, если «сразу»). Повтор безопасен. */
+export async function certificatePaid(paymentId: string) {
+  const c = await prisma.giftCertificate.findFirst({ where: { paymentId, status: "awaiting_payment" }, select: { id: true, sendAt: true } });
+  if (!c) return;
+  const moved = await prisma.giftCertificate.updateMany({ where: { id: c.id, status: "awaiting_payment" }, data: { status: "scheduled" } });
+  if (moved.count && c.sendAt.getTime() <= Date.now() + 60_000) await deliver(c.id);
+}
+
+/** Оплата не прошла или время вышло: неоплаченный сертификат удаляется — его никто не видел. */
+export async function certificateUnpaid(paymentId: string) {
+  const c = await prisma.giftCertificate.findFirst({ where: { paymentId, status: "awaiting_payment" }, select: { id: true } });
+  if (!c) return;
+  await prisma.$transaction([prisma.certificateTx.deleteMany({ where: { certificateId: c.id } }), prisma.giftCertificate.deleteMany({ where: { id: c.id, status: "awaiting_payment" } })]);
 }
 
 /** SMS получателю и письмо с открыткой. Повторно не отправляет. Если получатель уже с нами — сразу в кабинет. */
@@ -136,7 +173,7 @@ export async function myCertificates(userId: string) {
   if (user) await bindForUser(userId, user.phone);
   const [mine, gifted] = await Promise.all([
     prisma.giftCertificate.findMany({ where: { recipientUserId: userId }, orderBy: { createdAt: "desc" }, include: { txs: { orderBy: { createdAt: "asc" } } } }),
-    prisma.giftCertificate.findMany({ where: { buyerId: userId }, orderBy: { createdAt: "desc" } }),
+    prisma.giftCertificate.findMany({ where: { buyerId: userId, status: { not: "awaiting_payment" } }, orderBy: { createdAt: "desc" } }),
   ]);
   return {
     mine,
@@ -203,15 +240,21 @@ export async function changeRecipientPhone(buyerId: string, certId: string, rawP
 
 /** Покупатель: вернуть деньги, пока подарок не активирован (тестовый режим — без реального списания). */
 export async function refundCertificate(buyerId: string, certId: string): Promise<true | "not_found" | "already_active"> {
-  return prisma.$transaction(async (tx) => {
+  const r = await prisma.$transaction(async (tx) => {
     const c = await tx.giftCertificate.findFirst({ where: { id: certId, buyerId } });
     if (!c) return "not_found" as const;
     const moved = await tx.giftCertificate.updateMany({ where: { id: c.id, status: { in: ["scheduled", "sent"] } }, data: { status: "refunded", balance: 0 } });
     if (moved.count === 0) return "already_active" as const;
     await tx.certificateTx.create({ data: { certificateId: c.id, amount: -c.balance, kind: "refund", note: "возврат покупателю" } });
-    if (c.paymentId) await tx.payment.update({ where: { id: c.paymentId }, data: { status: "refunded", refunded: c.amount } });
-    return true as const;
+    return { paymentId: c.paymentId, amount: c.amount, code: c.code };
   });
+  if (typeof r === "string") return r;
+  // ЮKassa: возврат на карту (до смены статуса — refundToCard проверяет, что платёж списан); test — только запись
+  if (r.paymentId) {
+    await refundToCard(r.paymentId, r.amount, `cert-refund:${r.paymentId}`, `Возврат сертификата ${r.code}`).catch((e: unknown) => console.error("certificate refund", e));
+    await prisma.payment.update({ where: { id: r.paymentId }, data: { status: "refunded", refunded: r.amount } });
+  }
+  return true;
 }
 
 const CLAIM_TTL_MS = 10 * 60_000;
@@ -221,7 +264,7 @@ const claimHash = (code: string) => createHmac("sha256", env().OTP_PEPPER).updat
 export async function startClaim(userId: string, rawCode: string): Promise<{ masked: string } | "not_found" | "already_yours" | "already_active" | "too_many"> {
   const code = normalizeCertificateCode(rawCode);
   const c = await prisma.giftCertificate.findUnique({ where: { code } });
-  if (!c || c.status === "refunded" || c.status === "expired" || c.status === "scheduled") return "not_found";
+  if (!c || c.status === "refunded" || c.status === "expired" || c.status === "scheduled" || c.status === "awaiting_payment") return "not_found";
   if (c.recipientUserId === userId) return "already_yours";
   if (c.recipientUserId) return "already_active";
   const recent = await prisma.certificateClaim.count({ where: { certificateId: c.id, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });

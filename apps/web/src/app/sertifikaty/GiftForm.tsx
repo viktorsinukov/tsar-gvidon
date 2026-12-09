@@ -71,9 +71,14 @@ export function GiftForm({ loggedIn, buyerPhone, buyerName }: { loggedIn: boolea
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ amount: d.amt, recipientName: d.name, recipientPhone: d.phone, fromName: d.from, message: d.wish, emailTo: d.tgt, email: d.email.trim() || null, sendAt: d.when === "date" ? `${d.date}T${d.time}` : null, method: "card", consent }),
     });
-    const res = (await r.json().catch(() => ({}))) as { code?: string; error?: string; fields?: string[] };
+    const res = (await r.json().catch(() => ({}))) as { code?: string; error?: string; fields?: string[]; confirmationUrl?: string | null };
+    // ЮKassa: страница оплаты; после неё — «Мои сертификаты»
+    if (r.ok && res.confirmationUrl) {
+      window.location.assign(res.confirmationUrl);
+      return;
+    }
     setBusy(false);
-    if (!r.ok || !res.code) return setError(res.error === "invalid_phone" ? "Проверьте телефон получателя: нужен российский мобильный." : res.error === "bad_date" ? "Дата вручения — не раньше сегодняшнего дня и не позже чем через год." : res.fields?.includes("email") ? "Проверьте почту." : "Не удалось оформить сертификат.");
+    if (!r.ok || !res.code) return setError(res.error === "invalid_phone" ? "Проверьте телефон получателя: нужен российский мобильный." : res.error === "bad_date" ? "Дата вручения — не раньше сегодняшнего дня и не позже чем через год." : res.error === "payment_unavailable" ? "Платёжный сервис сейчас не отвечает. Попробуйте через минуту." : res.fields?.includes("email") ? "Проверьте почту." : "Не удалось оформить сертификат.");
     setDone(res.code);
   }
 

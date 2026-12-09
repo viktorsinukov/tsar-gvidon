@@ -4,6 +4,7 @@ import { prisma } from "@gvidon/db";
 import { maskPhone } from "@gvidon/shared";
 import { rub } from "@/lib/format";
 import { myCertificates } from "@/server/certificates";
+import { syncPendingFor } from "@/server/pay/flow";
 import { currentSession } from "@/server/session";
 import { ClaimForm, GiftedActions } from "./CertActions";
 
@@ -19,6 +20,7 @@ const day = (d: Date) => `${msk(d).getUTCDate()} ${MON[msk(d).getUTCMonth()]}`;
 export default async function CertificatesPage() {
   const s = await currentSession();
   if (!s) redirect("/login?next=/account/certificates");
+  await syncPendingFor(s.userId); // вернулись со страницы ЮKassa раньше уведомления
   const [{ mine, gifted }, me] = await Promise.all([myCertificates(s.userId), prisma.user.findUnique({ where: { id: s.userId }, select: { phone: true } })]);
   const phone = me?.phone ? maskPhone(me.phone) : "";
   const groups = [...new Set(mine.flatMap((c) => c.txs.map((t) => t.groupId).filter((x): x is string => !!x)))];

@@ -54,4 +54,33 @@ test.describe("Оплата через платёжный сервис (песо
     await ctx.close();
     await bath.ctx.close();
   });
+
+  test("сертификат: оплата через песочницу выпускает его, отказ — удаляет неоплаченный", async ({ browser }) => {
+    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.212" } });
+    await ctx.addCookies([{ name: "gv-e2e-pay", value: "sandbox", url: "http://localhost:3100" }]);
+    const page = await ctx.newPage();
+    await login(page, randomPhone());
+    await expect(page).toHaveURL(/\/account$/);
+    const body = { amount: 5000, recipientName: "Оля", recipientPhone: randomPhone(), fromName: "Петя", message: "", emailTo: "buyer", email: null, sendAt: null, method: "card", consent: true };
+
+    const ok = await call(page, "POST", "/api/certificates", body);
+    expect(ok.status).toBe(201);
+    const url = String(ok.data.confirmationUrl);
+    expect(url).toMatch(/\/pay\/sandbox\/sbx-/);
+    const code = String(ok.data.code);
+    expect(sqlValue(`SELECT status FROM gift_certificates WHERE code = '${code}'`)).toBe("awaiting_payment");
+    await page.goto(url);
+    await page.getByRole("button", { name: "Оплатить (тестовая карта)" }).click();
+    await expect(page).toHaveURL(/\/account\/certificates$/);
+    expect(sqlValue(`SELECT status FROM gift_certificates WHERE code = '${code}'`)).toBe("sent");
+    expect(sqlValue(`SELECT p.status FROM payments p JOIN gift_certificates c ON c.payment_id = p.id WHERE c.code = '${code}'`)).toBe("paid");
+
+    const no = await call(page, "POST", "/api/certificates", { ...body, recipientPhone: randomPhone() });
+    const noCode = String(no.data.code);
+    await page.goto(String(no.data.confirmationUrl));
+    await page.getByRole("button", { name: "Отказаться от оплаты" }).click();
+    await expect(page).toHaveURL(/\/account\/certificates$/);
+    expect(sqlValue(`SELECT count(*) FROM gift_certificates WHERE code = '${noCode}'`)).toBe("0");
+    await ctx.close();
+  });
 });
