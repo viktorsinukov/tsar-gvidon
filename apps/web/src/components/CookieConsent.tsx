@@ -55,22 +55,24 @@ export function CookieConsent({ metrikaId, nonce, initial }: { metrikaId: string
 
   if (choice !== null) return null;
   return (
-    <div role="region" aria-label="Настройки cookies" className="border-b border-navy/10 bg-white px-4 py-3 text-sm" data-testid="cookie-banner">
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-3">
-      <p className="min-w-0 flex-1">
-        Мы используем необходимые cookies для работы сайта и — с вашего согласия — Яндекс Метрику, чтобы делать сайт удобнее.{" "}
-        <Link href="/legal/cookies" className="text-navy underline">
-          Подробнее
-        </Link>
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => save("analytics")} className="btn rounded-full bg-navy px-5 text-paper">
-          Разрешить аналитику
-        </button>
-        <button type="button" onClick={() => save("essential")} className="btn rounded-full border border-navy/30 px-5 text-navy">
-          Только необходимые
-        </button>
-      </div>
+    <div role="region" aria-label="Настройки cookies" className="border-b border-navy/10 bg-white px-4 py-2 text-sm sm:py-3" data-testid="cookie-banner">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="min-w-0 flex-1 leading-5">
+          {/* На телефоне — короче: плашка занимает две строки вместо пяти */}
+          <span className="sm:hidden">Cookies: необходимые — всегда, Метрика — с вашего согласия. </span>
+          <span className="hidden sm:inline">Мы используем необходимые cookies для работы сайта и — с вашего согласия — Яндекс Метрику, чтобы делать сайт удобнее. </span>
+          <Link href="/legal/cookies" className="text-navy underline">
+            Подробнее
+          </Link>
+        </p>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <button type="button" onClick={() => save("analytics")} className="btn flex-1 rounded-full leading-tight bg-navy px-3 text-paper sm:flex-none sm:px-5">
+            Разрешить аналитику
+          </button>
+          <button type="button" onClick={() => save("essential")} className="btn flex-1 rounded-full leading-tight border border-navy/30 px-3 text-navy sm:flex-none sm:px-5">
+            Только необходимые
+          </button>
+        </div>
       </div>
     </div>
   );
