@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { CrmUser } from "@/server/auth";
+import { overdueCount } from "@/server/tasks";
 
-/** Шапка CRM: разделы, кто вошёл, выход. */
-export function Shell({ user, children }: { user: CrmUser; children: React.ReactNode }) {
+/** Шапка CRM: разделы, счётчик просроченных задач, кто вошёл, выход. */
+export async function Shell({ user, children }: { user: CrmUser; children: React.ReactNode }) {
+  const overdue = await overdueCount(user);
   return (
     <>
       <header className="top">
@@ -11,6 +13,14 @@ export function Shell({ user, children }: { user: CrmUser; children: React.React
           <Link href="/">Главная</Link>
           <Link href="/deals">Сделки</Link>
           <Link href="/contacts">Контакты</Link>
+          <Link href="/tasks">
+            Задачи
+            {overdue > 0 && (
+              <span className="badge" data-testid="overdue-badge" aria-label={`просрочено: ${overdue}`}>
+                {overdue}
+              </span>
+            )}
+          </Link>
         </nav>
         <span className="who" data-testid="crm-user">
           {user.name ?? "Сотрудник"} · {user.roles.join(", ")}

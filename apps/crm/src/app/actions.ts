@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { currentUser } from "@/server/auth";
 import { addNote, closeDeal, createContact, createDeal, moveDeal, revealPhone } from "@/server/crm";
+import { completeTask, createTask, mskMoment } from "@/server/tasks";
 
 const UUID = z.string().uuid();
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
@@ -108,4 +109,35 @@ export async function revealPhoneAction(_prev: { phone?: string; error?: string 
   if (!UUID.safeParse(id).success) return { error: "not_found" };
   const r = await revealPhone(u, id, await headers());
   return "error" in r ? { error: r.error } : { phone: r.phone };
+}
+
+/** Новая задача из карточки сделки или контакта (или со страницы «Задачи» без привязки). */
+export async function createTaskAction(form: FormData) {
+  const u = await user();
+  const dealId = str(form, "dealId");
+  const contactId = str(form, "contactId");
+  const back = dealId ? `/deals/${dealId}` : contactId ? `/contacts/${contactId}` : "/tasks";
+  const title = str(form, "title").trim();
+  const kind = z.enum(["call", "meeting", "email", "other"]).safeParse(str(form, "kind"));
+  const dueAt = mskMoment(str(form, "date"), str(form, "time") || "10:00");
+  if (title.length < 2 || !kind.success || !dueAt) redirect(`${back}?e=bad_input`);
+  const r = await createTask(u, {
+    title,
+    kind: kind.data,
+    dueAt,
+    ...(UUID.safeParse(dealId).success ? { dealId } : {}),
+    ...(UUID.safeParse(contactId).success ? { contactId } : {}),
+    ...(UUID.safeParse(str(form, "assigneeId")).success ? { assigneeId: str(form, "assigneeId") } : {}),
+  });
+  redirect(`${back}${"error" in r ? `?e=${r.error}` : ""}`);
+}
+
+export async function completeTaskAction(form: FormData) {
+  const u = await user();
+  const id = str(form, "taskId");
+  const back = str(form, "back");
+  const safeBack = /^\/(tasks|deals\/[0-9a-f-]{36}|contacts\/[0-9a-f-]{36})$/.test(back) ? back : "/tasks";
+  if (!UUID.safeParse(id).success) redirect(safeBack);
+  const r = await completeTask(u, id);
+  redirect(`${safeBack}${"error" in r ? `?e=${r.error}` : ""}`);
 }

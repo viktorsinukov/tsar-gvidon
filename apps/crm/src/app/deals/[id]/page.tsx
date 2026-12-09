@@ -4,6 +4,8 @@ import { currentUser } from "@/server/auth";
 import { can, staffNames, visibleDeal } from "@/server/crm";
 import { ErrorNote, Shell, rub, when } from "@/components/Shell";
 import { closeDealAction, moveDealAction, noteAction } from "../../actions";
+import { openTasksFor } from "@/server/tasks";
+import { TaskForm, TaskList } from "@/components/Tasks";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Сделка" };
@@ -18,7 +20,7 @@ export default async function Deal({ params, searchParams }: { params: Promise<{
   const deal = await visibleDeal(u, id);
   if (!deal) notFound();
   const { e } = await searchParams;
-  const names = await staffNames();
+  const [names, tasks] = await Promise.all([staffNames(), openTasksFor(u, { dealId: deal.id })]);
   const edit = can(u, "crm.edit") && deal.status === "open";
   return (
     <Shell user={u}>
@@ -89,6 +91,10 @@ export default async function Deal({ params, searchParams }: { params: Promise<{
           </form>
         </div>
       )}
+
+      <h2>Задачи</h2>
+      {edit && <TaskForm dealId={deal.id} />}
+      <TaskList tasks={tasks} back={`/deals/${deal.id}`} overdueMark testId="deal-tasks" />
 
       <h2>История</h2>
       {can(u, "crm.edit") && (

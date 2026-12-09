@@ -1370,6 +1370,7 @@ model CrmContact {
   updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   deals        CrmDeal[]
   activities   CrmActivity[]
+  tasks        CrmTask[]
 
   @@index([ownerId])
   @@index([name])
@@ -1398,6 +1399,7 @@ model CrmDeal {
   stage          CrmStage      @relation(fields: [stageId], references: [id])
   contact        CrmContact    @relation(fields: [contactId], references: [id])
   activities     CrmActivity[]
+  tasks          CrmTask[]
 
   @@index([pipelineId, stageId])
   @@index([ownerId, status])
@@ -1421,4 +1423,33 @@ model CrmActivity {
   @@index([dealId, createdAt])
   @@index([contactId, createdAt])
   @@map("crm_activities")
+}
+
+enum CrmTaskKind {
+  call
+  meeting
+  email
+  other
+}
+
+/// CRM этап 2: задача менеджера («перезвонить в четверг»), привязана к сделке или контакту.
+model CrmTask {
+  id         String      @id @default(uuid()) @db.Uuid
+  title      String
+  kind       CrmTaskKind @default(call)
+  dueAt      DateTime    @map("due_at") @db.Timestamptz(3)
+  dealId     String?     @map("deal_id") @db.Uuid
+  contactId  String?     @map("contact_id") @db.Uuid
+  assigneeId String      @map("assignee_id") @db.Uuid
+  createdBy  String      @map("created_by") @db.Uuid
+  doneAt     DateTime?   @map("done_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deal       CrmDeal?    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  contact    CrmContact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([assigneeId, doneAt, dueAt])
+  @@index([dealId])
+  @@index([contactId])
+  @@map("crm_tasks")
 }
