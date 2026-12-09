@@ -2,8 +2,11 @@ import "server-only";
 import { prisma } from "@gvidon/db";
 import type { CrmUser } from "./auth";
 
-/** Отчёты видят руководитель (все записи) и аналитика; только сводные цифры, без персональных данных. */
-export const canReports = (u: CrmUser) => u.perms.has("crm.all") || u.perms.has("funnel.view");
+/**
+ * Отчёты видят руководитель (все записи) и аналитика (выгрузка отчётов); продажник со своей воронкой — нет:
+ * в отчёте цифры всех менеджеров. Только сводные цифры, без персональных данных.
+ */
+export const canReports = (u: CrmUser) => u.perms.has("crm.all") || u.perms.has("funnel.export");
 
 /** Воронки: сколько сделок дошло до каждого этапа, итоги и причины проигрыша. */
 export async function pipelineReport(days: number) {
