@@ -11,6 +11,8 @@ const vapid = createECDH("prime256v1");
 vapid.generateKeys();
 export const TG_SECRET = "e2e-telegram-webhook-secret-0123456789abcdef";
 // Вычисляется, а не хранится строкой: одинаковый в сервере и тестах, не похож на утёкший ключ для сканера секретов
+export const TELEPHONY_FILE = "/tmp/gvidon-e2e-telephony.log";
+export const TELEPHONY_SECRET = createHash("sha256").update("gvidon-e2e-telephony").digest("hex");
 export const CRON_SECRET = createHash("sha256").update("gvidon-e2e-cron").digest("hex");
 
 export default defineConfig({
@@ -70,6 +72,10 @@ export default defineConfig({
         CRM_INDEX_KEY: "crm-e2e-index-key-crm-e2e-index-key",
         // В тестах сверка автоэтапов — на каждом открытии страницы
         CRM_SYNC_EVERY_MS: "0",
+        // Телефония в тестах: события — нашим форматом, звонки из карточки — в файл
+        TELEPHONY_PROVIDER: "test",
+        TELEPHONY_WEBHOOK_SECRET: TELEPHONY_SECRET,
+        TELEPHONY_FILE_PATH: TELEPHONY_FILE,
       },
     },
   ],

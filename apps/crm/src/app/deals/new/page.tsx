@@ -8,7 +8,7 @@ import { createDealAction } from "../../actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Новая сделка" };
 
-export default async function NewDeal({ searchParams }: { searchParams: Promise<{ pipeline?: string; e?: string; existing?: string }> }) {
+export default async function NewDeal({ searchParams }: { searchParams: Promise<{ pipeline?: string; e?: string; existing?: string; fromCall?: string }> }) {
   const u = await currentUser();
   if (!u) redirect("/login");
   if (!u.perms.has("crm.view")) redirect("/");
@@ -16,6 +16,7 @@ export default async function NewDeal({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const all = await pipelines();
   const pipeline = all.find((p) => p.id === sp.pipeline) ?? all[0];
+  const fromCall = sp.fromCall && /^[0-9a-f-]{36}$/i.test(sp.fromCall) ? sp.fromCall : null;
   if (!pipeline) redirect("/deals");
   return (
     <Shell user={u}>
@@ -86,10 +87,17 @@ export default async function NewDeal({ searchParams }: { searchParams: Promise<
             </label>
           </div>
           <div className="row">
-            <label>
-              Рабочий телефон
-              <input name="phone" inputMode="tel" maxLength={30} placeholder="+7 999 123-45-67" />
-            </label>
+            {fromCall ? (
+              <p className="muted" data-testid="from-call">
+                Телефон возьмём из звонка
+                <input type="hidden" name="callId" value={fromCall} />
+              </p>
+            ) : (
+              <label>
+                Рабочий телефон
+                <input name="phone" inputMode="tel" maxLength={30} placeholder="+7 999 123-45-67" />
+              </label>
+            )}
             <label>
               Город
               <input name="city" maxLength={100} />

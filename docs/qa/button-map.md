@@ -49,7 +49,7 @@
 | /admin/roles | {r.name} | — | rbac.spec.ts |
 | /admin/roles | + Новая роль | открыть / переключить на экране | rbac.spec.ts |
 | /admin/roles | Отмена | — | bather.spec.ts, buttons.spec.ts, money.spec.ts, owner-brand.spec.ts |
-| /admin/roles | Сохранить | — | bather.spec.ts, certificates.spec.ts, ical.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
+| /admin/roles | Сохранить | — | bather.spec.ts, certificates.spec.ts, crm-calls.spec.ts, ical.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
 | /admin/roles | Сохранить роль | — | rbac.spec.ts |
 | /admin/roles | Удалить роль … | — | rbac.spec.ts |
 | /baths/[id] | {c.name} | открыть / переключить на экране | booking.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts |
@@ -184,7 +184,7 @@
 | компонент drivers/LogisticsPanel.tsx | Отклонить | — | bather.spec.ts, buttons.spec.ts, owner-brand.spec.ts, owner.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Повезу сам | — | buttons.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Принять | — | booking.spec.ts, driver.spec.ts |
-| компонент drivers/ProfileForm.tsx | Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, ical.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
+| компонент drivers/ProfileForm.tsx | Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, crm-calls.spec.ts, ical.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Обновить | отправка формы | bather.spec.ts, buttons.spec.ts |
 | компонент map/OsmMap.tsx | … … рядом — приблизить | обработчик zoomTo | map.spec.ts |
@@ -210,7 +210,7 @@
 | компонент orders/Chat.tsx | Отправить | отправка формы | bather.spec.ts, booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts, rental.spec.ts, requests.spec.ts |
 | компонент orders/ReviewForm.tsx | … из 5 | открыть / переключить на экране | rental.spec.ts |
 | компонент orders/ReviewForm.tsx | Оставить отзыв | отправка формы | bather.spec.ts, rental.spec.ts |
-| компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, demand.spec.ts, ical.spec.ts, money.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts, staff-telegram.spec.ts, telegram.spec.ts |
+| компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, crm-calls.spec.ts, demand.spec.ts, ical.spec.ts, money.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts, staff-telegram.spec.ts, telegram.spec.ts |
 | компонент owner/IcalPanel.tsx | Скопировано / Копировать | — | Буфер обмена; ссылка проверяется по тексту |
 | компонент owner/SummaryClient.tsx | Отклонить | открыть / переключить на экране | bather.spec.ts, buttons.spec.ts, owner-brand.spec.ts, owner.spec.ts |
 | компонент owner/SummaryClient.tsx | Отклонить заявку | — | buttons.spec.ts, owner-brand.spec.ts |
