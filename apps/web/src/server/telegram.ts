@@ -34,6 +34,11 @@ async function tg(method: string, payload: Record<string, unknown>): Promise<voi
   if (!res.ok) console.warn(JSON.stringify({ level: "warn", kind: "telegram", method, status: res.status }));
 }
 
+/** Сообщение в служебный чат команды (оповещения о сбоях). */
+export async function sendOps(chatId: string, text: string) {
+  await tg("sendMessage", { chat_id: chatId, text, disable_web_page_preview: true });
+}
+
 const send = (chatId: bigint | number, text: string, keyboard?: Keyboard) =>
   tg("sendMessage", { chat_id: chatId.toString(), text, ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}) });
 

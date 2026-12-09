@@ -19,6 +19,7 @@ import { checkLeadTime, inDeliveryZone, publicBath, straightKmFor } from "./cata
 import { publicBrand } from "./brand";
 import { giftFor } from "./reviews";
 import { settleBreach, settleCancellation } from "./ledger";
+import { alert } from "./alerts";
 import { refundOrder } from "./payments";
 import { paymentProvider, type PaymentProvider } from "./pay/provider";
 import { PAY_WINDOW_MIN, settleGroupPayment, startPayment, sweepUnpaid } from "./pay/flow";
@@ -287,6 +288,7 @@ export async function placeCart(
       const confirmationUrl = await startPayment(res.paymentId, groupId, provider).catch(async (e: unknown) => {
         // Провайдер недоступен — сразу снимаем бронь, чтобы даты не висели 15 минут
         console.error("payment start", e);
+        await alert("payment_start", e instanceof Error ? e.message : String(e), `группа ${groupId.slice(0, 8)}`);
         await prisma.payment.update({ where: { id: res.paymentId! }, data: { expiresAt: new Date() } });
         await sweepUnpaid();
         throw new Error("payment_unavailable");
@@ -446,7 +448,7 @@ export async function move(orderId: string, from: OrderStatus[], to: OrderStatus
   // Все заявки группы решены — списать по подтверждённым, остальное разморозить (ЮKassa; в режиме test ничего не делает)
   if (to === "confirmed" || to === "cancelled" || to === "breached") {
     const g = await prisma.order.findUnique({ where: { id: orderId }, select: { groupId: true } });
-    await settleGroupPayment(g?.groupId ?? null).catch((e: unknown) => console.error("settle payment", e));
+    await settleGroupPayment(g?.groupId ?? null).catch((e: unknown) => alert("payment_capture", e instanceof Error ? e.message : String(e), `заказ ${orderId.slice(0, 8)}`));
   }
   // Банщик к заказу: заявка открывается после подтверждения бани и закрывается при отмене или срыве.
   if (to === "confirmed" || to === "cancelled" || to === "breached") {

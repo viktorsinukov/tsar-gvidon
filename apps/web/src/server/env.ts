@@ -56,6 +56,8 @@ const schema = z
     TELEGRAM_BOT_USERNAME: z.string().default(""),
     TELEGRAM_WEBHOOK_SECRET: z.string().default(""),
     TELEGRAM_FILE_PATH: z.string().default("/tmp/gvidon-telegram.log"),
+    // Служебный чат команды в Telegram для оповещений о сбоях (id группы, например -1001234567890); пусто — не шлём
+    OPS_ALERT_CHAT_ID: z.string().default(""),
     // Пуш-уведомления в браузере (Web Push, VAPID): off | file (автотесты) | api. Ключи: pnpm --filter @gvidon/web vapid-keys
     WEBPUSH_PROVIDER: z.enum(["off", "file", "api"]).default("off"),
     WEBPUSH_PUBLIC_KEY: z.string().default(""),
