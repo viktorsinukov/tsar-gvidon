@@ -325,7 +325,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                     const mine = mineDay(d);
                     const b = !mine && busyDay(d);
                     return (
-                      <span key={d} className="day" style={{ background: mine ? "#c9962f" : b ? "#e6e0d6" : "#ffffff", color: b ? "#6f6a64" : "#15263b", textDecoration: b ? "line-through" : "none" }} aria-label={`${d} ${MONTHS_GEN[month]}${mine ? ", ваши даты" : b ? ", занято" : ""}`}>
+                      <span key={d} className="day" style={{ background: mine ? "#c9962f" : b ? "#e6e0d6" : "#ffffff", color: b ? "#57524c" : "#15263b", textDecoration: b ? "line-through" : "none" }} aria-label={`${d} ${MONTHS_GEN[month]}${mine ? ", ваши даты" : b ? ", занято" : ""}`}>
                         {d}
                       </span>
                     );

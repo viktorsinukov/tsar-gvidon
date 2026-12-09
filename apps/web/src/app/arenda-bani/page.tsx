@@ -5,6 +5,7 @@ import { CITIES, citySlug } from "@gvidon/shared";
 export const metadata: Metadata = {
   title: "Аренда мобильной бани по городам",
   description: "Бани-бочки, квадро, бани на колёсах, чаны и купели с доставкой: Москва и Подмосковье, Санкт-Петербург, Краснодарский край, Татарстан.",
+  alternates: { canonical: "/arenda-bani" },
 };
 
 export default function CitiesIndex() {
