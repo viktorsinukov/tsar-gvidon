@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@gvidon/db";
 import { buildDemand, CITIES, citiesInZone, citySlug, mskDay } from "@gvidon/shared";
 import { basePoint } from "./owner";
+import { flushMetrics } from "./metrics";
 
 const DAY = 86_400_000;
 const MSK = 3 * 3_600_000;
@@ -23,6 +24,7 @@ async function ownerCities(ownerId: string) {
 
 /** Отчёт на 30 дней вперёд по поискам за последние 60 дней. */
 export async function demandReport(ownerId: string, now = new Date()) {
+  await flushMetrics();
   const { baths, cities } = await ownerCities(ownerId);
   const today = mskDay(now);
   const dates = Array.from({ length: 30 }, (_, i) => mskDay(new Date(now.getTime() + i * DAY)));

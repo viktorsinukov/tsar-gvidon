@@ -283,7 +283,7 @@ export async function placeCart(
         }
       }
       return { ids, paymentId };
-    });
+    }, { maxWait: 10_000, timeout: 15_000 }); // в пик ждём свободное соединение, а не отвечаем ошибкой
     if (asyncPay && res.paymentId) {
       const confirmationUrl = await startPayment(res.paymentId, groupId, provider).catch(async (e: unknown) => {
         // Провайдер недоступен — сразу снимаем бронь, чтобы даты не висели 15 минут

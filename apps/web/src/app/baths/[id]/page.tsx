@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- фото бань отдаёт наш API с ресайзом (?w=) */
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { BATH_TYPES, CHECKLIST, DEFAULT_SETTINGS, QUOTE_FAILURE_TEXT, formatHHMM, discountDelivery, quoteBath, type ChecklistGroup } from "@gvidon/shared";
 import { prisma } from "@gvidon/db";
@@ -14,6 +15,9 @@ import { dayMon } from "@/lib/format";
 import { DatesForm } from "./DatesForm";
 import { OsmMap } from "@/components/map/OsmMap";
 import { JsonLd } from "@/components/JsonLd";
+
+/** Заголовок страницы и сама страница берут баню одним запросом к базе на заход */
+const bathOnce = cache(publicBath);
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +39,7 @@ function shortDt(d: Date): string {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const b = await publicBath((await params).id);
+  const b = await bathOnce((await params).id);
   if (!b) return { title: "Баня не найдена", robots: { index: false } };
   const kind = BATH_TYPES[b.type as keyof typeof BATH_TYPES] ?? "Мобильная баня";
   const city = b.baseAddress ? (b.baseAddress.split(",")[0] ?? "").trim() : "";
@@ -54,7 +58,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 /** Карточка бани по прототипу «3. Карточка бани». */
 export default async function BathPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const bath = await publicBath((await params).id);
+  const bath = await bathOnce((await params).id);
   if (!bath) notFound();
   await track("bath_view");
   const q = parseQuery(await searchParams);
@@ -245,7 +249,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
               <details className="box gv-fold" data-testid="inside" style={{ padding: "16px 20px" }}>
                 <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", cursor: "pointer", listStyle: "none" }}>
                   <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Что внутри</h3>
+                    <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Что внутри</h2>
                     <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>{insideSummary}</span>
                   </span>
                   <span className="gv-fold-btn" aria-hidden="true">
@@ -291,7 +295,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
               {bath.kit.length > 0 && (
                 <div className="box" style={{ padding: "16px 20px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "10px", flexWrap: "wrap" }}>
-                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Входит в комплект</h3>
+                    <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>Входит в комплект</h2>
                     <span style={{ fontSize: "12px", color: "#5a4a3c" }}>бесплатно, уже в цене · больше — в «Добавить к заказу»</span>
                   </div>
                   <ul style={{ display: "flex", flexWrap: "wrap", gap: "6px", margin: 0, padding: 0, listStyle: "none" }} data-testid="kit">
@@ -321,7 +325,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
                     const mine = mineDay(d);
                     const b = !mine && busyDay(d);
                     return (
-                      <span key={d} className="day" style={{ background: mine ? "#c9962f" : b ? "#e6e0d6" : "#ffffff", color: b ? "#6f6a64" : "#15263b", textDecoration: b ? "line-through" : "none" }} aria-label={`${d} ${MONTHS_GEN[month]}${mine ? ", ваши даты" : b ? ", занято" : ""}`}>
+                      <span key={d} className="day" style={{ background: mine ? "#c9962f" : b ? "#e6e0d6" : "#ffffff", color: b ? "#57524c" : "#15263b", textDecoration: b ? "line-through" : "none" }} aria-label={`${d} ${MONTHS_GEN[month]}${mine ? ", ваши даты" : b ? ", занято" : ""}`}>
                         {d}
                       </span>
                     );
@@ -362,7 +366,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
               </div>
 
               <div className="box" style={{ padding: "16px 20px" }}>
-                <h3 style={{ margin: "0 0 10px", fontSize: "18px", fontWeight: 800 }}>Правила владельца</h3>
+                <h2 style={{ margin: "0 0 10px", fontSize: "18px", fontWeight: 800 }}>Правила владельца</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "8px" }} id="rules" data-testid="owner-rules">
                   <div style={{ display: "flex", flexDirection: "column", gap: "2px", padding: "10px 12px", borderRadius: "12px", background: "#ffffff" }}>
                     <span style={{ fontSize: "12px", lineHeight: "16px", color: "#5a4a3c" }}>Доставка</span>

@@ -289,7 +289,8 @@ locals {
   db_host = "c-${yandex_mdb_postgresql_cluster.main.id}.rw.mdb.yandexcloud.net"
   # Секреты, которые создаём сами; ключи внешних сервисов (SMS, ЮKassa, Telegram) добавляются в тот же секрет руками
   generated = {
-    DATABASE_URL         = "postgresql://${yandex_mdb_postgresql_user.app.name}:${random_password.db.result}@${local.db_host}:6432/${yandex_mdb_postgresql_database.app.name}?sslmode=verify-full"
+    # Пул Prisma — 5 соединений на экземпляр сайта (до 16 запросов одновременно): 25 экземпляров в пик укладываются в conn_limit 150
+    DATABASE_URL         = "postgresql://${yandex_mdb_postgresql_user.app.name}:${random_password.db.result}@${local.db_host}:6432/${yandex_mdb_postgresql_database.app.name}?sslmode=verify-full&connection_limit=5&pool_timeout=20"
     OTP_PEPPER           = random_password.otp_pepper.result
     SESSION_SECRET       = random_password.session.result
     DATA_ENCRYPTION_KEYS = "1:${random_bytes.data_key.base64}"
@@ -335,14 +336,16 @@ resource "yandex_container_registry" "main" {
 
 locals {
   plain_env = {
-    NODE_ENV          = "production"
-    APP_ORIGIN        = "https://${var.domain}"
-    TRUST_PROXY       = "1"
-    ADMIN_ALLOWED_IPS = join(",", var.admin_allowed_ips)
-    S3_ENDPOINT       = "https://storage.yandexcloud.net"
-    S3_BUCKET         = yandex_storage_bucket.media.bucket
-    SMS_PROVIDER      = var.sms_provider
-    PAYMENT_PROVIDER  = var.payment_provider
+    NODE_ENV            = "production"
+    APP_ORIGIN          = "https://${var.domain}"
+    TRUST_PROXY         = "1"
+    ADMIN_ALLOWED_IPS   = join(",", var.admin_allowed_ips)
+    S3_ENDPOINT         = "https://storage.yandexcloud.net"
+    S3_BUCKET           = yandex_storage_bucket.media.bucket
+    SMS_PROVIDER        = var.sms_provider
+    PAYMENT_PROVIDER    = var.payment_provider
+    SITE_INDEXABLE      = var.site_indexable ? "1" : "0"
+    YANDEX_VERIFICATION = var.yandex_verification
   }
   secret_keys = keys(merge(local.generated, local.external))
 }
