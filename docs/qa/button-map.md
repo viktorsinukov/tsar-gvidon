@@ -101,7 +101,7 @@
 | /owner/baths/[id] | Дальше — правила и видео → | обработчик go | owner.spec.ts |
 | /owner/baths/[id] | Дальше — что внутри → | обработчик go | owner.spec.ts |
 | /owner/baths/[id] | Минимум … ч | открыть / переключить на экране | owner.spec.ts |
-| /owner/baths/[id] | Отключить / Подключить …: Показ допов в выдаче | POST /api/owner/services | demand.spec.ts, ical.spec.ts, money.spec.ts, owner.spec.ts, telegram.spec.ts |
+| /owner/baths/[id] | Отключить / Подключить …: Показ допов в выдаче | POST /api/owner/services | demand.spec.ts, ical.spec.ts, money.spec.ts, owner.spec.ts, staff-telegram.spec.ts, telegram.spec.ts |
 | /owner/baths/[id] | Отправить на проверку | обработчик submit | owner.spec.ts |
 | /owner/baths/[id] | Свернуть каталог / Показать все … допов из каталога → | открыть / переключить на экране | owner.spec.ts |
 | /owner/baths/[id] | Сохранить правила | обработчик saveStep | owner-brand.spec.ts |
@@ -152,7 +152,7 @@
 | /owner/reviews | Ответить | открыть / переключить на экране | bather.spec.ts, rental.spec.ts |
 | /owner/reviews | Отправить ответ | отправка формы | bather.spec.ts, rental.spec.ts |
 | /owner/reviews | Подарок за отзыв | обработчик set | rental.spec.ts |
-| /owner/services | Отключить / Подключить …: … | обработчик run | demand.spec.ts, ical.spec.ts, money.spec.ts, owner.spec.ts, telegram.spec.ts |
+| /owner/services | Отключить / Подключить …: … | обработчик run | demand.spec.ts, ical.spec.ts, money.spec.ts, owner.spec.ts, staff-telegram.spec.ts, telegram.spec.ts |
 | /owner/services | Отмена | — | bather.spec.ts, buttons.spec.ts, money.spec.ts, owner-brand.spec.ts |
 | /owner/services | Подать заявку на бренд / Перейти на этот тариф | открыть / переключить на экране | money.spec.ts |
 | /owner/services | Поднять: … | — | money.spec.ts |
@@ -209,14 +209,14 @@
 | компонент orders/Chat.tsx | Отправить | отправка формы | bather.spec.ts, booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts, rental.spec.ts, requests.spec.ts |
 | компонент orders/ReviewForm.tsx | … из 5 | открыть / переключить на экране | rental.spec.ts |
 | компонент orders/ReviewForm.tsx | Оставить отзыв | отправка формы | bather.spec.ts, rental.spec.ts |
-| компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, demand.spec.ts, ical.spec.ts, money.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts, telegram.spec.ts |
+| компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, demand.spec.ts, ical.spec.ts, money.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts, staff-telegram.spec.ts, telegram.spec.ts |
 | компонент owner/IcalPanel.tsx | Скопировано / Копировать | — | Буфер обмена; ссылка проверяется по тексту |
 | компонент owner/SummaryClient.tsx | Отклонить | открыть / переключить на экране | bather.spec.ts, buttons.spec.ts, owner-brand.spec.ts, owner.spec.ts |
 | компонент owner/SummaryClient.tsx | Отклонить заявку | — | buttons.spec.ts, owner-brand.spec.ts |
 | компонент owner/SummaryClient.tsx | Подтвердить | обработчик act | admin.spec.ts, certificates.spec.ts, money.spec.ts, owner-home.spec.ts |
 | компонент owner/SummaryClient.tsx | Скрыть от клиентов / Показывать клиентам …: … | PATCH /api/owner/brand | owner-brand.spec.ts |
 | компонент owner/TelegramCard.tsx | Отключить | — | demand.spec.ts, money.spec.ts |
-| компонент owner/TelegramCard.tsx | Подключить Telegram | — | telegram.spec.ts |
+| компонент owner/TelegramCard.tsx | Подключить Telegram | — | staff-telegram.spec.ts, telegram.spec.ts |
 | компонент referral/CopyButton.tsx | Скопировано / Копировать | — | Буфер обмена; ссылка проверяется по тексту |
 | компонент referral/QrMaterials.tsx | {k.title} | открыть / переключить на экране | qr.spec.ts |
 | компонент referral/QrMaterials.tsx | Распечатать | печать | Печать системным диалогом; макеты проверяются в qr.spec |
