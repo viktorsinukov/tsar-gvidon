@@ -75,6 +75,8 @@ const PIN: Record<MapMarker["kind"], { fill: string; ring: string }> = {
   base: { fill: "#2f5d50", ring: "#ffffff" },
 };
 
+const plural = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "баня" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "бани" : "бань");
+
 export function OsmMap({
   markers = [],
   lines = [],
@@ -138,6 +140,15 @@ export function OsmMap({
       return { z, cx: v.cx * k, cy: v.cy * k };
     });
 
+  /** Приблизить к точке (клик по группе меток). */
+  const zoomTo = (p: MapPoint, d = 2) =>
+    setView((v) => {
+      if (!v) return v;
+      const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, v.z + d));
+      const q = project(p, z);
+      return { z, cx: q.x, cy: q.y };
+    });
+
   const W = size?.w ?? 0;
   const H = size?.h ?? 0;
   const left = view ? view.cx - W / 2 : 0;
@@ -146,6 +157,31 @@ export function OsmMap({
     const q = project(p, view?.z ?? 0);
     return { x: q.x - left, y: q.y - top };
   };
+
+  // Метки с подписью (цены в поиске), стоящие ближе ~48 px, собираются в группу «3 бани · от 9 000 ₽»:
+  // плашки не перекрывают друг друга, по каждой удобно попасть пальцем; клик по группе приближает карту
+  const clustered = new Set<string>();
+  const clusters: { key: string; x: number; y: number; count: number; from: string | null; point: MapPoint }[] = [];
+  if (view) {
+    const labeled = markers.filter((m) => m.label && !m.primary).map((m) => ({ m, p: at(m) }));
+    const groups: { m: MapMarker; p: { x: number; y: number } }[][] = [];
+    for (const item of labeled) {
+      const g = groups.find((gr) => Math.abs(gr[0]!.p.x - item.p.x) < 48 && Math.abs(gr[0]!.p.y - item.p.y) < 30);
+      if (g) g.push(item);
+      else groups.push([item]);
+    }
+    for (const g of groups) {
+      if (g.length < 2) continue;
+      g.forEach((x) => clustered.add(x.m.id));
+      const prices = g.map((x) => ({ text: x.m.label ?? "", n: Number((x.m.label ?? "").replace(/\D/g, "")) || Infinity }));
+      const min = prices.reduce((a, b) => (b.n < a.n ? b : a));
+      const cx = g.reduce((s2, x) => s2 + x.p.x, 0) / g.length;
+      const cy = g.reduce((s2, x) => s2 + x.p.y, 0) / g.length;
+      const lat = g.reduce((s2, x) => s2 + x.m.lat, 0) / g.length;
+      const lng = g.reduce((s2, x) => s2 + x.m.lng, 0) / g.length;
+      clusters.push({ key: g.map((x) => x.m.id).join(","), x: cx, y: cy, count: g.length, from: min.n !== Infinity ? min.text : null, point: { lat, lng } });
+    }
+  }
 
   const tiles: { key: string; src: string; x: number; y: number }[] = [];
   if (view && W) {
@@ -221,13 +257,14 @@ export function OsmMap({
           const p = at(m);
           const s = PIN[m.kind];
           const Tag = m.href ? "a" : "span";
+          const showLabel = m.label && !clustered.has(m.id);
           return (
             <span key={m.id} style={{ position: "absolute", left: p.x, top: p.y, width: 0, height: 0 }}>
               <span aria-hidden="true" style={{ position: "absolute", left: m.primary ? -9 : -7, top: m.primary ? -9 : -7, width: m.primary ? 18 : 14, height: m.primary ? 18 : 14, borderRadius: "50%", background: s.fill, border: `${m.primary ? 3 : 2}px solid ${m.primary ? "#c9962f" : s.ring}`, boxShadow: "0 1px 4px rgba(0,0,0,.35)" }} />
               {m.caption && (
                 <span style={{ position: "absolute", left: 12, top: -8, font: "700 12px var(--font-manrope)", color: "#222222", whiteSpace: "nowrap", textShadow: "0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff" }}>{m.caption}</span>
               )}
-              {m.label && (
+              {showLabel && (
                 <Tag
                   {...(m.href ? { href: m.href } : {})}
                   className={m.primary ? "pin gold" : "pin"}
@@ -243,6 +280,23 @@ export function OsmMap({
             </span>
           );
         })}
+      {view &&
+        clusters.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className="pin cluster"
+            data-testid="map-cluster"
+            aria-label={`${c.count} ${plural(c.count)} рядом — приблизить`}
+            onClick={() => {
+              if (!drag.current?.moved) zoomTo(c.point);
+            }}
+            style={{ position: "absolute", left: c.x, top: c.y, transform: "translate(-50%, calc(-100% - 12px))", whiteSpace: "nowrap", cursor: "pointer" }}
+          >
+            {c.count} {plural(c.count)}
+            {c.from ? ` · от ${c.from}` : ""}
+          </button>
+        ))}
       <div style={{ position: "absolute", right: "10px", top: "10px", display: "flex", flexDirection: "column", gap: "4px" }}>
         <button type="button" aria-label="Приблизить карту" onClick={() => zoom(1)} style={ZBTN}>
           +

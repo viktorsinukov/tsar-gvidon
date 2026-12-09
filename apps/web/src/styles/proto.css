@@ -1557,6 +1557,7 @@
 .p-Search .chip.on{background:#15263b;border-color:#15263b;color:#f3e9d8}
 .p-Search .pin{position:absolute;padding:6px 10px;border-radius:12px;background:#f6f3ee;color:#15263b;font:800 14px var(--font-manrope),sans-serif;box-shadow:0 2px 8px rgba(21,38,59,.25);white-space:nowrap}
 .p-Search .pin.gold{background:#c9962f}
+.p-Search .pin.cluster{background:#15263b;color:#f3e9d8;border:0;min-height:32px}
 /* Выпадающие фильтры выдачи: закрытые не занимают места (иначе страница шире экрана на телефоне) */
 .p-Search details:not([open]) > .chip-pop{display:none}
 

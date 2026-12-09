@@ -311,7 +311,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px", alignItems: "stretch" }} data-testid="calendar-map-row">
               <div className="box">
-                <h2 className="h2">Занятость в {MONTHS[month]}</h2>
+                <h2 style={{ margin: "0 0 10px", fontSize: "18px", fontWeight: 800 }}>Занятость в {MONTHS[month]}</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "4px" }} data-testid="busy-calendar">
                   {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
                     <span key={d} className="day" style={{ color: "#5a4a3c", height: "24px" }}>
@@ -346,7 +346,7 @@ export default async function BathPage({ params, searchParams }: { params: Promi
 
               {bath.point && (
                 <div className="box">
-                  <h2 className="h2">Откуда привезут баню</h2>
+                  <h2 style={{ margin: "0 0 10px", fontSize: "18px", fontWeight: 800 }}>Откуда привезут баню</h2>
                   <div style={{ borderRadius: "12px", overflow: "hidden" }}>
                     <OsmMap
                       height={280}
