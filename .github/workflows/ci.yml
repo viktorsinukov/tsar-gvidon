@@ -157,6 +157,8 @@ jobs:
           SMS_PROVIDER: file
           SMS_FILE_PATH: /tmp/gvidon-demo-sms.log
           APP_ORIGIN: http://localhost:3100
+          # Нагрузочный тест представляет посетителей разными адресами (X-Forwarded-For), как за балансировщиком
+          TRUST_PROXY: "1"
         run: |
           pnpm --filter @gvidon/web demo:seed
           pnpm --filter @gvidon/web demo:seed | grep -q "уже есть"
@@ -169,8 +171,9 @@ jobs:
           curl -sf http://localhost:3100/ | grep -q 'data-testid="demo-banner"'
           # Снимки экранов демо-сайта для сверки с прототипами
           BASE_URL=http://localhost:3100 OUT=/tmp/screens pnpm run screens || echo "::warning::снимки экранов не сняты"
-          # Скорость: Lighthouse (как на телефоне) и короткая нагрузка k6 — таблица в отчёте запуска
-          bash ../../perf/run.sh http://localhost:3100 /tmp/perf || echo "::warning::замеры скорости не сняты"
+          # Скорость: Lighthouse (как на телефоне) и нагрузка k6 — таблица в отчёте запуска
+          # Пик сезона: 300 выбирают баню + 150 одновременно оформляют заказы, затем проверка на двойные бронирования
+          PEAK=1 bash ../../perf/run.sh http://localhost:3100 /tmp/perf || echo "::warning::замеры скорости не сняты"
           kill %1 || true
       - name: Снимки экранов — в артефакт
         if: always()

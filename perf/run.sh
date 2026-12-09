@@ -70,6 +70,18 @@ echo "" >> "$SUMMARY"
 docker run --rm --network host -v "$HERE/k6:/scripts:ro" -v "$OUT:/out" -e BASE="$BASE" -e BATH="$BATH" -e OUT=/out \
   grafana/k6:latest run --quiet /scripts/browse.js >> "$SUMMARY" 2>"$OUT/k6.log" || echo "Пороги k6 не выдержаны — см. артефакт perf" >> "$SUMMARY"
 
+# Пик сезона: сотни посетителей и одновременные оформления заказов, затем проверка, что нет двойных бронирований
+if [ -n "${PEAK:-}" ]; then
+  echo "" >> "$SUMMARY"
+  (cd "$HERE/../apps/web" && pnpm -s load:prep "$OUT/load.json" "${PEAK_BUY:-150}") >> "$OUT/load-prep.log" 2>&1
+  docker run --rm --network host -v "$HERE/k6:/scripts:ro" -v "$OUT:/out" -e BASE="$BASE" -e DATA=/out/load.json -e OUT=/out \
+    -e BROWSE="${PEAK_BROWSE:-300}" -e BUY="${PEAK_BUY:-150}" \
+    grafana/k6:latest run --quiet /scripts/checkout.js >> "$SUMMARY" 2>"$OUT/k6-checkout.log" || echo "Пороги нагрузки «пик сезона» не выдержаны" >> "$SUMMARY"
+  grep -m5 "оформление:" "$OUT/k6-checkout.log" >> "$SUMMARY" || true
+  (cd "$HERE/../apps/web" && pnpm -s load:prep verify) >> "$SUMMARY" 2>&1 || echo "**ВНИМАНИЕ: найдены двойные бронирования**" >> "$SUMMARY"
+  tail -3 "$OUT/load-prep.log" >> "$SUMMARY"
+fi
+
 # Итог — и в журнал запуска, и в отчёт GitHub Actions
 echo "===== ЗАМЕРЫ СКОРОСТИ ====="
 tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" < "$SUMMARY"
