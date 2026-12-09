@@ -168,11 +168,53 @@ async function order(clientId: string, ownerId: string, bathId: string, bathTitl
   return o;
 }
 
+/** CRM для показа: сделки во всех трёх воронках у демо-администратора, задачи и обращение в поддержку (без телефонов). */
+async function crmDemo() {
+  if (await prisma.crmDeal.findFirst({ where: { title: { startsWith: "[демо]" } } })) return console.log("Демо-данные CRM уже есть — пропускаю.");
+  const admin = await prisma.user.findUnique({ where: { phone: "+79000000004" } });
+  const anna = await prisma.user.findUnique({ where: { phone: "+79000000002" } });
+  if (!admin) return;
+  const pipes = await prisma.crmPipeline.findMany({ include: { stages: { orderBy: { sort: "asc" } } } });
+  const byKey = (k: string) => pipes.find((p) => p.key === k);
+  const items: { pipe: string; stage: number; title: string; contact: string; company?: string; amount?: number; status?: "won" | "lost"; reason?: string; daysInStage?: number }[] = [
+    { pipe: "owners", stage: 1, title: "[демо] Бочки в Дмитрове", contact: "Сергей Парилов", daysInStage: 1 },
+    { pipe: "owners", stage: 2, title: "[демо] Квадро-бани Руза", contact: "Алексей Жаров", daysInStage: 20 },
+    { pipe: "owners", stage: 3, title: "[демо] Чаны в Наро-Фоминске", contact: "Марина Купелева", daysInStage: 3 },
+    { pipe: "owners", stage: 6, title: "[демо] Баня на колёсах, Клин", contact: "Олег Каменкин", daysInStage: 2 },
+    { pipe: "owners", stage: 3, title: "[демо] Бочка, Можайск", contact: "Пётр Дровников", status: "lost", reason: "Не хочет комиссию" },
+    { pipe: "corporate", stage: 2, title: "[демо] Тимбилдинг ООО «Ромашка», 25 человек", contact: "Анна, HR", company: "ООО «Ромашка»", amount: 120000, daysInStage: 1 },
+    { pipe: "corporate", stage: 4, title: "[демо] Новогодний корпоратив, турбаза «Сосны»", contact: "Дмитрий, директор базы", company: "Турбаза «Сосны»", amount: 260000, daysInStage: 12 },
+    { pipe: "corporate", stage: 7, title: "[демо] День рождения компании «Вектор»", contact: "Елена, офис-менеджер", company: "ООО «Вектор»", amount: 85000, status: "won" },
+    { pipe: "certificates", stage: 3, title: "[демо] Сертификаты к 23 февраля, 40 шт.", contact: "Ирина, HR", company: "АО «Север»", amount: 200000, daysInStage: 2 },
+  ];
+  for (const it of items) {
+    const p = byKey(it.pipe);
+    const st = p?.stages[it.stage - 1];
+    if (!p || !st) continue;
+    const contact = await prisma.crmContact.create({ data: { kind: it.company ? "company" : "person", name: it.contact, company: it.company ?? null, source: p.sources[0] ?? null, consentNote: "Демо-данные", ownerId: admin.id, createdBy: admin.id } });
+    const changed = new Date(Date.now() - (it.daysInStage ?? 1) * DAY);
+    const deal = await prisma.crmDeal.create({
+      data: { pipelineId: p.id, stageId: st.id, contactId: contact.id, title: it.title, amountKopecks: it.amount ? it.amount * 100 : null, ownerId: admin.id, createdBy: admin.id, status: it.status ?? "open", lostReason: it.reason ?? null, stageChangedAt: changed, closedAt: it.status ? new Date() : null, source: p.sources[0] ?? null },
+    });
+    await prisma.crmActivity.create({ data: { dealId: deal.id, contactId: contact.id, authorId: admin.id, kind: "note", text: "Создано для демонстрации CRM" } });
+    if (!it.status) {
+      await prisma.crmTask.create({ data: { title: `Связаться: ${it.contact}`, kind: "call", dueAt: new Date(Date.now() + (it.daysInStage && it.daysInStage > 10 ? -DAY : DAY)), dealId: deal.id, contactId: contact.id, assigneeId: admin.id, createdBy: admin.id } });
+    }
+  }
+  if (anna) {
+    const t = await prisma.chatThread.findFirst({ where: { orderId: null, members: { some: { userId: anna.id, role: "support_user" } } } });
+    const threadId = t?.id ?? (await prisma.chatThread.create({ data: { members: { create: [{ userId: anna.id, role: "support_user" }] } } })).id;
+    await prisma.chatMessage.create({ data: { threadId, authorId: anna.id, text: "Здравствуйте! Можно ли перенести аренду на неделю позже?", source: "site" } });
+  }
+  console.log(`CRM: ${items.length} демо-сделок, задачи и обращение в поддержку.`);
+}
+
 async function main() {
   if (await prisma.user.findUnique({ where: { phone: "+79000000001" } })) console.log("Базовые демо-данные уже есть.");
   else await base();
   if (await prisma.user.findUnique({ where: { phone: "+79000000006" } })) console.log("Второй этап демо-данных уже есть — пропускаю.");
   else await roles();
+  await crmDemo();
   // Иллюстрации вместо старых заглушек «демо-фото N» у всех демо-бань (повторный запуск на заполненной базе)
   const demoBaths = await prisma.bath.findMany({ where: { owner: { phone: { startsWith: "+7900000000" } } }, select: { id: true, ownerId: true, type: true } });
   for (const b of demoBaths) await refreshPhotos(b.ownerId, b.id, (["barrel", "quadro", "on_wheels", "hot_tub"].includes(b.type) ? b.type : "barrel") as ArtType);
