@@ -13,7 +13,7 @@ const MODULES: { title: string; text: string; stage: number; href?: string }[] =
   { title: "Воронки и сделки", text: "Владельцы бань, корпоративные клиенты, сертификаты для компаний", stage: 1, href: "/deals" },
   { title: "Контакты", text: "Карточка с историей сделок и заметок", stage: 1, href: "/contacts" },
   { title: "Задачи", text: "Напоминания и просроченные дела", stage: 2, href: "/tasks" },
-  { title: "Входящие", text: "Чат сайта, Telegram и почта в одной ленте", stage: 3 },
+  { title: "Входящие", text: "Чат поддержки сайта и Telegram в одной ленте (почта — позже)", stage: 3, href: "/inbox" },
   { title: "Автоматизации и отчёты", text: "Правила «если — то», конверсия, работа менеджеров", stage: 4 },
   { title: "Телефония", text: "Звонок из карточки, запись разговора", stage: 5 },
 ];
@@ -37,7 +37,7 @@ export default async function Home() {
             <div key={m.title} className="card">
               <h2>{m.title}</h2>
               <p className="muted">{m.text}</p>
-              {m.href ? (
+              {m.href && (m.href === "/inbox" ? user.perms.has("inbox.view") : user.perms.has("crm.view")) ? (
                 <Link className="tag ready" href={m.href}>
                   открыть
                 </Link>

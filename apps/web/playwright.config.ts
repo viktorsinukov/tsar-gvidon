@@ -1,4 +1,4 @@
-import { createECDH } from "node:crypto";
+import { createECDH, createHash } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
@@ -10,6 +10,8 @@ export const PUSH_FILE = "/tmp/gvidon-e2e-push.log";
 const vapid = createECDH("prime256v1");
 vapid.generateKeys();
 export const TG_SECRET = "e2e-telegram-webhook-secret-0123456789abcdef";
+// Вычисляется, а не хранится строкой: одинаковый в сервере и тестах, не похож на утёкший ключ для сканера секретов
+export const CRON_SECRET = createHash("sha256").update("gvidon-e2e-cron").digest("hex");
 
 export default defineConfig({
   testDir: "./e2e",
@@ -47,6 +49,8 @@ export default defineConfig({
         WEBPUSH_PRIVATE_KEY: vapid.getPrivateKey().toString("base64url"),
         WEBPUSH_SUBJECT: "mailto:e2e@example.ru",
         CRM_ORIGIN: `http://localhost:${CRM_PORT}`,
+        // Тесты дёргают ежеминутный обход (пересылка ответов поддержки в Telegram)
+        CRON_SECRET: CRON_SECRET,
       },
     },
     // CRM — отдельное приложение со своим пользователем базы (gvidon_crm, только представления и свои таблицы)

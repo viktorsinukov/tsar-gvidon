@@ -1,18 +1,32 @@
 import Link from "next/link";
 import type { CrmUser } from "@/server/auth";
 import { overdueCount } from "@/server/tasks";
+import { waitingCount } from "@/server/inbox";
 
 /** Шапка CRM: разделы, счётчик просроченных задач, кто вошёл, выход. */
 export async function Shell({ user, children }: { user: CrmUser; children: React.ReactNode }) {
-  const overdue = await overdueCount(user);
+  const deals = user.perms.has("crm.view");
+  const inbox = user.perms.has("inbox.view");
+  const [overdue, waiting] = await Promise.all([deals ? overdueCount(user) : 0, inbox ? waitingCount() : 0]);
   return (
     <>
       <header className="top">
         <span className="brand">Гвидон · CRM</span>
         <nav className="nav">
           <Link href="/">Главная</Link>
-          <Link href="/deals">Сделки</Link>
-          <Link href="/contacts">Контакты</Link>
+          {inbox && (
+            <Link href="/inbox">
+              Входящие
+              {waiting > 0 && (
+                <span className="badge" data-testid="inbox-badge" aria-label={`ждут ответа: ${waiting}`}>
+                  {waiting}
+                </span>
+              )}
+            </Link>
+          )}
+          {deals && <Link href="/deals">Сделки</Link>}
+          {deals && <Link href="/contacts">Контакты</Link>}
+          {deals && (
           <Link href="/tasks">
             Задачи
             {overdue > 0 && (
@@ -21,6 +35,7 @@ export async function Shell({ user, children }: { user: CrmUser; children: React
               </span>
             )}
           </Link>
+          )}
         </nav>
         <span className="who" data-testid="crm-user">
           {user.name ?? "Сотрудник"} · {user.roles.join(", ")}

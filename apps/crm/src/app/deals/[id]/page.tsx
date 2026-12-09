@@ -15,6 +15,7 @@ const STATUS = { open: "В работе", won: "Выиграна", lost: "Про
 export default async function Deal({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
   const u = await currentUser();
   if (!u) redirect("/login");
+  if (!u.perms.has("crm.view")) redirect("/");
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const deal = await visibleDeal(u, id);

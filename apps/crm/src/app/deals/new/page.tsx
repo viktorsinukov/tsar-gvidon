@@ -11,6 +11,7 @@ export const metadata = { title: "Новая сделка" };
 export default async function NewDeal({ searchParams }: { searchParams: Promise<{ pipeline?: string; e?: string; existing?: string }> }) {
   const u = await currentUser();
   if (!u) redirect("/login");
+  if (!u.perms.has("crm.view")) redirect("/");
   if (!can(u, "crm.edit")) redirect("/deals");
   const sp = await searchParams;
   const all = await pipelines();

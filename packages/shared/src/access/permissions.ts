@@ -17,6 +17,7 @@ export const SECTIONS = {
   brand: "Фирменные допы и закупки",
   settings: "Настройки",
   crm: "CRM: воронки и сделки",
+  inbox: "CRM: входящие (поддержка)",
   roles: "Роли и доступы",
   audit: "Журнал действий",
 } as const;
@@ -40,6 +41,7 @@ export const SECTION_ACTIONS: Record<Section, readonly Action[]> = {
   brand: ["view", "edit"],
   settings: ["view", "edit"],
   crm: ["view", "edit", "export", "pii", "all"],
+  inbox: ["view", "edit"],
   roles: ["view", "edit"],
   audit: ["view", "export"],
 };
@@ -60,10 +62,10 @@ export const SYSTEM_ROLES = {
     permissions: ["orders.view", "payouts.view", "payouts.edit", "payouts.export", "payouts.pii", "users.view", "disputes.view", "disputes.edit", "funnel.view", "funnel.export", "settings.view", "brand.view"],
   },
   sales: { title: "Продажи", permissions: ["crm.view", "crm.edit", "crm.pii", "leads.view", "leads.edit", "leads.pii", "requests.view", "requests.edit", "requests.pii", "users.view", "funnel.view"] },
-  call_center: { title: "Колл-центр", permissions: ["crm.view", "crm.edit", "crm.pii", "orders.view", "orders.pii", "users.view", "users.pii", "requests.view", "requests.pii"] },
+  call_center: { title: "Колл-центр", permissions: ["inbox.view", "inbox.edit", "crm.view", "crm.edit", "crm.pii", "orders.view", "orders.pii", "users.view", "users.pii", "requests.view", "requests.pii"] },
   support: {
     title: "Поддержка",
-    permissions: ["orders.view", "orders.edit", "orders.pii", "users.view", "users.pii", "disputes.view", "disputes.edit", "disputes.pii", "reviews.view", "reviews.edit", "requests.view", "requests.edit", "requests.pii", "leads.view", "leads.edit", "leads.pii"],
+    permissions: ["inbox.view", "inbox.edit", "orders.view", "orders.edit", "orders.pii", "users.view", "users.pii", "disputes.view", "disputes.edit", "disputes.pii", "reviews.view", "reviews.edit", "requests.view", "requests.edit", "requests.pii", "leads.view", "leads.edit", "leads.pii"],
   },
   analyst: { title: "Аналитика", permissions: ["orders.view", "payouts.view", "users.view", "funnel.view", "funnel.export", "crm.view", "reviews.view"] },
   marketing: { title: "Маркетинг", permissions: ["funnel.view", "reviews.view", "moderation.view", "crm.view"] },

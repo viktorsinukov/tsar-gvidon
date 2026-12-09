@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 import { prisma } from "@gvidon/db";
-import { BUSY_OPTIONS, busyRange, formatRub, parseCallback, parseCommand } from "@gvidon/shared";
+import { BUSY_OPTIONS, busyRange, CHAT_PLACEHOLDER, filterContacts, formatRub, parseCallback, parseCommand } from "@gvidon/shared";
 import { env } from "./env";
 import { wants } from "./notifyPrefs";
 import { confirmOrder, rejectOrder } from "./orders";
@@ -66,7 +66,7 @@ export function webhookAuthorized(header: string | null): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const HELP = "Я присылаю новые заявки — подтверждайте их кнопкой прямо здесь.\n\n/busy — отметить баню занятой (например, сдали мимо площадки)\n/stop — отключить уведомления";
+const HELP = "Я присылаю новые заявки — подтверждайте их кнопкой прямо здесь.\n\n/busy — отметить баню занятой (например, сдали мимо площадки)\n/stop — отключить уведомления\n\nВопрос в поддержку — просто напишите его сюда сообщением.";
 
 async function ownerOfChat(chatId: number) {
   const link = await prisma.telegramChat.findUnique({ where: { chatId: BigInt(chatId) }, select: { userId: true } });
@@ -109,7 +109,41 @@ async function onMessage(chatId: number, text: string) {
     if (baths.length === 0) return send(chatId, "Нет опубликованных бань.");
     return send(chatId, "Какая баня занята?", baths.map((b) => [{ text: b.title.slice(0, 60), callback_data: `b:${b.id}` }]));
   }
+  // Обычный текст (не команда) — вопрос в поддержку: попадает в чат поддержки пользователя и в «Входящие» CRM
+  if (!text.trim().startsWith("/")) {
+    const { supportThread } = await import("./chats");
+    const threadId = await supportThread(ownerId);
+    const f = filterContacts(text.slice(0, 4000));
+    await prisma.chatMessage.create({ data: { threadId, authorId: ownerId, text: f.text || CHAT_PLACEHOLDER, filtered: f.filtered, source: "telegram" } });
+    return send(chatId, "Передали вопрос в поддержку — ответ придёт сюда и в чат на сайте. Мы на связи с 9:00 до 23:00.");
+  }
   return send(chatId, HELP);
+}
+
+/**
+ * Ответы поддержки из CRM — в Telegram тем, кто писал из бота (за последние 14 дней).
+ * Запускается каждую минуту из /api/cron/sweep; каждое сообщение пересылается один раз.
+ */
+export async function forwardSupportReplies(): Promise<number> {
+  if (!telegramEnabled()) return 0;
+  const replies = await prisma.chatMessage.findMany({
+    where: { source: "crm", tgSentAt: null, createdAt: { gt: new Date(Date.now() - 86_400_000) } },
+    orderBy: { createdAt: "asc" },
+    take: 100,
+    select: { id: true, text: true, threadId: true, thread: { select: { members: { where: { role: "support_user" }, select: { userId: true } } } } },
+  });
+  let sent = 0;
+  for (const r of replies) {
+    const userId = r.thread.members[0]?.userId;
+    const link = userId ? await prisma.telegramChat.findUnique({ where: { userId }, select: { chatId: true } }) : null;
+    const viaTelegram = userId ? await prisma.chatMessage.count({ where: { threadId: r.threadId, authorId: userId, source: "telegram", createdAt: { gt: new Date(Date.now() - 14 * 86_400_000) } } }) : 0;
+    // Помечаем в любом случае: не пересылать позже то, что не должно уйти в Telegram
+    const claimed = await prisma.chatMessage.updateMany({ where: { id: r.id, tgSentAt: null }, data: { tgSentAt: new Date() } });
+    if (claimed.count === 0 || !link || viaTelegram === 0) continue;
+    await send(link.chatId, `Поддержка «Царь Гвидон»:\n${r.text}`);
+    sent++;
+  }
+  return sent;
 }
 
 async function onCallback(q: NonNullable<TgUpdate["callback_query"]>) {
