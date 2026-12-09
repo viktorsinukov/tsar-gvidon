@@ -6,7 +6,7 @@
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
-| /account | {LABELS[r]??r} | обработчик switchRole | buttons.spec.ts |
+| /account | {LABELS[r]??r} | обработчик switchRole | buttons.spec.ts, crm-auto.spec.ts |
 | /account | Выйти | обработчик logout | auth.spec.ts, crm.spec.ts |
 | /account | Сохранить профиль | отправка формы | bather.spec.ts |
 | /account/bather | Выбрать и оплатить: … | открыть / переключить на экране | bather.spec.ts |
