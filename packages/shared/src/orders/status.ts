@@ -18,6 +18,20 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+/** Названия статусов для людей — одни и те же на сайте, в админке и в CRM. */
+export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
+  awaiting_payment: "Ждёт оплаты",
+  awaiting_confirmation: "Ждёт подтверждения",
+  confirmed: "Подтверждён",
+  in_transit: "В пути",
+  at_client: "У клиента",
+  pickup: "На заборе",
+  returned: "Сдан",
+  completed: "Завершён",
+  cancelled: "Отменён",
+  breached: "Владелец не ответил",
+};
+
 const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   // ЮKassa: оплата прошла (деньги заморожены) → заявка уходит владельцу; не оплатил вовремя → отмена
   awaiting_payment: ["awaiting_confirmation", "cancelled"],

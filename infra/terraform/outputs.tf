@@ -46,3 +46,28 @@ output "certificate_challenges" {
   description = "CNAME-записи для выпуска сертификата — добавьте у регистратора домена"
   value       = yandex_cm_certificate.site.challenges
 }
+
+output "crm_container_id" {
+  description = "→ GitHub: переменная YC_CRM_CONTAINER_ID"
+  value       = yandex_serverless_container.crm.id
+}
+
+output "crm_service_account_id" {
+  description = "→ GitHub: переменная YC_CRM_SA_ID"
+  value       = yandex_iam_service_account.crm.id
+}
+
+output "crm_lockbox_secret_id" {
+  description = "→ GitHub: переменная YC_CRM_LOCKBOX_SECRET_ID"
+  value       = yandex_lockbox_secret.crm.id
+}
+
+output "crm_certificate_challenges" {
+  description = "CNAME-записи для сертификата crm.<домен>"
+  value       = yandex_cm_certificate.crm.challenges
+}
+
+output "crm_gateway_domain" {
+  description = "Служебный адрес шлюза CRM: на него CNAME для crm.<домен>"
+  value       = yandex_api_gateway.crm.domain
+}

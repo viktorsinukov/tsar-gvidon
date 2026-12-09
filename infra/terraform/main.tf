@@ -135,6 +135,7 @@ resource "yandex_kms_symmetric_key_iam_binding" "use" {
     "serviceAccount:${yandex_iam_service_account.web.id}",
     "serviceAccount:${yandex_iam_service_account.storage.id}",
     "serviceAccount:${yandex_iam_service_account.cron.id}",
+    "serviceAccount:${yandex_iam_service_account.crm.id}",
   ]
 }
 
@@ -249,6 +250,22 @@ resource "yandex_mdb_postgresql_user" "app" {
   conn_limit = 150
 }
 
+# Отдельный пользователь базы для CRM: права выдаёт packages/db/prisma/crm-grants.sql при каждой выкладке миграций
+resource "random_password" "crm_db" {
+  length  = 40
+  special = false
+}
+
+resource "yandex_mdb_postgresql_user" "crm" {
+  cluster_id = yandex_mdb_postgresql_cluster.main.id
+  name       = "gvidon_crm"
+  password   = random_password.crm_db.result
+  conn_limit = 30
+  permission {
+    database_name = yandex_mdb_postgresql_database.app.name
+  }
+}
+
 resource "yandex_mdb_postgresql_database" "app" {
   cluster_id = yandex_mdb_postgresql_cluster.main.id
   name       = "gvidon"
@@ -346,6 +363,7 @@ locals {
     PAYMENT_PROVIDER    = var.payment_provider
     SITE_INDEXABLE      = var.site_indexable ? "1" : "0"
     YANDEX_VERIFICATION = var.yandex_verification
+    CRM_ORIGIN          = "https://crm.${var.domain}"
   }
   secret_keys = keys(merge(local.generated, local.external))
 }
@@ -451,6 +469,116 @@ resource "yandex_api_gateway" "site" {
   custom_domains {
     fqdn           = var.domain
     certificate_id = yandex_cm_certificate.site.id
+  }
+}
+
+# ── CRM: отдельное приложение сотрудников ────────────────────────────────────
+# Свой сервисный аккаунт, свой секрет (только строка базы gvidon_crm и ключ сессий), свой адрес crm.<домен>.
+locals {
+  crm_domain      = "crm.${var.domain}"
+  crm_allowed_ips = length(var.crm_allowed_ips) > 0 ? var.crm_allowed_ips : var.admin_allowed_ips
+}
+
+resource "random_password" "crm_session" {
+  length = 48
+}
+
+resource "yandex_iam_service_account" "crm" {
+  name        = "${local.name}-crm"
+  description = "Контейнер CRM: читает только свой секрет"
+}
+
+resource "yandex_resourcemanager_folder_iam_member" "crm_registry" {
+  folder_id = var.folder_id
+  role      = "container-registry.images.puller"
+  member    = "serviceAccount:${yandex_iam_service_account.crm.id}"
+}
+
+resource "yandex_lockbox_secret" "crm" {
+  name                = "${local.name}-crm"
+  kms_key_id          = yandex_kms_symmetric_key.main.id
+  deletion_protection = true
+  labels              = local.labels
+}
+
+resource "yandex_lockbox_secret_version" "crm" {
+  secret_id = yandex_lockbox_secret.crm.id
+  entries {
+    key        = "DATABASE_URL"
+    text_value = "postgresql://${yandex_mdb_postgresql_user.crm.name}:${random_password.crm_db.result}@${local.db_host}:6432/${yandex_mdb_postgresql_database.app.name}?sslmode=verify-full&connection_limit=3&pool_timeout=20"
+  }
+  entries {
+    key        = "SESSION_SECRET"
+    text_value = random_password.crm_session.result
+  }
+}
+
+resource "yandex_lockbox_secret_iam_binding" "crm_read" {
+  secret_id = yandex_lockbox_secret.crm.id
+  role      = "lockbox.payloadViewer"
+  members   = ["serviceAccount:${yandex_iam_service_account.crm.id}"]
+}
+
+resource "yandex_serverless_container" "crm" {
+  name               = "${local.name}-crm"
+  memory             = 512
+  cores              = 1
+  core_fraction      = 100
+  concurrency        = 8
+  execution_timeout  = "30s"
+  service_account_id = yandex_iam_service_account.crm.id
+  labels             = local.labels
+
+  image {
+    url = var.crm_image
+    environment = {
+      NODE_ENV        = "production"
+      ADMIN_ORIGIN    = "https://${var.domain}"
+      CRM_ORIGIN      = "https://${local.crm_domain}"
+      CRM_ALLOWED_IPS = join(",", local.crm_allowed_ips)
+      TRUST_PROXY     = "1"
+    }
+  }
+
+  dynamic "secrets" {
+    for_each = toset(["DATABASE_URL", "SESSION_SECRET"])
+    content {
+      id                   = yandex_lockbox_secret.crm.id
+      version_id           = yandex_lockbox_secret_version.crm.id
+      key                  = secrets.key
+      environment_variable = secrets.key
+    }
+  }
+
+  connectivity {
+    network_id = yandex_vpc_network.main.id
+  }
+
+  lifecycle {
+    ignore_changes = [image]
+  }
+
+  depends_on = [yandex_lockbox_secret_iam_binding.crm_read, yandex_resourcemanager_folder_iam_member.crm_registry]
+}
+
+resource "yandex_cm_certificate" "crm" {
+  name    = "${local.name}-crm"
+  domains = [local.crm_domain]
+  managed {
+    challenge_type = "DNS_CNAME"
+  }
+}
+
+resource "yandex_api_gateway" "crm" {
+  name   = "${local.name}-crm-gw"
+  labels = local.labels
+  spec = templatefile("${path.module}/gateway.yaml.tftpl", {
+    container_id = yandex_serverless_container.crm.id
+    sa_id        = yandex_iam_service_account.gateway.id
+  })
+  custom_domains {
+    fqdn           = local.crm_domain
+    certificate_id = yandex_cm_certificate.crm.id
   }
 }
 

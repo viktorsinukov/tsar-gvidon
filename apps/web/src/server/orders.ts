@@ -14,6 +14,7 @@ import {
   discountDelivery,
   quoteBath,
   type Quote,
+  ORDER_STATUS_TEXT,
 } from "@gvidon/shared";
 import { checkLeadTime, inDeliveryZone, publicBath, straightKmFor } from "./catalog";
 import { publicBrand } from "./brand";
@@ -30,18 +31,7 @@ import { smsSender } from "./sms";
 const CONFIRM_MS = DEFAULT_SETTINGS.timers.ownerConfirmMinutes * 60_000;
 const MAX_PENDING_PER_CLIENT = 5;
 
-export const STATUS_TEXT: Record<OrderStatus, string> = {
-  awaiting_payment: "Ждёт оплаты",
-  awaiting_confirmation: "Ждёт подтверждения",
-  confirmed: "Подтверждён",
-  in_transit: "В пути",
-  at_client: "У клиента",
-  pickup: "На заборе",
-  returned: "Сдан",
-  completed: "Завершён",
-  cancelled: "Отменён",
-  breached: "Владелец не ответил",
-};
+export const STATUS_TEXT: Record<OrderStatus, string> = ORDER_STATUS_TEXT;
 
 export interface OrderInput {
   bathId: string;
