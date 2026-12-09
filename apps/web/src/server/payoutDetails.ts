@@ -41,3 +41,20 @@ export async function setPayoutDetails(userId: string, role: "owner" | "driver" 
         : await prisma.batherProfile.updateMany({ where: { userId }, data: { payoutDetailsEnc: enc } });
   return r.count > 0;
 }
+
+/** Реквизиты получателя полностью (для платёжного поручения): владелец, водитель или банщик — что найдётся. */
+export async function payoutDetailsFull(userId: string): Promise<(PayoutDetails & { inn: string | null }) | null> {
+  const [partner, driver, bather] = await Promise.all([
+    prisma.partnerProfile.findUnique({ where: { userId }, select: { payoutDetailsEnc: true, inn: true } }),
+    prisma.driverProfile.findUnique({ where: { userId }, select: { payoutDetailsEnc: true, inn: true } }),
+    prisma.batherProfile.findUnique({ where: { userId }, select: { payoutDetailsEnc: true } }),
+  ]);
+  const row = [partner, driver, bather ? { ...bather, inn: null as string | null } : null].find((r) => r?.payoutDetailsEnc && r.payoutDetailsEnc.length > 0);
+  if (!row?.payoutDetailsEnc) return null;
+  try {
+    const d = JSON.parse(decryptFieldText(keyring(), row.payoutDetailsEnc, ctx(userId))) as PayoutDetails & { inn?: string };
+    return { ...d, inn: row.inn ?? d.inn ?? partner?.inn ?? driver?.inn ?? null };
+  } catch {
+    return null;
+  }
+}

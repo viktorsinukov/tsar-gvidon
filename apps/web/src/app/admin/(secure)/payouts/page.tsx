@@ -34,6 +34,12 @@ export default async function AdminPayouts({ searchParams }: { searchParams: Pro
         <a href={`/api/admin/payouts/csv?period=${index}`} className="btn inline-flex items-center rounded-full border border-navy/30 px-4 text-navy">
           Выгрузить CSV
         </a>
+        <a href={`/api/admin/payouts/bank?period=${index}`} className="btn inline-flex items-center rounded-full border border-navy/30 px-4 text-navy" title="Файл «1С: Клиент-банк» для интернет-банка платформы">
+          Платёжки для банка
+        </a>
+        <a href={`/api/admin/payouts/bank?period=${index}&check=1`} className="text-navy underline">
+          проверить реквизиты
+        </a>
         <span className="ml-auto font-semibold">Итого к выплате: {rub(total)}</span>
       </div>
       <div className="overflow-x-auto">
