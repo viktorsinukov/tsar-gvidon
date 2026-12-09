@@ -74,10 +74,20 @@ docker run --rm --network host -v "$HERE/k6:/scripts:ro" -v "$OUT:/out" -e BASE=
 if [ -n "${PEAK:-}" ]; then
   echo "" >> "$SUMMARY"
   (cd "$HERE/../apps/web" && pnpm -s load:prep "$OUT/load.json" "${PEAK_BUY:-150}") >> "$OUT/load-prep.log" 2>&1
+  # Что упирается: загрузка процессора сайтом, базой и k6 каждые 10 секунд, плюс ответ /api/health (без базы)
+  ( for _ in $(seq 1 10); do sleep 10
+      echo "$(date +%T) health=$(curl -s -o /dev/null -w '%{time_total}' "$BASE/api/health")s $(ps -eo pcpu,comm --sort=-pcpu | head -6 | awk '{printf "%s:%s%% ", $2, $1}')"
+    done ) > "$OUT/peak-cpu.log" 2>&1 &
+  SAMPLER=$!
   docker run --rm --network host -v "$HERE/k6:/scripts:ro" -v "$OUT:/out" -e BASE="$BASE" -e DATA=/out/load.json -e OUT=/out \
     -e BROWSE="${PEAK_BROWSE:-300}" -e BUY="${PEAK_BUY:-150}" \
     grafana/k6:latest run --quiet /scripts/checkout.js >> "$SUMMARY" 2>"$OUT/k6-checkout.log" || echo "Пороги нагрузки «пик сезона» не выдержаны" >> "$SUMMARY"
+  wait "$SAMPLER" 2>/dev/null
+  { echo ""; echo "Загрузка во время пика:"; echo '```'; cat "$OUT/peak-cpu.log"; echo '```'; } >> "$SUMMARY"
   grep -m5 "оформление:" "$OUT/k6-checkout.log" >> "$SUMMARY" || true
+  if [ -n "${SERVER_LOG:-}" ] && [ -f "$SERVER_LOG" ]; then
+    { echo "Ошибки сервера (по видам):"; echo '```'; grep -oE "(Prisma[A-Za-z]*Error|P[0-9]{4}|Timed out[^.]*|Error: [^(]{0,80})" "$SERVER_LOG" | sort | uniq -c | sort -rn | head -8; echo '```'; } >> "$SUMMARY"
+  fi
   (cd "$HERE/../apps/web" && pnpm -s load:prep verify) >> "$SUMMARY" 2>&1 || echo "**ВНИМАНИЕ: найдены двойные бронирования**" >> "$SUMMARY"
   tail -3 "$OUT/load-prep.log" >> "$SUMMARY"
 fi

@@ -173,7 +173,7 @@ jobs:
           BASE_URL=http://localhost:3100 OUT=/tmp/screens pnpm run screens || echo "::warning::снимки экранов не сняты"
           # Скорость: Lighthouse (как на телефоне) и нагрузка k6 — таблица в отчёте запуска
           # Пик сезона: 300 выбирают баню + 150 одновременно оформляют заказы, затем проверка на двойные бронирования
-          PEAK=1 bash ../../perf/run.sh http://localhost:3100 /tmp/perf || echo "::warning::замеры скорости не сняты"
+          PEAK=1 SERVER_LOG=/tmp/demo.log bash ../../perf/run.sh http://localhost:3100 /tmp/perf || echo "::warning::замеры скорости не сняты"
           kill %1 || true
       - name: Снимки экранов — в артефакт
         if: always()
