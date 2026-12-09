@@ -2,7 +2,7 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **226**, нажимаются в тестах: **219**, исключения с причиной: **7**, без теста: **0**.
+Всего кнопок: **227**, нажимаются в тестах: **220**, исключения с причиной: **7**, без теста: **0**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
@@ -187,6 +187,7 @@
 | компонент drivers/ProfileForm.tsx | Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, ical.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Обновить | отправка формы | bather.spec.ts, buttons.spec.ts |
+| компонент map/OsmMap.tsx | … … рядом — приблизить | обработчик zoomTo | map.spec.ts |
 | компонент map/OsmMap.tsx | Отдалить карту | обработчик zoom | map.spec.ts |
 | компонент map/OsmMap.tsx | Приблизить карту | обработчик zoom | map.spec.ts |
 | компонент money/PayoutDetailsForm.tsx | Изменить реквизиты / Добавить реквизиты | открыть / переключить на экране | owner-logistics.spec.ts |
