@@ -4,7 +4,7 @@ import { makeOffer, requireBather } from "@/server/bathers";
 import { noStore, parseJson } from "@/server/http";
 
 const Body = z.object({ price: z.number().int().min(500).max(100_000), includes: z.array(z.string().trim().min(2).max(60)).max(10).default([]), message: z.string().trim().max(1000).default("") }).strict();
-const STATUS = { not_found: 404, closed: 409, own: 403, too_far: 409, wrong_status: 409, bad_price: 422 } as const;
+const STATUS = { not_found: 404, closed: 409, own: 403, too_far: 409, wrong_status: 409, bad_price: 422, payment_unavailable: 503 } as const;
 
 /** Мастер присылает свою цену за всё с выездом (прототип 10.1). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
