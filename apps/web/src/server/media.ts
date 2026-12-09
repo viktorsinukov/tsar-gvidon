@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { prisma, type MediaKind } from "@gvidon/db";
-import { MAX_PHOTOS, MEDIA_LIMITS, sniffImage, sniffVideo } from "@gvidon/shared";
+import { MAX_PHOTOS, MEDIA_LIMITS, sniffImage, sniffVideo, type Permission } from "@gvidon/shared";
 import { putObject } from "./storage";
 
 export type UploadError = "too_large" | "unsupported_type" | "broken_image" | "rate_limited" | "forbidden";
@@ -117,23 +117,35 @@ export async function uploadImage(
   return { id, width: processed.width, height: processed.height };
 }
 
+/** Какое право нужно сотруднику, чтобы открыть файл чужого пользователя (минимизация, 152-ФЗ ст. 5). */
+export const STAFF_FILE_PERMISSION: Record<MediaKind, Permission> = {
+  document: "moderation.pii", // паспорт, СТС, права — только модерация
+  act_photo: "disputes.view", // фото акта — разбор споров
+  bath_photo: "moderation.view", // черновики объявлений
+  bath_video: "moderation.view",
+  avatar: "moderation.view",
+};
+
 /**
- * Кто может видеть файл: владелец; сотрудник с действующим 2FA;
- * все — только фото опубликованной бани.
+ * Кто может видеть файл: владелец; сотрудник — только с правом на этот вид файла;
+ * все — только фото опубликованной бани. Возвращает, через что получен доступ: просмотры сотрудниками пишутся в журнал.
  */
-export async function canView(media: { ownerUserId: string; kind: MediaKind; bathId: string | null; actId?: string | null }, viewer: { userId: string | null; staff: boolean }): Promise<boolean> {
-  if (viewer.userId && viewer.userId === media.ownerUserId) return true;
-  if (viewer.staff) return true;
+export async function canView(
+  media: { ownerUserId: string; kind: MediaKind; bathId: string | null; actId?: string | null },
+  viewer: { userId: string | null; staffPerms: ReadonlySet<Permission> | null },
+): Promise<false | "self" | "party" | "public" | "staff"> {
+  if (viewer.userId && viewer.userId === media.ownerUserId) return "self";
+  const viaStaff = viewer.staffPerms?.has(STAFF_FILE_PERMISSION[media.kind]) ? ("staff" as const) : false;
   if (media.kind === "act_photo" && media.actId && viewer.userId) {
     // Фото акта видят обе стороны заказа и назначенный водитель.
     const act = await prisma.act.findUnique({ where: { id: media.actId }, select: { order: { select: { clientId: true, bath: { select: { ownerId: true } }, trips: { where: { status: { in: ["assigned", "done"] } }, select: { driverId: true } } } } } });
-    return act !== null && (act.order.clientId === viewer.userId || act.order.bath.ownerId === viewer.userId || act.order.trips.some((t) => t.driverId === viewer.userId));
+    if (act !== null && (act.order.clientId === viewer.userId || act.order.bath.ownerId === viewer.userId || act.order.trips.some((t) => t.driverId === viewer.userId))) return "party";
   }
   if ((media.kind === "bath_photo" || media.kind === "bath_video") && media.bathId) {
     const bath = await prisma.bath.findUnique({ where: { id: media.bathId }, select: { status: true } });
-    return bath?.status === "published";
+    if (bath?.status === "published") return "public";
   }
-  return false;
+  return viaStaff;
 }
 
 /** Видеоинструкция к бане (прототип 6.4): MP4/MOV до 100 МБ, одна на баню — новая заменяет старую. */

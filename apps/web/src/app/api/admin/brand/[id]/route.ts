@@ -3,7 +3,7 @@ import { z } from "zod";
 import { adminBrandStatus } from "@/server/brand";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore, parseJson } from "@/server/http";
-import { audit, requireStaff } from "@/server/staff";
+import { audit, requirePermission } from "@/server/staff";
 
 const Body = z
   .object({
@@ -15,7 +15,7 @@ const Body = z
 
 /** Отдел закупок: дата поставки фирменного инвентаря владельцу и «доставлено на стоянку». */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaff(req.headers, ["procurement"]);
+  const staff = await requirePermission(req.headers, "brand.edit");
   if (!staff) return new NextResponse("Not found", { status: 404 });
   const parsed = await parseJson(req, Body);
   if ("response" in parsed) return parsed.response;

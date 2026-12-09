@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma, type ServiceRequestStatus } from "@gvidon/db";
 import { REQUEST_KIND_TEXT, REQUEST_STATUS_TEXT } from "@/server/serviceRequests";
-import { requireStaff } from "@/server/staff";
+import { requirePermission } from "@/server/staff";
 import { RequestRowActions } from "./RequestsClient";
 
 export const metadata: Metadata = { title: "Заявки: сертификаты и корпоративы" };
@@ -13,7 +13,7 @@ const fmt = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "
 
 /** Заявки с публичных страниц «Сертификаты» и «Корпоративы»: перезвонить, отметить статус. */
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  if (!(await requireStaff(await headers(), ["support"]))) notFound();
+  if (!(await requirePermission(await headers(), "requests.view"))) notFound();
   const sp = await searchParams;
   const status = STATUSES.includes(sp.status as ServiceRequestStatus) ? (sp.status as ServiceRequestStatus) : undefined;
   const rows = await prisma.serviceRequest.findMany({

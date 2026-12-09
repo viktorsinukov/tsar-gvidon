@@ -5,6 +5,7 @@ import { decryptFieldText } from "@gvidon/shared/server";
 import { DRIVER_DOCS, VEHICLE_DOCS, docsOf } from "@/server/drivers";
 import { keyring } from "@/server/keyring";
 import { DriverDecision } from "./DriverDecision";
+import { guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Водители" };
 
@@ -21,6 +22,7 @@ function vin(v: { id: string; vinEnc: Uint8Array | null }) {
 
 /** Проверка водителей и транспорта: документы, VIN (расшифровывается только здесь), решение с причиной. */
 export default async function AdminDrivers() {
+  await guardPage("moderation.view");
   const drivers = await prisma.driverProfile.findMany({
     where: { OR: [{ status: "pending" }, { user: { vehicles: { some: { status: "pending" } } } }] },
     orderBy: { createdAt: "asc" },

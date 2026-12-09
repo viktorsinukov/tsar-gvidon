@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { prisma } from "@gvidon/db";
 import { dt } from "@/lib/format";
+import { guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Споры" };
 
@@ -11,6 +12,7 @@ const STAGE: Record<string, string> = { handover: "Выдача", return: "Сд�
  * Решение по залогу (удержание или возврат) подключится вместе с оплатой (этап 5).
  */
 export default async function Disputes() {
+  await guardPage("disputes.view");
   const disputed = await prisma.act.findMany({ where: { status: "disputed" }, orderBy: { createdAt: "asc" }, take: 50, select: { orderId: true } });
   const orders = await prisma.order.findMany({
     where: { id: { in: disputed.map((d) => d.orderId) } },

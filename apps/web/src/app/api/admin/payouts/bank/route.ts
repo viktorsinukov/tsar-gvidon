@@ -4,7 +4,7 @@ import { bankExchangeFile, partyProblems, periodByIndex, toCp1251, type BankPart
 import { clientIp, hashIp } from "@/server/crypto";
 import { env } from "@/server/env";
 import { payoutDetailsFull } from "@/server/payoutDetails";
-import { audit, requireStaff } from "@/server/staff";
+import { audit, requirePermission } from "@/server/staff";
 
 /**
  * Платёжные поручения на выплаты за период — файл «1С: Клиент-банк» (Windows-1251) для интернет-банка платформы.
@@ -12,7 +12,7 @@ import { audit, requireStaff } from "@/server/staff";
  * Деньги отправляет банк после подписи бухгалтера; потом выплаты отмечаются «выплачено» в реестре.
  */
 export async function GET(req: Request) {
-  const staff = await requireStaff(req.headers, ["finance"]);
+  const staff = await requirePermission(req.headers, "payouts.export");
   if (!staff) return new NextResponse("Not found", { status: 404 });
   const url = new URL(req.url);
   const period = Number(url.searchParams.get("period"));

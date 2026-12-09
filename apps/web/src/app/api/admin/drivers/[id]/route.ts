@@ -5,7 +5,7 @@ import { clientIp, hashIp } from "@/server/crypto";
 import { DRIVER_DOCS, docsOf } from "@/server/drivers";
 import { noStore, parseJson } from "@/server/http";
 import { smsSender } from "@/server/sms";
-import { audit, requireStaff } from "@/server/staff";
+import { audit, requirePermission } from "@/server/staff";
 
 const Body = z.discriminatedUnion("decision", [
   z.object({ decision: z.literal("approve") }).strict(),
@@ -14,7 +14,7 @@ const Body = z.discriminatedUnion("decision", [
 
 /** Проверка водителя: документы на месте → допуск; иначе — вернуть с причиной или заблокировать. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaff(req.headers, ["moderator"]);
+  const staff = await requirePermission(req.headers, "moderation.edit");
   if (!staff) return new NextResponse("Not found", { status: 404 });
   const parsed = await parseJson(req, Body);
   if ("response" in parsed) return parsed.response;

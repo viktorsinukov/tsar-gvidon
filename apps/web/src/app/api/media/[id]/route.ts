@@ -23,8 +23,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!media || media.status !== "ready") return notFound();
 
   const session = await currentSession();
-  const staff = session ? (await requireStaff(req.headers)) !== null : false;
-  if (!(await canView(media, { userId: session?.userId ?? null, staff }))) return notFound();
+  const staff = session ? await requireStaff(req.headers) : null;
+  const access = await canView(media, { userId: session?.userId ?? null, staffPerms: staff?.perms ?? null });
+  if (!access) return notFound();
+  // Просмотр чужого файла сотрудником — в журнал (политика ПД обещает фиксацию доступа сотрудников)
+  if (access === "staff" && staff && (media.kind === "document" || media.kind === "act_photo")) await audit(staff.session.userId, "media.staff_view", hashIp(clientIp(req.headers)), { kind: media.kind }, { type: "media", id });
 
   const body = await getObjectStream(media.storageKey);
   if (!body) return notFound();

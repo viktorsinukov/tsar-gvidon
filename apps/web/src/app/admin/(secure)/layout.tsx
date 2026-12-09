@@ -1,24 +1,27 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { SYSTEM_ROLES, type Permission } from "@gvidon/shared";
 import { adminNetworkAllowed, staffState } from "@/server/staff";
 
 export const dynamic = "force-dynamic";
 
-const NAV = [
-  { href: "/admin", label: "Сводка" },
-  { href: "/admin/moderation", label: "Модерация" },
-  { href: "/admin/drivers", label: "Водители" },
-  { href: "/admin/orders", label: "Заказы" },
-  { href: "/admin/funnel", label: "Воронка" },
-  { href: "/admin/disputes", label: "Споры" },
-  { href: "/admin/reviews", label: "Отзывы" },
-  { href: "/admin/payouts", label: "Выплаты" },
-  { href: "/admin/users", label: "Пользователи" },
-  { href: "/admin/leads", label: "Приглашения" },
-  { href: "/admin/requests", label: "Заявки" },
-  { href: "/admin/brand", label: "Фирменные допы" },
-  { href: "/admin/audit", label: "Журнал действий" },
+/** Меню показывает только разделы, на которые у сотрудника есть право «смотреть». */
+const NAV: { href: string; label: string; perm: Permission | null }[] = [
+  { href: "/admin", label: "Сводка", perm: null },
+  { href: "/admin/moderation", label: "Модерация", perm: "moderation.view" },
+  { href: "/admin/drivers", label: "Водители", perm: "moderation.view" },
+  { href: "/admin/orders", label: "Заказы", perm: "orders.view" },
+  { href: "/admin/funnel", label: "Воронка", perm: "funnel.view" },
+  { href: "/admin/disputes", label: "Споры", perm: "disputes.view" },
+  { href: "/admin/reviews", label: "Отзывы", perm: "reviews.view" },
+  { href: "/admin/payouts", label: "Выплаты", perm: "payouts.view" },
+  { href: "/admin/users", label: "Пользователи", perm: "users.view" },
+  { href: "/admin/leads", label: "Приглашения", perm: "leads.view" },
+  { href: "/admin/requests", label: "Заявки", perm: "requests.view" },
+  { href: "/admin/brand", label: "Фирменные допы", perm: "brand.view" },
+  { href: "/admin/roles", label: "Роли и доступы", perm: "roles.view" },
+  { href: "/admin/audit", label: "Журнал действий", perm: "audit.view" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -35,14 +38,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-6 px-6 py-3">
           <span className="font-display text-lg">Гвидон · админка</span>
           <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {NAV.map((n) => (
+            {NAV.filter((n) => !n.perm || st.perms.has(n.perm)).map((n) => (
               <Link key={n.href} href={n.href} className="btn inline-flex items-center hover:text-gold-soft">
                 {n.label}
               </Link>
             ))}
           </nav>
           <span className="ml-auto text-xs text-paper/70" data-testid="staff-roles">
-            {st.staffRoles.join(", ")}
+            {[...st.staffRoles.map((r) => SYSTEM_ROLES[r].title), ...st.customRoles].join(", ")}
           </span>
         </div>
       </header>

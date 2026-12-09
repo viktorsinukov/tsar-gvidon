@@ -3,13 +3,13 @@ import { parseLeads } from "@gvidon/shared";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore } from "@/server/http";
 import { importLeads } from "@/server/leads";
-import { audit, requireStaff } from "@/server/staff";
+import { audit, requirePermission } from "@/server/staff";
 
 export const runtime = "nodejs";
 
 /** Загрузка базы владельцев (CSV до 2 МБ, до 5 000 строк). Дубли и уже загруженные номера пропускаются. */
 export async function POST(req: Request) {
-  const staff = await requireStaff(req.headers, ["support"]);
+  const staff = await requirePermission(req.headers, "leads.edit");
   if (!staff) return new NextResponse("Not found", { status: 404 });
   const len = Number(req.headers.get("content-length") ?? "0");
   if (!len || len > 2_100_000) return NextResponse.json({ error: "too_large" }, { status: 413, headers: noStore });

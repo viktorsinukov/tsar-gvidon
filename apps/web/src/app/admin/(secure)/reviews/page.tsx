@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { prisma } from "@gvidon/db";
 import { ReviewToggle } from "./ReviewToggle";
+import { guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Отзывы" };
 
 export default async function AdminReviews() {
+  await guardPage("reviews.view");
   const reviews = await prisma.review.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,

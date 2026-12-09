@@ -3,13 +3,14 @@ import { headers } from "next/headers";
 import { prisma } from "@gvidon/db";
 import { maskPhone } from "@gvidon/shared";
 import { clientIp, hashIp } from "@/server/crypto";
-import { audit, staffState } from "@/server/staff";
+import { audit, staffState, guardPage } from "@/server/staff";
 
 export const metadata: Metadata = { title: "Пользователи" };
 
 const ROLE: Record<string, string> = { client: "клиент", owner: "владелец", driver: "водитель", bather: "банщик" };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  await guardPage("users.view");
   const st = await staffState();
   const page = Math.max(1, Math.min(10_000, Number((await searchParams).page) || 1));
   const take = 50;
