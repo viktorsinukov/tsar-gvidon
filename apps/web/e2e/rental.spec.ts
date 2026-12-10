@@ -191,6 +191,9 @@ test.describe("Этап 4: юридические страницы, SEO, cookies
     await page.getByRole("link", { name: "Политика персональных данных" }).click();
     await expect(page.getByRole("heading", { name: "Политика обработки персональных данных" })).toBeVisible();
     await expect(page.getByTestId("legal-draft")).toBeVisible();
+    // Отдельное согласие на обработку ПДн (156-ФЗ) доступно из подвала, не только при входе
+    await page.getByRole("link", { name: "Согласие на обработку данных", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Согласие на обработку персональных данных" })).toBeVisible();
     for (const slug of ["terms", "offer-client", "offer-owner", "cookies"]) {
       expect((await request.get(`/legal/${slug}`)).status(), slug).toBe(200);
     }
