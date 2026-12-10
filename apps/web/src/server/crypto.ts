@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
+import { pickClientIp, trustedProxyHops } from "@gvidon/shared";
 import { env } from "./env";
 
 export function randomToken(bytes = 32): string {
@@ -20,10 +21,5 @@ export function hashIp(ip: string): string {
  * (TRUST_PROXY=1), иначе его может подделать кто угодно.
  */
 export function clientIp(headers: Headers): string {
-  if (env().TRUST_PROXY === "1") {
-    const xff = headers.get("x-forwarded-for");
-    const first = xff?.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return headers.get("x-real-ip") ?? "unknown";
+  return pickClientIp({ xff: headers.get("x-forwarded-for"), realIp: headers.get("x-real-ip"), trustedHops: trustedProxyHops(env().TRUST_PROXY) });
 }

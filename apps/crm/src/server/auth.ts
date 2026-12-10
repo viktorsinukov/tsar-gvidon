@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@gvidon/db";
-import { SYSTEM_ROLES, effectivePermissions, type Permission } from "@gvidon/shared";
+import { SYSTEM_ROLES, effectivePermissions, pickClientIp, trustedProxyHops, type Permission } from "@gvidon/shared";
 import { env } from "./env";
 
 /**
@@ -17,11 +17,7 @@ const TOUCH_MS = 5 * 60_000;
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 
 export function clientIp(headers: Headers): string {
-  if (env().TRUST_PROXY === "1") {
-    const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return headers.get("x-real-ip") ?? "unknown";
+  return pickClientIp({ xff: headers.get("x-forwarded-for"), realIp: headers.get("x-real-ip"), trustedHops: trustedProxyHops(env().TRUST_PROXY) });
 }
 export const hashIp = (ip: string) => createHmac("sha256", env().SESSION_SECRET).update(`ip:${ip}`).digest("hex").slice(0, 32);
 

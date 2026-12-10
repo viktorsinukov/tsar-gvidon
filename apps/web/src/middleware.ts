@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ipAllowed, parseAllowlist, RATE_LIMITS, RateLimiter, requestClass, type Cidr } from "@gvidon/shared";
+import { ipAllowed, parseAllowlist, pickClientIp, RATE_LIMITS, RateLimiter, requestClass, trustedProxyHops, type Cidr } from "@gvidon/shared";
 import { securityEvent } from "@/lib/securityLog";
 
 /**
@@ -47,11 +47,8 @@ const limiters = {
 };
 
 function requestIp(headers: Headers): string {
-  if (process.env.TRUST_PROXY === "1") {
-    const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return headers.get("x-real-ip") ?? "unknown";
+  // Адрес, который дописал наш прокси (справа), а не подставленный клиентом слева
+  return pickClientIp({ xff: headers.get("x-forwarded-for"), realIp: headers.get("x-real-ip"), trustedHops: trustedProxyHops(process.env.TRUST_PROXY) });
 }
 
 export function middleware(req: NextRequest) {
