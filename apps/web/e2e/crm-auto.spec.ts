@@ -50,6 +50,16 @@ test.describe("CRM: автоматизации и отчёты", () => {
     await ctx.close();
   });
 
+  test("контакт без аккаунта на сайте уходит в конец очереди проверки, а не заслоняет остальных", async ({ browser }) => {
+    const sales = await crmAs(browser, "sales");
+    const phone = `9${String(Date.now()).slice(-9)}`;
+    await newOwnerDeal(sales, "Авто: ещё не на сайте", phone);
+    await sales.reload();
+    await expect(sales.getByTestId("deal-stage")).toHaveText("Лид найден");
+    const contact = sqlValue(`SELECT c.id FROM crm_deals d JOIN crm_contacts c ON c.id = d.contact_id WHERE d.title = 'Авто: ещё не на сайте' ORDER BY d.created_at DESC LIMIT 1`);
+    await expect.poll(() => sqlValue(`SELECT relink_checked_at IS NOT NULL FROM crm_contacts WHERE id = '${contact}'`)).toBe("t");
+  });
+
   test("отчёты видят администратор и аналитик, продажник — нет", async ({ browser }) => {
     const sales = await crmAs(browser, "sales");
     await expect(sales.getByRole("link", { name: "Отчёты" })).toHaveCount(0);
