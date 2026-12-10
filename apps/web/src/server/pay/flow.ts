@@ -1,6 +1,7 @@
 import "server-only";
-import { depositReturnKop, groupCaptureKop, groupResolved, ykKop, ykReceipt, type YkPayment } from "@gvidon/shared";
+import { depositReturnKop, groupCaptureKop, groupResolved, reconcileMismatch, ykKop, ykReceipt, type YkPayment } from "@gvidon/shared";
 import { prisma } from "@gvidon/db";
+import { alert } from "../alerts";
 import { env } from "../env";
 import { paymentProvider, providerFor, type PaymentProvider } from "./provider";
 
@@ -272,4 +273,28 @@ export async function sweepUnpaid(): Promise<number> {
 export async function syncPendingFor(clientId: string) {
   const rows = await prisma.payment.findMany({ where: { clientId, status: "pending", provider: "yookassa", createdAt: { gt: new Date(Date.now() - 30 * 60_000) } }, select: { providerPaymentId: true }, take: 5 });
   for (const r of rows) if (r.providerPaymentId) await syncProviderPayment(r.providerPaymentId).catch((e: unknown) => console.error("payment sync", e));
+}
+
+/**
+ * Ежедневная сверка с платёжным сервисом (ТЗ 13, «Безопасность платежей»): платежи за последние 3 суток
+ * сравниваются с состоянием у провайдера. Безопасные переходы применяются (как из уведомления),
+ * о каждом расхождении — оповещение команде. Режим test не сверяется: там деньги не двигаются.
+ */
+export async function reconcilePayments(days = 3): Promise<{ checked: number; mismatches: number }> {
+  const rows = await prisma.payment.findMany({
+    where: { provider: { not: "test" }, providerPaymentId: { not: null }, updatedAt: { gt: new Date(Date.now() - days * 86_400_000) } },
+    orderBy: { updatedAt: "asc" },
+    take: 500,
+  });
+  let mismatches = 0;
+  for (const row of rows) {
+    if (!row.providerPaymentId) continue;
+    const yk = await providerFor(row.provider).get(row.providerPaymentId);
+    const diff = reconcileMismatch({ status: row.status, captured: row.captured }, yk);
+    if (!diff) continue;
+    mismatches++;
+    await applyProviderState(row, yk);
+    await alert("reconcile", diff, `платёж ${row.id.slice(0, 8)}`);
+  }
+  return { checked: rows.length, mismatches };
 }

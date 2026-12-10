@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { CRON_SECRET } from "../playwright.config";
 import { call, login, mskLocal, publishedBath, randomPhone, sqlValue } from "./helpers";
 
 /**
@@ -39,6 +40,11 @@ test.describe("Оплата через платёжный сервис (песо
     expect((await call(bath.owner, "POST", `/api/orders/${orderId}/confirm`)).status).toBe(200);
     expect(sqlValue(`SELECT p.status || '|' || (p.captured = p.amount + p.deposit) FROM payments p JOIN orders o ON o.payment_id = p.id WHERE o.id = '${orderId}'`)).toBe("paid|true");
 
+    // 3а. Клиент отменил за 14 дней — бесплатно: аренда и залог возвращаются на карту полностью
+    expect((await call(client, "POST", `/api/orders/${orderId}/cancel`, { reason: "" })).status).toBe(200);
+    expect(sqlValue(`SELECT p.status || '|' || (p.refunded = p.captured) FROM payments p JOIN orders o ON o.payment_id = p.id WHERE o.id = '${orderId}'`)).toBe("refunded|true");
+    expect(sqlValue(`SELECT count(*) FROM order_events WHERE order_id = '${orderId}' AND type = 'refunded'`)).toBe("1");
+
     // 4. Вторая бронь: отказ от оплаты — заказ отменён, даты свободны
     await client.goto(`/checkout?bath=${bath.id}&addr=Истра&lat=55.9196&lng=36.8642&from=${mskLocal(17, 12)}&to=${mskLocal(18, 12)}&step=3`);
     await client.getByRole("checkbox", { name: /Согласен с офертой/ }).check();
@@ -51,6 +57,13 @@ test.describe("Оплата через платёжный сервис (песо
     expect(sqlValue(`SELECT status || '|' || cancel_reason FROM orders WHERE id = '${second}'`)).toBe("cancelled|payment_failed");
     expect(sqlValue(`SELECT count(*) FROM calendar_blocks WHERE order_id = '${second}'`)).toBe("0");
     expect(sqlValue(`SELECT p.status FROM payments p JOIN orders o ON o.payment_id = p.id WHERE o.id = '${second}'`)).toBe("canceled");
+
+    // 5. Ежедневная сверка с платёжным сервисом: наши записи совпадают с состоянием у провайдера
+    const sweep = await client.request.get("/api/cron/sweep?reconcile=1", { headers: { authorization: `Bearer ${CRON_SECRET}` } });
+    expect(sweep.status()).toBe(200);
+    const rec = (await sweep.json()).reconciled as { checked: number; mismatches: number };
+    expect(rec.checked).toBeGreaterThanOrEqual(2);
+    expect(rec.mismatches).toBe(0);
     await ctx.close();
     await bath.ctx.close();
   });
