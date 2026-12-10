@@ -34,9 +34,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Обновить lockfile
@@ -68,9 +68,9 @@ jobs:
     name: Типы, юнит-тесты, сборка
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Установка зависимостей
@@ -99,7 +99,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
         env:
           POSTGRES_USER: gvidon
           POSTGRES_PASSWORD: gvidon
@@ -111,9 +111,9 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Установка зависимостей
@@ -131,7 +131,7 @@ jobs:
         run: |
           docker run -d --name s3 -p 8333:8333 \
             -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" \
-            chrislusf/seaweedfs:latest server -s3 -dir=/data
+            chrislusf/seaweedfs:latest@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f server -s3 -dir=/data
           pnpm --filter @gvidon/web s3:init
       - name: Пользователь базы для CRM (минимальные права выдаёт crm-grants.sql при выкладке)
         run: psql "$DATABASE_URL" -c "CREATE ROLE gvidon_crm LOGIN PASSWORD 'crm-ci-only'"
@@ -182,7 +182,7 @@ jobs:
           kill %1 || true
       - name: Снимки экранов — в артефакт
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screens
           path: /tmp/screens
@@ -190,7 +190,7 @@ jobs:
           retention-days: 3
       - name: Замеры скорости — в артефакт
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perf
           path: /tmp/perf
@@ -198,7 +198,7 @@ jobs:
           retention-days: 7
       - name: Отчёт о падении
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: apps/web/playwright-report
@@ -213,7 +213,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: screens
           path: screens
@@ -235,7 +235,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
         env:
           POSTGRES_USER: gvidon
           POSTGRES_PASSWORD: gvidon
@@ -247,7 +247,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Сборка образов (сайт и миграции)
         run: |
           docker build --target runtime -t gvidon-web:ci .
@@ -269,24 +269,29 @@ jobs:
           docker logs web; exit 1
       - name: Поиск уязвимостей в образе (Trivy)
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 \
             image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 gvidon-web:ci
 
   security:
     name: Безопасность
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Действия закреплены по SHA, базовые образы — по дайджесту
+        run: |
+          bad=$(grep -rnE '^\s*(- )?uses:' .github/workflows | grep -vE '@[0-9a-f]{40}( |$)' || true)
+          bad="$bad$(grep -nE '^FROM [^ ]+' Dockerfile | grep -vE '^[0-9]+:FROM ([a-z-]+( AS |$)|[^ ]+@sha256:)' || true)"
+          if [ -n "$bad" ]; then echo "::error::Не закреплено:"; echo "$bad"; exit 1; fi
       - name: Поиск секретов в коде и истории (gitleaks)
         run: |
           docker run --rm -v "$PWD:/repo" \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
             ghcr.io/gitleaks/gitleaks:v8.24.3 \
             git /repo --redact --verbose --exit-code 1
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Уязвимости в зависимостях

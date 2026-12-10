@@ -2,7 +2,7 @@
 # Многоступенчатая сборка: в итоговом образе только скомпилированный сайт,
 # без исходников, dev-зависимостей и инструментов сборки. Запуск не от root.
 
-FROM node:22-bookworm-slim AS base
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
@@ -41,7 +41,7 @@ USER node
 ENV PORT=8080
 CMD ["node", "migrate-server.mjs"]
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS runtime
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && apt-get upgrade -y \
@@ -64,7 +64,7 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "apps/web/server.js"]
 
-FROM node:22-bookworm-slim AS runtime-crm
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS runtime-crm
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && apt-get upgrade -y \

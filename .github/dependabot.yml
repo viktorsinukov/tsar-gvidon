@@ -12,3 +12,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # Базовые образы закреплены дайджестом — Dependabot предлагает новый дайджест PR-ом, CI проверяет образ (Trivy)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly

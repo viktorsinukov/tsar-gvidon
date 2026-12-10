@@ -67,6 +67,7 @@
 | Злоупотребление админкой | Доступ только из разрешённых сетей (иначе 404), TOTP 2FA, роли, журнал каждого действия | e2e `admin.spec` |
 | Утечка секретов | Секреты только в Lockbox и GitHub Secrets, gitleaks в CI | CI `security` |
 | Уязвимые зависимости и образы | `pnpm audit` (high), Trivy (critical), образ без npm и root | CI `security`, `docker` |
+| Подмена действия CI или базового образа | Действия GitHub закреплены по SHA коммита, образы — по дайджесту; обновления только PR-ом Dependabot (github-actions, docker, docker-compose) | CI `security`: шаг «Действия закреплены по SHA…» падает на теге |
 | Потеря данных | Managed PostgreSQL: ежедневные копии и восстановление на момент времени, копии в другой зоне, проверка восстановления раз в месяц | Регламент `docs/deploy.md` |
 | DDoS и боты | Yandex Smart Web Security (WAF, защита от DDoS), лимиты частоты в приложении | После переноса на боевой сервер |
 | Перехват трафика | Только HTTPS, HSTS с preload | e2e `security.spec` |
