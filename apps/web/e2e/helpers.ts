@@ -44,13 +44,13 @@ export async function lastCode(phone10: string): Promise<string> {
   throw new Error(`no SMS for ${normalized}`);
 }
 
-export async function login(page: Page, phone10: string, opts: { consent?: boolean } = {}) {
+export async function login(page: Page, phone10: string, opts: { consent?: boolean; terms?: boolean } = {}) {
   await page.goto("/login");
   await page.getByLabel("Телефон").fill(phone10);
   await page.getByRole("button", { name: "Получить код" }).click();
   await expect(page.getByLabel("Код из SMS")).toBeVisible();
   await page.getByLabel("Код из SMS").fill(await lastCode(phone10));
-  if (opts.consent !== false) await page.getByRole("checkbox").check();
+  await acceptSignup(page, { terms: opts.terms ?? opts.consent !== false, consent: opts.consent !== false });
   await page.getByRole("button", { name: "Войти" }).click();
 }
 
@@ -110,13 +110,19 @@ export async function becomeOwner(page: Page) {
   return phone;
 }
 
+/** Первый вход: две отдельные галочки — условия сервиса и согласие на обработку ПДн (156-ФЗ). */
+export async function acceptSignup(page: Page, opts: { terms?: boolean; consent?: boolean } = {}) {
+  if (opts.terms !== false) await page.getByRole("checkbox", { name: /условия сервиса/ }).check();
+  if (opts.consent !== false) await page.getByRole("checkbox", { name: /согласие на обработку/ }).check();
+}
+
 /** Вход на уже открытой странице входа (например, после редиректа из брони). */
 export async function loginHere(page: Page, phone10: string) {
   await page.getByLabel("Телефон").fill(phone10);
   await page.getByRole("button", { name: "Получить код" }).click();
   await expect(page.getByLabel("Код из SMS")).toBeVisible();
   await page.getByLabel("Код из SMS").fill(await lastCode(phone10));
-  await page.getByRole("checkbox").check();
+  await acceptSignup(page);
   await page.getByRole("button", { name: "Войти" }).click();
 }
 

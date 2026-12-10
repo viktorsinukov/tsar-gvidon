@@ -195,7 +195,7 @@ export function GiftForm({ loggedIn, buyerPhone, buyerName }: { loggedIn: boolea
         <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "14px", lineHeight: "18px" }}>
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: "18px", height: "18px", accentColor: "#15263b" }} />
           <span>
-            Согласен с <a href="/legal/offer-client">офертой</a> и <a href="/legal/privacy">обработкой персональных данных</a> — своих и получателя
+            Согласен с <a href="/legal/offer-client">офертой</a> и подтверждаю, что получатель согласен получить SMS о подарке на этот номер
           </span>
         </label>
         {error && (

@@ -40,3 +40,4 @@ export * from "./drivers/rules";
 export * from "./brand/catalog";
 export * from "./baths/extrasCatalog";
 export * from "./access/permissions";
+export * from "./legal/consents";

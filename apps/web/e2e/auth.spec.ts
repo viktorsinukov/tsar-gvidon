@@ -12,11 +12,22 @@ test.describe("Вход по телефону (этап 1)", () => {
 
   test("без согласия новый пользователь не регистрируется, код не сгорает", async ({ page }) => {
     const phone = randomPhone();
-    await login(page, phone, { consent: false });
-    await expect(page.getByTestId("form-error")).toContainText("примите условия");
-    await page.getByRole("checkbox").check();
+    await login(page, phone, { consent: false, terms: false });
+    await expect(page.getByTestId("form-error")).toContainText("согласие на обработку персональных данных");
+    // Условий сервиса мало: согласие на ПДн — отдельный документ и отдельная галочка (156-ФЗ)
+    await page.getByRole("checkbox", { name: /условия сервиса/ }).check();
+    await page.getByRole("button", { name: "Войти" }).click();
+    await expect(page.getByTestId("form-error")).toContainText("согласие на обработку персональных данных");
+    await page.getByRole("checkbox", { name: /условия сервиса/ }).uncheck();
+    await page.getByRole("checkbox", { name: /согласие на обработку/ }).check();
+    await page.getByRole("button", { name: "Войти" }).click();
+    await expect(page.getByTestId("form-error")).toContainText("примите условия сервиса");
+    await page.getByRole("checkbox", { name: /условия сервиса/ }).check();
     await page.getByRole("button", { name: "Войти" }).click();
     await expect(page).toHaveURL(/\/account$/);
+    // Отдельный документ согласия открывается по ссылке
+    await page.goto("/legal/consent");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Согласие на обработку персональных данных");
   });
 
   test("повторный вход: согласие уже не нужно", async ({ page, context }) => {
@@ -27,7 +38,7 @@ test.describe("Вход по телефону (этап 1)", () => {
     await context.clearCookies();
     // Новый код на тот же номер можно запросить не раньше чем через 60 секунд.
     await page.waitForTimeout(61_000);
-    await login(page, phone, { consent: false });
+    await login(page, phone, { consent: false, terms: false });
     await expect(page).toHaveURL(/\/account$/);
   });
 
