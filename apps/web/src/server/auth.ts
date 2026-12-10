@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma, Prisma } from "@gvidon/db";
-import { DEFAULT_SETTINGS, normalizeRuPhone } from "@gvidon/shared";
+import { DEFAULT_SETTINGS, normalizeRuPhone, missingSignupConsents } from "@gvidon/shared";
 import { checkChallenge, decideSend, generateOtp, generateReferralCode, hashOtp, verifyOtpHash } from "@gvidon/shared/server";
 import { env } from "./env";
 import { linkLeadOnRegister } from "./leads";
@@ -42,7 +42,7 @@ export async function requestCode(rawPhone: string, ipHash: string, purpose: "lo
 
 export type VerifyResult =
   | { ok: true; userId: string; isNew: boolean }
-  | { ok: false; error: "invalid_phone" | "invalid_code" | "expired" | "too_many_attempts" | "consent_required" };
+  | { ok: false; error: "invalid_phone" | "invalid_code" | "expired" | "too_many_attempts" | "consent_required" | "terms_required" };
 
 type CodeError = "invalid_code" | "expired" | "too_many_attempts";
 
@@ -83,15 +83,16 @@ export async function confirmOwnCode(phone: string, code: string): Promise<true 
   return (await consume(c.challengeId)) ? true : "expired";
 }
 
-export async function verifyCode(rawPhone: string, code: string, consent: boolean, ipHash: string): Promise<VerifyResult> {
+export async function verifyCode(rawPhone: string, code: string, consents: { terms: boolean; personalData: boolean }, ipHash: string): Promise<VerifyResult> {
   const phone = normalizeRuPhone(rawPhone);
   if (!phone) return { ok: false, error: "invalid_phone" };
   const c = await checkCode(phone, code);
   if (!c.ok) return { ok: false, error: c.error };
 
   const existing = await prisma.user.findUnique({ where: { phone }, select: { id: true, status: true } });
-  // Новому пользователю нужно согласие; код не сгорает, чтобы можно было поставить галочку и повторить.
-  if (!existing && !consent) return { ok: false, error: "consent_required" };
+  // Новому пользователю нужны условия и отдельное согласие на ПДн (156-ФЗ); код не сгорает, чтобы можно было поставить галочки и повторить.
+  const missing = missingSignupConsents({ isNew: !existing, terms: consents.terms, personalData: consents.personalData });
+  if (missing.length) return { ok: false, error: missing.includes("personal_data") ? "consent_required" : "terms_required" };
 
   if (!(await consume(c.challengeId))) return { ok: false, error: "expired" };
 

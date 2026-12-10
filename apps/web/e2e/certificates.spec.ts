@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { lastSms, login, mskLocal, publishedBath, randomPhone, sqlValue } from "./helpers";
+import { acceptSignup, lastSms, login, mskLocal, publishedBath, randomPhone, sqlValue } from "./helpers";
 
 test.describe("Подарочные сертификаты по прототипам 1с и 7.5", () => {
   test("покупка → SMS получателю → смена номера → получатель входит → оплачивает баню сертификатом", async ({ browser }) => {
@@ -29,7 +29,7 @@ test.describe("Подарочные сертификаты по прототип
     await buyer.getByLabel("Телефон").fill(buyerPhone);
     await buyer.getByRole("button", { name: "Получить код" }).click();
     await buyer.getByLabel("Код из SMS").fill((await lastSms(buyerPhone, /\b\d{6}\b/)).match(/\b(\d{6})\b/)![1]!);
-    await buyer.getByRole("checkbox").check();
+    await acceptSignup(buyer);
     await buyer.getByRole("button", { name: "Войти" }).click();
     await expect(buyer).toHaveURL(/\/sertifikaty$/);
     await expect(buyer.getByLabel("ИМЯ ПОЛУЧАТЕЛЯ")).toHaveValue("Олег");

@@ -155,7 +155,7 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
       <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "14px", lineHeight: "20px" }}>
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: "20px", height: "20px", accentColor: "#15263b", marginTop: "1px" }} />
         <span>
-          Согласен с <a href="/legal/offer-client">офертой</a>, правилами залога и этой бани, <a href="/legal/privacy">обработкой персональных данных</a>
+          Согласен с <a href="/legal/offer-client">офертой</a>, правилами залога и этой бани
         </span>
       </label>
       {error && (

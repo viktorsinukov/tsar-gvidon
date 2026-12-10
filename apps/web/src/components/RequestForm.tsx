@@ -73,7 +73,7 @@ export function RequestForm({ kind }: { kind: "certificate" | "corporate" }) {
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required className="mt-1" />
         <span>
           Даю согласие на{" "}
-          <Link href="/legal/privacy" className="underline">
+          <Link href="/legal/consent" className="underline">
             обработку персональных данных
           </Link>{" "}
           — чтобы со мной связались по заявке.

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { lastCode, randomPhone } from "./helpers";
+import { acceptSignup, lastCode, randomPhone } from "./helpers";
 
 test.describe("Публичные тексты: как это работает, вопросы, владельцам, гиды", () => {
   test("на главной логотип и иллюстрация с царём у бани загружаются", async ({ page }) => {
@@ -69,7 +69,7 @@ test.describe("Публичные тексты: как это работает, 
     await page.getByLabel("Телефон").fill(phone);
     await page.getByRole("button", { name: "Получить код" }).click();
     await page.getByLabel("Код из SMS").fill(await lastCode(phone));
-    await page.getByRole("checkbox").check();
+    await acceptSignup(page);
     await page.getByRole("button", { name: "Войти" }).click();
     await expect(page).toHaveURL(/\/become-owner$/);
   });

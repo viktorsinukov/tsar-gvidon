@@ -11,7 +11,8 @@ const ERRORS: Record<string, string> = {
   invalid_code: "Неверный код.",
   expired: "Код устарел. Запросите новый.",
   too_many_attempts: "Слишком много попыток. Запросите новый код.",
-  consent_required: "Чтобы зарегистрироваться, примите условия.",
+  consent_required: "Чтобы зарегистрироваться, дайте согласие на обработку персональных данных.",
+  terms_required: "Чтобы зарегистрироваться, примите условия сервиса.",
   validation_failed: "Проверьте введённые данные.",
 };
 
@@ -30,6 +31,7 @@ export function LoginForm({ next = "/account" }: { next?: string }) {
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
+  const [terms, setTerms] = useState(false);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,7 +56,7 @@ export function LoginForm({ next = "/account" }: { next?: string }) {
   async function verify() {
     setBusy(true);
     setError(null);
-    const { ok, data } = await post("/api/auth/verify", { phone, code, consent });
+    const { ok, data } = await post("/api/auth/verify", { phone, code, terms, consent });
     setBusy(false);
     if (!ok) return setError(ERRORS[data.error ?? ""] ?? "Не удалось войти.");
     router.replace(next);
@@ -102,24 +104,23 @@ export function LoginForm({ next = "/account" }: { next?: string }) {
               className="btn rounded-xl border border-navy/20 bg-white px-4 text-lg tracking-[0.4em]"
             />
           </label>
+          <p className="text-sm text-ink/70">При первом входе:</p>
           <label className="flex items-start gap-3 text-sm">
-            <input
-              name="consent"
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="mt-1 size-5"
-            />
+            <input name="terms" type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-1 size-5" />
             <span>
               Принимаю{" "}
               <a href="/legal/terms" target="_blank" className="underline">
                 условия сервиса
-              </a>{" "}
-              и даю согласие на{" "}
-              <a href="/legal/privacy" target="_blank" className="underline">
-                обработку персональных данных
-              </a>{" "}
-              (нужно при первом входе).
+              </a>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-sm">
+            <input name="consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5" />
+            <span>
+              Даю{" "}
+              <a href="/legal/consent" target="_blank" className="underline">
+                согласие на обработку персональных данных
+              </a>
             </span>
           </label>
         </>
