@@ -3,7 +3,7 @@
 # Порты слушают только localhost.
 services:
   db:
-    image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+    image: postgis/postgis:16-3.7@sha256:562252d39a72cb723c8f0394e14f8700bdb7a37d5775d1d4da19d86b8b984885
     environment:
       POSTGRES_USER: gvidon
       POSTGRES_PASSWORD: gvidon
