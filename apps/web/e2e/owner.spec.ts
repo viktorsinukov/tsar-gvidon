@@ -174,6 +174,26 @@ test.describe("Этап 2: владелец заводит баню, модер�
     await admin.close();
   });
 
+  test("форма «Стать владельцем» не отправляется, пока страница не готова", async ({ page, browser }) => {
+    // Вход в обычном браузере, затем та же сессия без JavaScript — так выглядит страница до подключения React
+    await login(page, randomPhone());
+    await expect(page).toHaveURL(/\/account$/);
+    const noJs = await browser.newContext({
+      javaScriptEnabled: false,
+      storageState: await page.context().storageState(),
+      extraHTTPHeaders: { "x-forwarded-for": "198.51.100.20" },
+    });
+    const raw = await noJs.newPage();
+    await raw.goto("/become-owner");
+    await expect(raw.getByRole("button", { name: "Подключиться" })).toBeDisabled();
+    await expect(raw.getByLabel("ИНН")).toBeDisabled();
+    await noJs.close();
+    // С JavaScript — форма доступна
+    await page.goto("/become-owner");
+    await expect(page.getByRole("button", { name: "Подключиться" })).toBeEnabled();
+    await expect(page.getByLabel("ИНН")).toBeEditable();
+  });
+
   test("календарь: закрыть даты, запрет пересечения, снять отметку; платные допы", async ({ page }) => {
     await becomeOwner(page);
     await createDraft(page, "Квадро в лесу");
