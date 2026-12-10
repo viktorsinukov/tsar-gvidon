@@ -151,3 +151,27 @@ export function groupResolved(orders: { status: string }[]): boolean {
 export function depositReturnKop(deposit: number, retained: number): number {
   return Math.max(0, deposit - Math.min(Math.max(0, retained), deposit));
 }
+
+/** Наши статусы платежа, которые соответствуют статусу ЮKassa. */
+const RECONCILE_MAP: Record<YkStatus, readonly string[]> = {
+  pending: ["pending"],
+  waiting_for_capture: ["authorized"],
+  succeeded: ["paid", "partially_refunded", "refunded"],
+  canceled: ["canceled"],
+};
+
+/**
+ * Ежедневная сверка с ЮKassa: совпадает ли наша запись с состоянием платежа у провайдера.
+ * Возвращает null, если всё сходится, иначе — короткое описание расхождения (без персональных данных).
+ * Для списанного платежа сверяется и сумма: amount у ЮKassa после списания = фактически списанное.
+ */
+export function reconcileMismatch(our: { status: string; captured: number }, yk: Pick<YkPayment, "status" | "amount">): string | null {
+  const allowed = RECONCILE_MAP[yk.status];
+  if (!allowed) return `неизвестный статус ЮKassa ${String(yk.status)}`;
+  if (!allowed.includes(our.status)) return `статус: у нас ${our.status}, в ЮKassa ${yk.status}`;
+  if (yk.status === "succeeded") {
+    const kop = ykKop(yk.amount.value);
+    if (kop !== our.captured) return `списано: у нас ${our.captured} коп., в ЮKassa ${kop} коп.`;
+  }
+  return null;
+}

@@ -88,7 +88,8 @@ class Sandbox implements PaymentProvider {
     const p = await this.row(id);
     if (!p) throw new Error("sandbox payment not found");
     const st: YkPayment["status"] = p.status === "pending" ? "pending" : p.status === "authorized" ? "waiting_for_capture" : p.status === "canceled" ? "canceled" : "succeeded";
-    return this.view(id, st, p.amount + p.deposit, "");
+    // Как у ЮKassa: после списания amount = фактически списанная сумма
+    return this.view(id, st, st === "succeeded" ? p.captured : p.amount + p.deposit, "");
   }
   async capture(id: string, kop: number) {
     return { ...(await this.get(id)), status: "succeeded" as const, amount: ykAmount(kop) };

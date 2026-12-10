@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { depositReturnKop, groupCaptureKop, groupResolved, isYooKassaIp, parseYkNotification, ykAmount, ykCreateBody, ykKop, ykReceipt } from "../src/billing/yookassa";
+import { depositReturnKop, groupCaptureKop, groupResolved, isYooKassaIp, parseYkNotification, reconcileMismatch, ykAmount, ykCreateBody, ykKop, ykReceipt } from "../src/billing/yookassa";
 
 test("суммы ЮKassa: копейки ↔ строка", () => {
   assert.deepEqual(ykAmount(123450), { value: "1234.50", currency: "RUB" });
@@ -77,4 +77,16 @@ test("группа решена и возврат залога", () => {
   assert.equal(depositReturnKop(1000000, 200000), 800000);
   assert.equal(depositReturnKop(1000000, 5000000), 0);
   assert.equal(depositReturnKop(1000000, -5), 1000000);
+});
+
+test("сверка с ЮKassa: совпадения и расхождения", () => {
+  const amt = (v: string) => ({ value: v, currency: "RUB" });
+  assert.equal(reconcileMismatch({ status: "pending", captured: 0 }, { status: "pending", amount: amt("100.00") }), null);
+  assert.equal(reconcileMismatch({ status: "authorized", captured: 0 }, { status: "waiting_for_capture", amount: amt("100.00") }), null);
+  assert.equal(reconcileMismatch({ status: "paid", captured: 9000 }, { status: "succeeded", amount: amt("90.00") }), null);
+  assert.equal(reconcileMismatch({ status: "refunded", captured: 9000 }, { status: "succeeded", amount: amt("90") }), null);
+  assert.equal(reconcileMismatch({ status: "canceled", captured: 0 }, { status: "canceled", amount: amt("100.00") }), null);
+  assert.match(reconcileMismatch({ status: "pending", captured: 0 }, { status: "succeeded", amount: amt("100.00") }) ?? "", /статус/);
+  assert.match(reconcileMismatch({ status: "paid", captured: 10000 }, { status: "canceled", amount: amt("100.00") }) ?? "", /статус/);
+  assert.match(reconcileMismatch({ status: "paid", captured: 10000 }, { status: "succeeded", amount: amt("90.00") }) ?? "", /списано/);
 });

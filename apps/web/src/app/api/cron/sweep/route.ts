@@ -7,7 +7,7 @@ import { syncDue } from "@/server/ical";
 import { chargeSubscriptions } from "@/server/ledger";
 import { sweepExpired } from "@/server/orders";
 import { sweepCertificates } from "@/server/certificates";
-import { sweepUnpaid } from "@/server/pay/flow";
+import { reconcilePayments, sweepUnpaid } from "@/server/pay/flow";
 import { alert } from "@/server/alerts";
 import { forwardSupportReplies } from "@/server/telegram";
 import { crmStaffReminders } from "@/server/crmReminders";
@@ -46,6 +46,9 @@ export async function GET(req: Request) {
   // Сроки хранения — раз в 15 минут достаточно.
   const purged = new Date().getUTCMinutes() % 15 === 0 || new URL(req.url).searchParams.get("purge") === "1" ? await step("сроки хранения", purgeExpired) : null;
   const calendars = await step("календари", syncDue);
+  // Сверка с ЮKassa — раз в сутки, в 03:07 МСК (00:07 UTC), или по ?reconcile=1
+  const now = new Date();
+  const reconciled = (now.getUTCHours() === 0 && now.getUTCMinutes() === 7) || new URL(req.url).searchParams.get("reconcile") === "1" ? await step("сверка с ЮKassa", () => reconcilePayments()) : null;
   const certificates = await step("сертификаты", sweepCertificates);
-  return NextResponse.json({ ok: true, unpaid, supportTg, reminders, processed, accepted, charged, osago, purged, calendars, certificates }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: true, unpaid, supportTg, reminders, processed, accepted, charged, osago, purged, calendars, certificates, reconciled }, { headers: { "Cache-Control": "no-store" } });
 }

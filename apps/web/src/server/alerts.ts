@@ -6,7 +6,7 @@ import { env } from "./env";
  * Один и тот же вид сбоя — не чаще раза в 10 минут с одного экземпляра сайта, чтобы не завалить чат.
  * В текст не попадают персональные данные: только вид сбоя, код ошибки и номер заказа/платежа.
  */
-export type AlertKind = "payment_start" | "payment_webhook" | "payment_capture" | "refund" | "cron" | "sms" | "deploy";
+export type AlertKind = "payment_start" | "payment_webhook" | "payment_capture" | "refund" | "reconcile" | "cron" | "sms" | "deploy";
 
 const last = new Map<AlertKind, number>();
 const WINDOW_MS = 10 * 60_000;
@@ -16,6 +16,7 @@ const TITLES: Record<AlertKind, string> = {
   payment_webhook: "Не обработано уведомление ЮKassa",
   payment_capture: "Не получилось списать или разморозить оплату",
   refund: "Не прошёл возврат на карту",
+  reconcile: "Сверка с ЮKassa: расхождение",
   cron: "Таймер /api/cron/sweep упал",
   sms: "SMS-шлюз не отправил сообщение",
   deploy: "Выкладка",
