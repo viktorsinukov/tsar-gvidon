@@ -42,7 +42,9 @@ test.describe("Этап 3: клиент находит и бронирует б�
     await loginHere(client, clientPhone);
     await expect(client).toHaveURL(/step=3/);
     // Бонусы на балансе: 300 ₽ — списываем переключателем
-    sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) SELECT gen_random_uuid(), id, 30000, 'referral_welcome', 'e2e-bonus-' || id FROM users WHERE phone = '+7${clientPhone}'`);
+    // Бонус «за приглашение» база начислит только приглашённому: привязываем к пригласившему владельцу
+    sql(`UPDATE users SET referred_by_id = (SELECT owner_id FROM baths WHERE id = '${id}') WHERE phone = '+7${clientPhone}'`);
+    sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) SELECT gen_random_uuid(), id, 30000, 'referral_welcome', 'ref_welcome:' || id FROM users WHERE phone = '+7${clientPhone}'`);
     await client.reload();
     await client.getByRole("switch", { name: /🎁 Списать бонусы/ }).click();
     await expect(client.getByRole("switch", { name: /🎁 Списать бонусы/ })).toHaveAttribute("aria-checked", "true");

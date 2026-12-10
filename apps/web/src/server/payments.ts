@@ -25,7 +25,10 @@ export async function refundOrder(orderId: string, amount: number): Promise<{ to
     let left = amount;
     const toCert = Math.min(left, await refundToCertificate(tx, o.groupId, Math.min(left, pay.certUsed)));
     left -= toCert;
-    const toBonus = Math.min(left, pay.bonusUsed);
+    // Бонусы одного платежа возвращаются не больше, чем ими заплатили, — с учётом уже вернувшегося по другим заказам группы
+    const sameTicket = await tx.order.findMany({ where: { paymentId: pay.id }, select: { id: true } });
+    const bonusBack = await tx.bonusTx.aggregate({ where: { kind: "refund", orderId: { in: sameTicket.map((x) => x.id) } }, _sum: { amount: true } });
+    const toBonus = Math.max(0, Math.min(left, pay.bonusUsed - (bonusBack._sum.amount ?? 0)));
     left -= toBonus;
     if (toBonus > 0) await tx.bonusTx.create({ data: { userId: o.clientId, amount: toBonus, kind: "refund", orderId: o.id, idempotencyKey: key } });
     const captured = pay.status === "paid" || pay.status === "partially_refunded";

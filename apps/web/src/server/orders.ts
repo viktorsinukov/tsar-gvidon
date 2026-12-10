@@ -292,6 +292,8 @@ export async function placeCart(
     if (e instanceof Error && e.message === "brand_taken") return { error: "brand_taken" };
     if (e instanceof Error && e.message === "payment_unavailable") return { error: "payment_unavailable" };
     if (e instanceof Error && (e.message === "bad_payment" || e.message.startsWith("cert_"))) return { error: "bad_payment" };
+    // База не дала списать больше бонусов, чем на балансе (одновременные оформления)
+    if (e instanceof Error && e.message.includes("bonus_guard: insufficient")) return { error: "bad_payment" };
     throw e;
   }
 }
