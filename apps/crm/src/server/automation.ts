@@ -42,6 +42,8 @@ async function relinkContacts() {
   const contacts = await prisma.crmContact.findMany({
     where: { siteUserId: null, phoneEnc: { not: null }, deals: { some: { status: "open", pipeline: { stages: { some: { autoEvent: { not: null } } } } } } },
     select: { id: true, phoneEnc: true },
+    // Очередь: сначала не проверявшиеся, затем давно проверенные — иначе первые 100 непривязанных заслоняют остальных
+    orderBy: { relinkCheckedAt: { sort: "asc", nulls: "first" } },
     take: 100,
   });
   for (const c of contacts) {
@@ -49,6 +51,9 @@ async function relinkContacts() {
     const userId = phone ? await findSiteUser(phone) : null;
     if (userId) await prisma.crmContact.update({ where: { id: c.id }, data: { siteUserId: userId } });
   }
+  // Отметка о проверке без изменения updated_at (по нему сортируется список контактов)
+  const ids = contacts.map((c) => c.id);
+  if (ids.length) await prisma.$executeRaw`UPDATE crm_contacts SET relink_checked_at = now() WHERE id = ANY(${ids}::uuid[])`;
 }
 
 /** Открытые сделки со связанным пользователем: переводим вперёд до самого дальнего достигнутого автоэтапа. */

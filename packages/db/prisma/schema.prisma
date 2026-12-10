@@ -1372,6 +1372,8 @@ model CrmContact {
   note         String?
   /// Пользователь сайта с тем же телефоном (находит функция crm_find_user_by_phone): для автоматического движения сделок
   siteUserId   String?        @map("site_user_id") @db.Uuid
+  /// Когда автоматизация последний раз искала пользователя сайта по телефону (очередь проверки)
+  relinkCheckedAt DateTime?   @map("relink_checked_at") @db.Timestamptz(3)
   ownerId      String         @map("owner_id") @db.Uuid
   createdBy    String         @map("created_by") @db.Uuid
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
