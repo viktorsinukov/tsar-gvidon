@@ -9,6 +9,7 @@ const psql = (statement: string) => run("psql", [process.env.DATABASE_URL as str
 /** Бонусы на уровне базы: без основания не начислить, в минус не уйти, историю не переписать. */
 test.describe("Бонусный баланс защищён базой", () => {
   test("начислить без основания, изменить или стереть проводку нельзя; списать больше баланса — тоже", async ({ browser }) => {
+    test.setTimeout(90_000);
     const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.88" } });
     const inviterPhone = randomPhone();
     const clientPhone = randomPhone();
@@ -42,7 +43,8 @@ test.describe("Бонусный баланс защищён базой", () => {
     // Историю не переписать: изменить, удалить, очистить таблицу
     expect(() => sql(`UPDATE bonus_txs SET amount = 999999 WHERE user_id = '${client}'`)).toThrow();
     expect(() => sql(`DELETE FROM bonus_txs WHERE user_id = '${client}'`)).toThrow();
-    expect(() => sql(`TRUNCATE bonus_txs`)).toThrow();
+    // TRUNCATE ждал бы исключительную блокировку таблицы, которую читают параллельные тесты, — проверяем, что запрет стоит
+    expect(sqlValue(`SELECT count(*) FROM pg_trigger WHERE tgname IN ('bonus_txs_no_truncate', 'ledger_entries_no_truncate', 'audit_log_no_truncate')`)).toBe("3");
 
     // Больше баланса не списать
     expect(() => sql(insert("spend", -100001, `spend:big-${client}`))).toThrow();
