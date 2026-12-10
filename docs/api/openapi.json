@@ -1498,7 +1498,7 @@
     },
     "/api/auth/verify": {
       "post": {
-        "summary": "Проверить код и войти (новому пользователю нужно согласие на обработку данных).",
+        "summary": "Проверить код и войти (новому пользователю нужны условия сервиса и отдельное согласие на обработку ПДн).",
         "description": "Доступ: открыто.",
         "parameters": [],
         "requestBody": {
@@ -1518,6 +1518,10 @@
                     "type": "string",
                     "pattern": "^\\d{6}$"
                   },
+                  "terms": {
+                    "default": false,
+                    "type": "boolean"
+                  },
                   "consent": {
                     "default": false,
                     "type": "boolean"
@@ -1526,6 +1530,7 @@
                 "required": [
                   "phone",
                   "code",
+                  "terms",
                   "consent"
                 ],
                 "additionalProperties": false
