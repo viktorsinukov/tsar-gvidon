@@ -14,6 +14,10 @@ export function SiteFooter() {
             Политика персональных данных
           </a>
           {" · "}
+          <a href="/legal/consent" style={link}>
+            Согласие на обработку данных
+          </a>
+          {" · "}
           <a href="/kontakty" style={link}>
             Контакты
           </a>
