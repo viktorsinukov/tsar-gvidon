@@ -19,7 +19,7 @@
     "grant-staff": "tsx scripts/grant-staff.ts"
   },
   "dependencies": {
-    "@prisma/client": "^6.16.0"
+    "@prisma/client": "^7.10.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
