@@ -10,11 +10,14 @@ const psql = (statement: string) => run("psql", [process.env.DATABASE_URL as str
 test.describe("Бонусный баланс защищён базой", () => {
   test("начислить без основания, изменить или стереть проводку нельзя; списать больше баланса — тоже", async ({ browser }) => {
     test.setTimeout(90_000);
-    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.88" } });
+    // Отдельный контекст на каждого: страница входа запоминает прошлый номер и делает поле только для чтения
+    const headers = { extraHTTPHeaders: { "x-forwarded-for": "198.51.100.88" } };
+    const inviterCtx = await browser.newContext(headers);
+    const ctx = await browser.newContext(headers);
     const inviterPhone = randomPhone();
     const clientPhone = randomPhone();
-    await login(await ctx.newPage(), inviterPhone);
-    await ctx.clearCookies();
+    await login(await inviterCtx.newPage(), inviterPhone);
+    await inviterCtx.close();
     await login(await ctx.newPage(), clientPhone);
     const inviter = sqlValue(`SELECT id FROM users WHERE phone = '+7${inviterPhone}'`);
     const client = sqlValue(`SELECT id FROM users WHERE phone = '+7${clientPhone}'`);
