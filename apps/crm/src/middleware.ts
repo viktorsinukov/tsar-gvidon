@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ipAllowed, parseAllowlist, type Cidr } from "@gvidon/shared";
+import { ipAllowed, parseAllowlist, pickClientIp, trustedProxyHops, type Cidr } from "@gvidon/shared";
 
 /**
  * 1. CRM открыта только из сетей сотрудников (CRM_ALLOWED_IPS); снаружи — 404, будто её нет.
@@ -10,11 +10,8 @@ const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 let nets: Cidr[] | null = null;
 
 function requestIp(headers: Headers): string {
-  if (process.env.TRUST_PROXY === "1") {
-    const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return headers.get("x-real-ip") ?? "unknown";
+  // Адрес, который дописал наш прокси (справа), а не подставленный клиентом слева
+  return pickClientIp({ xff: headers.get("x-forwarded-for"), realIp: headers.get("x-real-ip"), trustedHops: trustedProxyHops(process.env.TRUST_PROXY) });
 }
 
 export function middleware(req: NextRequest) {

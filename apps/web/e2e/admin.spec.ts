@@ -78,6 +78,15 @@ test.describe("Админка: доступ из разрешённой сети
   });
 });
 
+test.describe("Админка: подделанный X-Forwarded-For", () => {
+  // Клиент подставил разрешённый адрес слева, прокси дописал настоящий справа — верим только правому
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "127.0.0.1, 203.0.113.9" } });
+
+  test("разрешённый адрес в начале заголовка не открывает админку", async ({ request }) => {
+    expect((await request.get("/admin")).status()).toBe(404);
+  });
+});
+
 test.describe("Админка: чужая сеть", () => {
   test.use({ extraHTTPHeaders: { "x-forwarded-for": "203.0.113.9" } });
 

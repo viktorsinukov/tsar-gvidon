@@ -51,7 +51,7 @@
 | `OTP_PEPPER`, `SESSION_SECRET` | Lockbox | `openssl rand -base64 48` |
 | `DATA_ENCRYPTION_KEYS` | Lockbox | `1:<openssl rand -base64 32>` |
 | `ADMIN_ALLOWED_IPS` | конфиг | `203.0.113.10/32` |
-| `TRUST_PROXY` | конфиг | `1` (за балансировщиком) |
+| `TRUST_PROXY` | конфиг | число доверенных прокси перед приложением: `1` (за балансировщиком). Адрес клиента берётся из `X-Forwarded-For` на этой позиции справа — левые записи клиент может подделать. После выкладки сверить с живым трафиком (журнал безопасности: адреса должны быть клиентскими, а не адресами шлюза) |
 | `S3_ENDPOINT` | конфиг | `https://storage.yandexcloud.net` |
 | `S3_BUCKET` | конфиг | `gvidon-staging-media` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Lockbox | статический ключ сервисного аккаунта бакета |

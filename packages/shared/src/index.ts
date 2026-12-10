@@ -12,6 +12,7 @@ export * from "./contacts/chatFilter";
 export * from "./contacts/vin";
 export * from "./net/ipAllowlist";
 export * from "./net/rateLimit";
+export * from "./net/clientIp";
 export * from "./leads/csv";
 export * from "./analytics/funnel";
 export * from "./analytics/demand";
