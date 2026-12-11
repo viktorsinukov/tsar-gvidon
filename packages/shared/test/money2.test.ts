@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { billingMonth, breachPenalty, cancelShare, lastClosedPeriod, ownerSettlement, periodByIndex, periodOf } from "../src/money/settlement";
 import { ownerNetForOrder, summarizePayout } from "../src/orders/commission";
 import { rank } from "../src/booking/ranking";
-import { decideAttach, inviterKind, shareLinks, welcomeBonusTo } from "../src/referral/rules";
+import { adLanding, decideAttach, inviterKind, shareLinks, welcomeBonusTo } from "../src/referral/rules";
 import { rub } from "../src/money/money";
 
 test("начисления владельцу: аренда + допы + доставка − комиссия по тарифу − 10 % с доставки", () => {
@@ -64,4 +64,16 @@ test("бонус за нового клиента — одному и не бо�
   assert.equal(welcomeBonusTo({ referred: false, adCampaignActive: true }), "client");
   assert.equal(welcomeBonusTo({ referred: false, adCampaignActive: false }), null);
   assert.ok(!shareLinks("https://gvidon.ru/r/ABC2345").telegram.includes("1%20000"));
+});
+
+test("рекламная ссылка: своя страница и метки UTM/yclid, чужое — отбрасываем", () => {
+  const q = (s: string) => adLanding(new URLSearchParams(s));
+  assert.equal(q(""), "/?ad=1");
+  assert.equal(q("to=/korporativy&utm_source=yandex&utm_campaign=msk&yclid=123&evil=1"), "/korporativy?ad=1&utm_source=yandex&utm_campaign=msk&yclid=123");
+  assert.equal(q("to=/arenda-bani/moskva"), "/arenda-bani/moskva?ad=1");
+  // Открытый редирект и чужие адреса — на главную
+  for (const bad of ["//evil.com", "//evilcom", "https://evil.com", "/\\evil.com", "/../admin", "korporativy", "/a?b=1", "/Korporativy"]) assert.equal(q(`to=${encodeURIComponent(bad)}`), "/?ad=1", bad);
+  // Метку ad подделать нельзя, длинные значения отбрасываем
+  assert.equal(q("ad=0&utm_term=" + "x".repeat(201)), "/?ad=1");
+  assert.equal(q("utm_source=a&utm_source=b"), "/?ad=1&utm_source=a", "одна метка — одно значение");
 });

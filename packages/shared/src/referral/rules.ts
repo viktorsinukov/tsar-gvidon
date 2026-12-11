@@ -50,3 +50,20 @@ export function shareLinks(url: string, text = "Аренда мобильной 
     sms: `sms:?&body=${t}`,
   };
 }
+
+/** Метки рекламных систем, которые рекламная ссылка передаёт дальше: UTM, клик Директа, метки Метрики. */
+const AD_PARAM = /^(utm_(source|medium|campaign|content|term)|yclid|ym_[a-z_]{1,30})$/;
+/** Куда может вести рекламная ссылка: только страница нашего сайта, без схемы и чужого домена. */
+const AD_PATH = /^\/(?!\/)[a-z0-9\-/]{0,80}$/;
+
+/**
+ * Рекламная ссылка /a/CODE?to=/korporativy&utm_source=yandex: куда отправить посетителя.
+ * Страница — только своя (иначе главная), метки — только известные (UTM, yclid, ym_*), всё остальное отбрасываем.
+ */
+export function adLanding(query: URLSearchParams): string {
+  const to = query.get("to") ?? "/";
+  const path = AD_PATH.test(to) ? to : "/";
+  const out = new URLSearchParams({ ad: "1" });
+  for (const [k, v] of query) if (AD_PARAM.test(k) && v.length <= 200 && !out.has(k)) out.append(k, v);
+  return `${path}?${out.toString()}`;
+}

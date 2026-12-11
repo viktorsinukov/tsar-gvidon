@@ -57,6 +57,15 @@ test.describe("Рекламные ссылки", () => {
     await admin.getByRole("button", { name: `Включить: ${title}` }).click();
     await expect(admin.getByRole("button", { name: `Выключить: ${title}` })).toBeVisible();
 
-    for (const c of [adUser.ctx, refUser.ctx, offUser.ctx, adminCtx]) await c.close();
+    // Ссылка для Директа ведёт на нужную страницу и передаёт метки UTM и yclid; чужие адреса — на главную
+    const landing = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.93" } });
+    const lp = await landing.newPage();
+    await lp.goto(`/a/${code}?to=/korporativy&utm_source=yandex&utm_campaign=msk&yclid=42&evil=1`);
+    await expect(lp).toHaveURL(/\/korporativy\?ad=1&utm_source=yandex&utm_campaign=msk&yclid=42$/);
+    expect((await landing.cookies()).some((c) => c.name === "gv_ad")).toBe(true);
+    await lp.goto(`/a/${code}?to=${encodeURIComponent("//evilcom")}`);
+    await expect(lp).toHaveURL(/\/\?ad=1$/);
+
+    for (const c of [adUser.ctx, refUser.ctx, offUser.ctx, adminCtx, landing]) await c.close();
   });
 });
