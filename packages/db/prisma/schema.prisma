@@ -1245,7 +1245,7 @@ model BatherHealthForm {
 
 /// Журнал просмотров анкеты здоровья: только добавление (изменить и удалить запрещает база).
 model HealthAccessLog {
-  id         String   @id @default(uuid()) @db.Uuid
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   requestId  String   @map("request_id") @db.Uuid
   viewerId   String   @map("viewer_id") @db.Uuid
   viewerRole String   @map("viewer_role")

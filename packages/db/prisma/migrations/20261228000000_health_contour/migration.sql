@@ -7,7 +7,7 @@ CREATE TABLE "bather_health_forms" (
   "consent_at" TIMESTAMPTZ(3) NOT NULL,
   "updated_at" TIMESTAMPTZ(3) NOT NULL DEFAULT now(),
   CONSTRAINT "bather_health_forms_pkey" PRIMARY KEY ("request_id"),
-  CONSTRAINT "bather_health_forms_request_fkey" FOREIGN KEY ("request_id") REFERENCES "bather_requests"("id") ON DELETE CASCADE
+  CONSTRAINT "bather_health_forms_request_id_fkey" FOREIGN KEY ("request_id") REFERENCES "bather_requests"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- Перенос уже заполненных анкет (шифротекст тот же: контекст шифрования привязан к id заявки)
