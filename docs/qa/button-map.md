@@ -39,7 +39,7 @@
 | /admin/drivers | Вернуть | — | certificates.spec.ts, rental.spec.ts |
 | /admin/drivers | Заблокировать | — | buttons.spec.ts |
 | /admin/leads | … показать | — | leads.spec.ts, requests.spec.ts |
-| /admin/leads | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, content.spec.ts, driver.spec.ts, requests.spec.ts, site-header.spec.ts |
+| /admin/leads | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, content.spec.ts, driver.spec.ts, hydration.spec.ts, requests.spec.ts, site-header.spec.ts |
 | /admin/moderation/[id] | Опубликовать | обработчик decide | owner.spec.ts |
 | /admin/moderation/[id] | Отклонить | обработчик decide | bather.spec.ts, buttons.spec.ts, owner-brand.spec.ts, owner.spec.ts |
 | /admin/payouts | Отметить выплаченной | — | money.spec.ts |
@@ -73,7 +73,7 @@
 | /checkout | Оплатить | обработчик submit | bather.spec.ts, booking.spec.ts, cart.spec.ts, certificates.spec.ts, owner-brand.spec.ts, payments.spec.ts |
 | /login | Изменить номер | — | buttons.spec.ts, certificates.spec.ts |
 | /login | Повторно через … с / Отправить код ещё раз | — | auth.spec.ts, buttons.spec.ts |
-| /login | Получить код / Войти | отправка формы | auth.spec.ts, buttons.spec.ts, certificates.spec.ts, content.spec.ts, security.spec.ts, site-header.spec.ts |
+| /login | Получить код / Войти | отправка формы | auth.spec.ts, buttons.spec.ts, certificates.spec.ts, content.spec.ts, hydration.spec.ts, security.spec.ts, site-header.spec.ts |
 | /master | + Добавить услугу | открыть / переключить на экране | bather.spec.ts |
 | /master | День … | открыть / переключить на экране | bather.spec.ts |
 | /master | Сохранить анкету | — | bather.spec.ts |
@@ -225,11 +225,11 @@
 | компонент RequestForm.tsx | Отправить заявку | отправка формы | requests.spec.ts |
 | компонент search/HeroSearch.tsx | {c.name} | обработчик pick | booking.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts |
 | компонент search/HeroSearch.tsx | Определить моё местоположение | — | Геолокация браузера — в безголовом браузере недоступна; адрес вводится вручную в тестах |
-| компонент search/HeroSearch.tsx | Подобрать бани и чаны / Найти баню | отправка формы | booking.spec.ts, content.spec.ts, requests.spec.ts, site-header.spec.ts |
+| компонент search/HeroSearch.tsx | Подобрать бани и чаны / Найти баню | отправка формы | booking.spec.ts, content.spec.ts, hydration.spec.ts, requests.spec.ts, site-header.spec.ts |
 | компонент search/HeroSearch.tsx | С доставкой | открыть / переключить на экране | content.spec.ts |
 | компонент search/HeroSearch.tsx | Самовывоз | открыть / переключить на экране | content.spec.ts |
 | компонент search/SearchForm.tsx | {c.name} | обработчик pick | booking.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts |
-| компонент search/SearchForm.tsx | Найти баню | отправка формы | booking.spec.ts, content.spec.ts, requests.spec.ts, site-header.spec.ts |
+| компонент search/SearchForm.tsx | Найти баню | отправка формы | booking.spec.ts, content.spec.ts, hydration.spec.ts, requests.spec.ts, site-header.spec.ts |
 | компонент search/SearchForm.tsx | Определить моё местоположение | — | Геолокация браузера — в безголовом браузере недоступна; адрес вводится вручную в тестах |
 | компонент search/SearchTopBar.tsx | {c.name} | открыть / переключить на экране | booking.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts |
-| компонент search/SearchTopBar.tsx | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, content.spec.ts, driver.spec.ts, requests.spec.ts, site-header.spec.ts |
+| компонент search/SearchTopBar.tsx | Найти | отправка формы | booking.spec.ts, buttons.spec.ts, content.spec.ts, driver.spec.ts, hydration.spec.ts, requests.spec.ts, site-header.spec.ts |
