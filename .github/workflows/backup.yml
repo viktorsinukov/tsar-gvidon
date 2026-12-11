@@ -1,12 +1,12 @@
 name: Архив в независимое хранилище
 
-# Каждую ночь: полная копия репозитория (все ветки) и docs/ — зашифрованный архив в S3-хранилище
+# Каждый вечер: полная копия репозитория (все ветки) и docs/ — зашифрованный архив в S3-хранилище
 # (Яндекс Object Storage). После выгрузки архив скачивается обратно и восстанавливается —
 # так проверяется, что из него действительно можно подняться.
 # Пока не заданы секреты BACKUP_S3_KEY_ID, BACKUP_S3_SECRET, BACKUP_PASSPHRASE и переменная BACKUP_BUCKET — пропускается.
 on:
   schedule:
-    - cron: "17 0 * * *" # 03:17 МСК
+    - cron: "0 19 * * *" # 22:00 МСК — после ежедневной выгрузки документов (20:43 МСК)
   workflow_dispatch:
 
 permissions:
@@ -45,6 +45,16 @@ jobs:
       - name: Все ветки в локальную копию
         if: steps.cfg.outputs.ready == 'true'
         run: git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+
+      - name: Свежая выгрузка документов claude.ai (ветка docs-export)
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          if git rev-parse --verify --quiet origin/docs-export >/dev/null; then
+            git checkout origin/docs-export -- docs/export
+            echo "Выгрузка документов: $(git log -1 --format='%cd' --date=format:'%d.%m.%Y %H:%M' origin/docs-export)"
+          else
+            echo "::warning::Ветки docs-export ещё нет — в архиве только docs/ из main"
+          fi
 
       - name: Собрать и зашифровать архив
         if: steps.cfg.outputs.ready == 'true'
