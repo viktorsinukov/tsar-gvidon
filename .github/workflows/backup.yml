@@ -1,0 +1,70 @@
+name: Архив в независимое хранилище
+
+# Каждую ночь: полная копия репозитория (все ветки) и docs/ — зашифрованный архив в S3-хранилище
+# (Яндекс Object Storage). После выгрузки архив скачивается обратно и восстанавливается —
+# так проверяется, что из него действительно можно подняться.
+# Пока не заданы секреты BACKUP_S3_KEY_ID, BACKUP_S3_SECRET, BACKUP_PASSPHRASE и переменная BACKUP_BUCKET — пропускается.
+on:
+  schedule:
+    - cron: "17 0 * * *" # 03:17 МСК
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET }}
+      AWS_DEFAULT_REGION: ru-central1
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BUCKET: ${{ vars.BACKUP_BUCKET }}
+      ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT || 'https://storage.yandexcloud.net' }}
+    steps:
+      - name: Хранилище подключено?
+        id: cfg
+        run: |
+          if [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$BACKUP_PASSPHRASE" ] && [ -n "$BUCKET" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Хранилище для архива ещё не подключено — шаги пропущены (см. docs/deploy.md, «Архив в независимое хранилище»)"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: Все ветки в локальную копию
+        if: steps.cfg.outputs.ready == 'true'
+        run: git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+
+      - name: Собрать и зашифровать архив
+        if: steps.cfg.outputs.ready == 'true'
+        id: pack
+        run: echo "file=$(bash infra/backup/pack.sh "$RUNNER_TEMP/out")" >> "$GITHUB_OUTPUT"
+
+      - name: Выгрузить в хранилище
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          f='${{ steps.pack.outputs.file }}'
+          aws s3 cp --only-show-errors --endpoint-url "$ENDPOINT" "$f" "s3://$BUCKET/repo/$(basename "$f")"
+          aws s3 cp --only-show-errors --endpoint-url "$ENDPOINT" "$f.sha256" "s3://$BUCKET/repo/$(basename "$f").sha256"
+
+      - name: Проверка — скачать обратно и восстановить
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          name=$(basename '${{ steps.pack.outputs.file }}')
+          mkdir -p "$RUNNER_TEMP/check"
+          aws s3 cp --only-show-errors --endpoint-url "$ENDPOINT" "s3://$BUCKET/repo/$name" "$RUNNER_TEMP/check/$name"
+          aws s3 cp --only-show-errors --endpoint-url "$ENDPOINT" "s3://$BUCKET/repo/$name.sha256" "$RUNNER_TEMP/check/$name.sha256"
+          bash infra/backup/unpack.sh "$RUNNER_TEMP/check/$name" "$RUNNER_TEMP/restore"
+          test "$(git -C "$RUNNER_TEMP/restore/tsar-gvidon" rev-parse HEAD)" = "$(git rev-parse HEAD)"
+          echo "### Архив $name выгружен и проверен восстановлением" >> "$GITHUB_STEP_SUMMARY"
