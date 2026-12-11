@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/components/ui";
 
@@ -137,43 +138,45 @@ export function CalendarClient({ baths, initialBath }: { baths: { id: string; ti
           }}
           aria-label="Отметить занятые даты"
         >
-          <label className="f">
-            БАНЯ
-            <select aria-label="Баня" value={form.bathId} onChange={(e) => setForm({ ...form, bathId: e.target.value })}>
-              {baths.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="f">
-            ЧТО ОТМЕТИТЬ
-            <select aria-label="Что отметить" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as "closed" | "own_order" })}>
-              <option value="closed">Закрыть даты</option>
-              <option value="own_order">Свой заказ (вне платформы)</option>
-            </select>
-          </label>
-          <label className="f">
-            С
-            <input type="date" aria-label="С" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} />
-          </label>
-          <label className="f">
-            ПО (ВКЛЮЧИТЕЛЬНО)
-            <input type="date" aria-label="По (включительно)" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} />
-          </label>
-          <label className="f">
-            ЗАМЕТКА
-            <input aria-label="Заметка" value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-          </label>
-          <button type="submit" className="pbtn dark">
-            Добавить
-          </button>
-          {msg && (
-            <p role={msg.ok ? "status" : "alert"} data-testid="calendar-message" style={{ gridColumn: "1 / -1", margin: 0, fontWeight: 700, color: msg.ok ? "#2f5a3a" : "#8a2c2c" }}>
-              {msg.text}
-            </p>
-          )}
+          <HydrationGate>
+            <label className="f">
+              БАНЯ
+              <select aria-label="Баня" value={form.bathId} onChange={(e) => setForm({ ...form, bathId: e.target.value })}>
+                {baths.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="f">
+              ЧТО ОТМЕТИТЬ
+              <select aria-label="Что отметить" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as "closed" | "own_order" })}>
+                <option value="closed">Закрыть даты</option>
+                <option value="own_order">Свой заказ (вне платформы)</option>
+              </select>
+            </label>
+            <label className="f">
+              С
+              <input type="date" aria-label="С" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} />
+            </label>
+            <label className="f">
+              ПО (ВКЛЮЧИТЕЛЬНО)
+              <input type="date" aria-label="По (включительно)" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} />
+            </label>
+            <label className="f">
+              ЗАМЕТКА
+              <input aria-label="Заметка" value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            </label>
+            <button type="submit" className="pbtn dark">
+              Добавить
+            </button>
+            {msg && (
+              <p role={msg.ok ? "status" : "alert"} data-testid="calendar-message" style={{ gridColumn: "1 / -1", margin: 0, fontWeight: 700, color: msg.ok ? "#2f5a3a" : "#8a2c2c" }}>
+                {msg.text}
+              </p>
+            )}
+          </HydrationGate>
         </form>
       )}
 

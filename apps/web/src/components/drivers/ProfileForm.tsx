@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CITIES } from "@gvidon/shared";
@@ -20,19 +21,21 @@ export function ProfileForm({ city: city0, radiusKm: r0 }: { city: string; radiu
         router.refresh();
       }}
     >
-      <Field label="Город базы">
-        <Input value={city} onChange={(e) => setCity(e.target.value)} list="profile-cities" maxLength={80} />
-      </Field>
-      <datalist id="profile-cities">
-        {CITIES.map((c) => (
-          <option key={`${c.name}-${c.region}`} value={c.name} />
-        ))}
-      </datalist>
-      <Field label="Радиус, км">
-        <NumberInput value={radiusKm} onChange={setRadius} min={5} max={500} />
-      </Field>
-      <Button type="submit">Сохранить</Button>
-      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      <HydrationGate>
+        <Field label="Город базы">
+          <Input value={city} onChange={(e) => setCity(e.target.value)} list="profile-cities" maxLength={80} />
+        </Field>
+        <datalist id="profile-cities">
+          {CITIES.map((c) => (
+            <option key={`${c.name}-${c.region}`} value={c.name} />
+          ))}
+        </datalist>
+        <Field label="Радиус, км">
+          <NumberInput value={radiusKm} onChange={setRadius} min={5} max={500} />
+        </Field>
+        <Button type="submit">Сохранить</Button>
+        {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      </HydrationGate>
     </form>
   );
 }

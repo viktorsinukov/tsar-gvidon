@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, Button, Field, Notice, Textarea } from "@/components/ui";
@@ -28,21 +29,23 @@ export function ReviewForm({ orderId }: { orderId: string }) {
         void send();
       }}
     >
-      <h2 className="font-semibold text-navy">Как прошло?</h2>
-      <div role="radiogroup" aria-label="Оценка" className="flex gap-1">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} из 5`} onClick={() => setRating(n)} className={`btn w-11 rounded-full text-xl ${n <= rating ? "text-gold" : "text-ink/70"}`}>
-            ★
-          </button>
-        ))}
-      </div>
-      <Field label="Отзыв">
-        <Textarea rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
-      </Field>
-      {error && <Notice kind="error">{error}</Notice>}
-      <Button type="submit" disabled={busy} className="self-start">
-        Оставить отзыв
-      </Button>
+      <HydrationGate>
+        <h2 className="font-semibold text-navy">Как прошло?</h2>
+        <div role="radiogroup" aria-label="Оценка" className="flex gap-1">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} из 5`} onClick={() => setRating(n)} className={`btn w-11 rounded-full text-xl ${n <= rating ? "text-gold" : "text-ink/70"}`}>
+              ★
+            </button>
+          ))}
+        </div>
+        <Field label="Отзыв">
+          <Textarea rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+        </Field>
+        {error && <Notice kind="error">{error}</Notice>}
+        <Button type="submit" disabled={busy} className="self-start">
+          Оставить отзыв
+        </Button>
+      </HydrationGate>
     </form>
   );
 }

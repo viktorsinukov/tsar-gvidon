@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CITIES, innMatchesLegalForm } from "@gvidon/shared";
@@ -42,50 +43,52 @@ export function DriverOnboardForm() {
         void submit();
       }}
     >
-      <Field label="Имя">
-        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />
-      </Field>
-      <Field label="Статус">
-        <Select value={legalForm} onChange={(e) => setLegalForm(e.target.value as "self_employed" | "sole_proprietor")}>
-          <option value="self_employed">Самозанятый</option>
-          <option value="sole_proprietor">ИП</option>
-        </Select>
-      </Field>
-      <Field label="ИНН" hint="12 цифр">
-        <Input value={inn} inputMode="numeric" maxLength={12} onChange={(e) => setInn(e.target.value.replace(/\D/g, ""))} required />
-      </Field>
-      <Field label="Город базы" hint="Откуда обычно выезжаете">
-        <Input value={city} onChange={(e) => setCity(e.target.value)} list="driver-cities" maxLength={80} required />
-      </Field>
-      <CityList />
-      <Field label="Радиус работы, км" hint="От 5 до 500">
-        <NumberInput value={radiusKm} onChange={setRadius} min={5} max={500} required />
-      </Field>
-      <Field label="Стаж вождения, лет">
-        <NumberInput value={experienceYears} onChange={setExp} min={0} max={70} required />
-      </Field>
-      <label className="flex items-center gap-3 text-sm">
-        <input type="checkbox" checked={hasBE} onChange={(e) => setBE(e.target.checked)} className="size-5" />
-        Есть категория BE (прицеп тяжелее 750 кг)
-      </label>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" checked={rules} onChange={(e) => setRules(e.target.checked)} className="mt-1 size-5" />
-        <span>
-          Принимаю{" "}
-          <a href="/legal/rules-driver" target="_blank" className="underline">
-            правила для водителей
-          </a>{" "}
-          и согласен на проверку документов.
-        </span>
-      </label>
-      {error && (
-        <Notice kind="error" testId="form-error">
-          {error}
-        </Notice>
-      )}
-      <Button type="submit" disabled={busy}>
-        Стать водителем
-      </Button>
+      <HydrationGate>
+        <Field label="Имя">
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />
+        </Field>
+        <Field label="Статус">
+          <Select value={legalForm} onChange={(e) => setLegalForm(e.target.value as "self_employed" | "sole_proprietor")}>
+            <option value="self_employed">Самозанятый</option>
+            <option value="sole_proprietor">ИП</option>
+          </Select>
+        </Field>
+        <Field label="ИНН" hint="12 цифр">
+          <Input value={inn} inputMode="numeric" maxLength={12} onChange={(e) => setInn(e.target.value.replace(/\D/g, ""))} required />
+        </Field>
+        <Field label="Город базы" hint="Откуда обычно выезжаете">
+          <Input value={city} onChange={(e) => setCity(e.target.value)} list="driver-cities" maxLength={80} required />
+        </Field>
+        <CityList />
+        <Field label="Радиус работы, км" hint="От 5 до 500">
+          <NumberInput value={radiusKm} onChange={setRadius} min={5} max={500} required />
+        </Field>
+        <Field label="Стаж вождения, лет">
+          <NumberInput value={experienceYears} onChange={setExp} min={0} max={70} required />
+        </Field>
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" checked={hasBE} onChange={(e) => setBE(e.target.checked)} className="size-5" />
+          Есть категория BE (прицеп тяжелее 750 кг)
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" checked={rules} onChange={(e) => setRules(e.target.checked)} className="mt-1 size-5" />
+          <span>
+            Принимаю{" "}
+            <a href="/legal/rules-driver" target="_blank" className="underline">
+              правила для водителей
+            </a>{" "}
+            и согласен на проверку документов.
+          </span>
+        </label>
+        {error && (
+          <Notice kind="error" testId="form-error">
+            {error}
+          </Notice>
+        )}
+        <Button type="submit" disabled={busy}>
+          Стать водителем
+        </Button>
+      </HydrationGate>
     </form>
   );
 }

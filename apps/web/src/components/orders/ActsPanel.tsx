@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, Button, Field, Input, Notice, Select, Textarea } from "@/components/ui";
@@ -211,57 +212,59 @@ function ActForm({ orderId, stage, kit, existing, onDone }: { orderId: string; s
         void submit();
       }}
     >
-      <h3 className="font-semibold text-navy">{stage === "handover" ? "Акт выдачи" : stage === "return" ? "Сдать баню" : "Акт забора"}</h3>
-      {stage === "handover" && kit.length > 0 && (
-        <fieldset className="flex flex-wrap gap-4 text-sm">
-          <legend className="mb-1 text-sm font-medium">Комплект на месте</legend>
-          {kit.map((k) => (
-            <label key={k.item} className="flex items-center gap-2">
-              <input type="checkbox" checked={kitOk[k.item] ?? false} onChange={(e) => setKitOk({ ...kitOk, [k.item]: e.target.checked })} className="size-4" />
-              {k.label}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {stage === "return" && (
-        <fieldset className="flex flex-wrap gap-4 text-sm">
-          <legend className="mb-1 text-sm font-medium">Состояние бани</legend>
-          {Object.entries(CONDITION).map(([k, v]) => (
-            <label key={k} className="flex items-center gap-2">
-              <input type="radio" name="condition" checked={condition === k} onChange={() => setCondition(k)} className="size-4" />
-              {v}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {stage === "pickup" && (
-        <Field label="Решение по залогу">
-          <Select value={decision} onChange={(e) => setDecision(e.target.value)}>
-            {Object.entries(DECISION).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
+      <HydrationGate>
+        <h3 className="font-semibold text-navy">{stage === "handover" ? "Акт выдачи" : stage === "return" ? "Сдать баню" : "Акт забора"}</h3>
+        {stage === "handover" && kit.length > 0 && (
+          <fieldset className="flex flex-wrap gap-4 text-sm">
+            <legend className="mb-1 text-sm font-medium">Комплект на месте</legend>
+            {kit.map((k) => (
+              <label key={k.item} className="flex items-center gap-2">
+                <input type="checkbox" checked={kitOk[k.item] ?? false} onChange={(e) => setKitOk({ ...kitOk, [k.item]: e.target.checked })} className="size-4" />
+                {k.label}
+              </label>
             ))}
-          </Select>
+          </fieldset>
+        )}
+        {stage === "return" && (
+          <fieldset className="flex flex-wrap gap-4 text-sm">
+            <legend className="mb-1 text-sm font-medium">Состояние бани</legend>
+            {Object.entries(CONDITION).map(([k, v]) => (
+              <label key={k} className="flex items-center gap-2">
+                <input type="radio" name="condition" checked={condition === k} onChange={() => setCondition(k)} className="size-4" />
+                {v}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {stage === "pickup" && (
+          <Field label="Решение по залогу">
+            <Select value={decision} onChange={(e) => setDecision(e.target.value)}>
+              {Object.entries(DECISION).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <Field label="Замечания">
+          <Textarea rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
-      )}
-      <Field label="Замечания">
-        <Textarea rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </Field>
-      <div className="flex flex-wrap gap-2" data-testid={`act-photos-${stage}`}>
-        {photos.map((p, i) => (
-          // eslint-disable-next-line @next/next/no-img-element -- фото акта отдаёт API только сторонам заказа
-          <img key={p} src={`${p}?w=320`} alt={`фото ${i + 1}`} loading="lazy" decoding="async" className="h-20 w-28 rounded-lg object-cover" />
-        ))}
-      </div>
-      <label className="btn inline-flex w-fit cursor-pointer items-center rounded-full border border-navy/30 px-5 text-navy">
-        {busy ? "Загрузка…" : "+ Фото"}
-        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple className="sr-only" disabled={busy} onChange={(e) => void upload(e.target.files)} aria-label={`Фото: ${stage}`} />
-      </label>
-      {error && <Notice kind="error">{error}</Notice>}
-      <Button type="submit" disabled={busy} className="self-start">
-        {stage === "return" ? "Сдать баню" : "Отправить клиенту на подпись"}
-      </Button>
+        <div className="flex flex-wrap gap-2" data-testid={`act-photos-${stage}`}>
+          {photos.map((p, i) => (
+            // eslint-disable-next-line @next/next/no-img-element -- фото акта отдаёт API только сторонам заказа
+            <img key={p} src={`${p}?w=320`} alt={`фото ${i + 1}`} loading="lazy" decoding="async" className="h-20 w-28 rounded-lg object-cover" />
+          ))}
+        </div>
+        <label className="btn inline-flex w-fit cursor-pointer items-center rounded-full border border-navy/30 px-5 text-navy">
+          {busy ? "Загрузка…" : "+ Фото"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple className="sr-only" disabled={busy} onChange={(e) => void upload(e.target.files)} aria-label={`Фото: ${stage}`} />
+        </label>
+        {error && <Notice kind="error">{error}</Notice>}
+        <Button type="submit" disabled={busy} className="self-start">
+          {stage === "return" ? "Сдать баню" : "Отправить клиенту на подпись"}
+        </Button>
+      </HydrationGate>
     </form>
   );
 }

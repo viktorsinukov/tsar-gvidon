@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface Msg {
@@ -113,10 +114,12 @@ export function ChatsView({ threads, initial, base }: { threads: ThreadView[]; i
                 void send();
               }}
             >
-              <input aria-label="Сообщение" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Сообщение" style={{ flex: 1, minWidth: 0, minHeight: "48px", padding: "0 14px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "500 16px var(--font-manrope)", color: "#15263b" }} />
-              <button type="submit" disabled={busy} className="pbtn dark" style={{ minHeight: "48px" }}>
-                Отправить
-              </button>
+              <HydrationGate>
+                <input aria-label="Сообщение" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Сообщение" style={{ flex: 1, minWidth: 0, minHeight: "48px", padding: "0 14px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "500 16px var(--font-manrope)", color: "#15263b" }} />
+                <button type="submit" disabled={busy} className="pbtn dark" style={{ minHeight: "48px" }}>
+                  Отправить
+                </button>
+              </HydrationGate>
             </form>
           </>
         ) : (

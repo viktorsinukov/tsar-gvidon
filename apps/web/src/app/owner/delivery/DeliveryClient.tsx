@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { City } from "@gvidon/shared";
@@ -63,22 +64,24 @@ export function DriversBlock({ drivers, hired }: { drivers: { id: string; name: 
                 void add();
               }}
             >
-              <label className="f" style={{ flex: "1 1 200px" }}>
-                ИМЯ ВОДИТЕЛЯ
-                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required />
-              </label>
-              <label className="f" style={{ flex: "1 1 200px" }}>
-                ТЕЛЕФОН ВОДИТЕЛЯ
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+7 900 000-00-00" required />
-              </label>
-              <button type="submit" className="pbtn dark">
-                Сохранить водителя
-              </button>
-              {err && (
-                <p role="alert" style={{ flexBasis: "100%", margin: 0, color: "#8a2c2c", fontWeight: 700 }}>
-                  {err}
-                </p>
-              )}
+              <HydrationGate>
+                <label className="f" style={{ flex: "1 1 200px" }}>
+                  ИМЯ ВОДИТЕЛЯ
+                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required />
+                </label>
+                <label className="f" style={{ flex: "1 1 200px" }}>
+                  ТЕЛЕФОН ВОДИТЕЛЯ
+                  <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+7 900 000-00-00" required />
+                </label>
+                <button type="submit" className="pbtn dark">
+                  Сохранить водителя
+                </button>
+                {err && (
+                  <p role="alert" style={{ flexBasis: "100%", margin: 0, color: "#8a2c2c", fontWeight: 700 }}>
+                    {err}
+                  </p>
+                )}
+              </HydrationGate>
             </form>
           )}
           {drivers.length === 0 && <p className="muted" style={{ margin: 0, fontSize: "14px" }}>Своих водителей пока нет.</p>}

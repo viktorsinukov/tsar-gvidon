@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -93,139 +94,141 @@ export function GiftForm({ loggedIn, buyerPhone, buyerName }: { loggedIn: boolea
           void pay();
         }}
       >
-        <h2>Сумма подарка</h2>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }} role="radiogroup" aria-label="Сумма подарка">
-          {(
-            [
-              [5000, "мало на сутки"],
-              [10000, "рекомендуем"],
-              [15000, "баня + чан"],
-              [25000, "баня + банщик"],
-            ] as const
-          ).map(([v, sub]) => (
-            <button key={v} type="button" role="radio" aria-checked={d.amt === v} onClick={() => set({ amt: v })} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", minWidth: "120px", minHeight: "64px", padding: "6px 14px", borderRadius: "12px", border: `2px solid ${v === d.amt ? "#15263b" : v === REC ? "#c9962f" : "#e6e0d6"}`, background: v === d.amt ? "#fbf3e0" : "#ffffff", color: "#15263b", font: "800 18px var(--font-manrope)", cursor: "pointer", textAlign: "left" }}>
-              {rub(v)}
-              <span style={{ fontSize: "11px", fontWeight: 700, color: v < REC ? "#8a2c2c" : v === REC ? "#7b5a12" : "#5a4a3c" }}>{sub}</span>
-            </button>
-          ))}
-        </div>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: "10px", flexWrap: "wrap" }}>
-          <div className="f" style={{ flex: "0 0 220px" }}>
-            СВОЯ СУММА
-            <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <button type="button" aria-label="Уменьшить сумму" onClick={() => set({ amt: Math.max(500, d.amt - 500) })} style={{ width: "40px", height: "48px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" }}>
-                −
+        <HydrationGate>
+          <h2>Сумма подарка</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }} role="radiogroup" aria-label="Сумма подарка">
+            {(
+              [
+                [5000, "мало на сутки"],
+                [10000, "рекомендуем"],
+                [15000, "баня + чан"],
+                [25000, "баня + банщик"],
+              ] as const
+            ).map(([v, sub]) => (
+              <button key={v} type="button" role="radio" aria-checked={d.amt === v} onClick={() => set({ amt: v })} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", minWidth: "120px", minHeight: "64px", padding: "6px 14px", borderRadius: "12px", border: `2px solid ${v === d.amt ? "#15263b" : v === REC ? "#c9962f" : "#e6e0d6"}`, background: v === d.amt ? "#fbf3e0" : "#ffffff", color: "#15263b", font: "800 18px var(--font-manrope)", cursor: "pointer", textAlign: "left" }}>
+                {rub(v)}
+                <span style={{ fontSize: "11px", fontWeight: 700, color: v < REC ? "#8a2c2c" : v === REC ? "#7b5a12" : "#5a4a3c" }}>{sub}</span>
               </button>
-              <span style={{ flex: 1, height: "48px", borderRadius: "12px", border: "1.5px solid #15263b", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", font: "800 18px var(--font-manrope)", letterSpacing: 0, color: "#15263b" }} data-testid="gift-amount">
-                {rub(d.amt)}
+            ))}
+          </div>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: "10px", flexWrap: "wrap" }}>
+            <div className="f" style={{ flex: "0 0 220px" }}>
+              СВОЯ СУММА
+              <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                <button type="button" aria-label="Уменьшить сумму" onClick={() => set({ amt: Math.max(500, d.amt - 500) })} style={{ width: "40px", height: "48px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" }}>
+                  −
+                </button>
+                <span style={{ flex: 1, height: "48px", borderRadius: "12px", border: "1.5px solid #15263b", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", font: "800 18px var(--font-manrope)", letterSpacing: 0, color: "#15263b" }} data-testid="gift-amount">
+                  {rub(d.amt)}
+                </span>
+                <button type="button" aria-label="Увеличить сумму" onClick={() => set({ amt: Math.min(200_000, d.amt + 500) })} style={{ width: "40px", height: "48px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" }}>
+                  +
+                </button>
               </span>
-              <button type="button" aria-label="Увеличить сумму" onClick={() => set({ amt: Math.min(200_000, d.amt + 500) })} style={{ width: "40px", height: "48px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "800 18px var(--font-manrope)", cursor: "pointer" }}>
-                +
-              </button>
-            </span>
+            </div>
+            <span style={{ flex: "1 1 220px", padding: "10px 12px", borderRadius: "12px", background: d.amt < REC ? "#fbebeb" : "#e5f4e4", fontSize: "14px", lineHeight: "18px" }}>{hint}</span>
           </div>
-          <span style={{ flex: "1 1 220px", padding: "10px 12px", borderRadius: "12px", background: d.amt < REC ? "#fbebeb" : "#e5f4e4", fontSize: "14px", lineHeight: "18px" }}>{hint}</span>
-        </div>
 
-        <h2>Кому дарим</h2>
-        <div className="grid2" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "12px" }}>
-          <label className="f">
-            ИМЯ ПОЛУЧАТЕЛЯ
-            <input value={d.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} placeholder="Олег" required />
-          </label>
-          <label className="f">
-            ТЕЛЕФОН ПОЛУЧАТЕЛЯ *
-            <input value={d.phone} onChange={(e) => set({ phone: e.target.value })} type="tel" inputMode="tel" placeholder="+7 900 000-00-00" required />
-          </label>
-        </div>
-        <span className="muted" style={{ fontSize: "12px", lineHeight: "17px" }}>
-          Сертификат привязываем к этому номеру. По нему получатель войдёт в кабинет и увидит подарок. Ошиблись — номер можно поменять, пока подарок не активирован.
-        </span>
-        <span className="tag">КУДА ОТПРАВИТЬ ОТКРЫТКУ С КОДОМ</span>
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <button type="button" aria-pressed={d.tgt === "recipient"} onClick={() => set({ tgt: "recipient" })} style={chip(d.tgt === "recipient")}>
-            На почту получателя
-          </button>
-          <button type="button" aria-pressed={d.tgt === "buyer"} onClick={() => set({ tgt: "buyer" })} style={chip(d.tgt === "buyer")}>
-            Мне — вручу сам
-          </button>
-        </div>
-        <label className="f">
-          {d.tgt === "recipient" ? "ПОЧТА ПОЛУЧАТЕЛЯ" : "ВАША ПОЧТА"}
-          <input value={d.email} onChange={(e) => set({ email: e.target.value })} type="email" placeholder={d.tgt === "recipient" ? "oleg@mail.ru" : "marina@mail.ru"} />
-        </label>
-        <span className="muted" style={{ fontSize: "12px", lineHeight: "17px" }}>
-          {d.tgt === "recipient" ? "Открытка придёт получателю вместе с SMS. Почта не обязательна — хватит телефона." : "Открытку пришлём вам — распечатайте и вручите. Получателю придёт только SMS о подарке, в выбранное время."}
-        </span>
-        <span className="tag">КОГДА ВРУЧИТЬ</span>
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <button type="button" aria-pressed={d.when === "now"} onClick={() => set({ when: "now" })} style={chip(d.when === "now")}>
-            Сразу после оплаты
-          </button>
-          <button type="button" aria-pressed={d.when === "date"} onClick={() => set({ when: "date" })} style={chip(d.when === "date")}>
-            В день праздника
-          </button>
-        </div>
-        {d.when === "date" && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))", gap: "12px" }}>
+          <h2>Кому дарим</h2>
+          <div className="grid2" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "12px" }}>
             <label className="f">
-              ДАТА
-              <input type="date" value={d.date} onChange={(e) => set({ date: e.target.value })} />
+              ИМЯ ПОЛУЧАТЕЛЯ
+              <input value={d.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} placeholder="Олег" required />
             </label>
             <label className="f">
-              ВРЕМЯ
-              <input type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} />
+              ТЕЛЕФОН ПОЛУЧАТЕЛЯ *
+              <input value={d.phone} onChange={(e) => set({ phone: e.target.value })} type="tel" inputMode="tel" placeholder="+7 900 000-00-00" required />
             </label>
           </div>
-        )}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "12px" }}>
-          <label className="f">
-            ОТ КОГО
-            <input value={d.from} onChange={(e) => set({ from: e.target.value })} maxLength={60} placeholder="Марина" />
-          </label>
-          <label className="f">
-            ВАШ ТЕЛЕФОН
-            <input value={loggedIn ? buyerPhone : ""} readOnly placeholder="подтвердим по SMS при оплате" aria-label="Ваш телефон" />
-          </label>
-        </div>
-        <label className="f">
-          ПОЖЕЛАНИЕ
-          <textarea value={d.wish} onChange={(e) => set({ wish: e.target.value })} maxLength={300} rows={3} style={{ height: "auto", minHeight: "88px", padding: "12px 14px" }} />
-        </label>
-        <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "14px", lineHeight: "18px" }}>
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: "18px", height: "18px", accentColor: "#15263b" }} />
-          <span>
-            Согласен с <a href="/legal/offer-client">офертой</a> и подтверждаю, что получатель согласен получить SMS о подарке на этот номер
+          <span className="muted" style={{ fontSize: "12px", lineHeight: "17px" }}>
+            Сертификат привязываем к этому номеру. По нему получатель войдёт в кабинет и увидит подарок. Ошиблись — номер можно поменять, пока подарок не активирован.
           </span>
-        </label>
-        {error && (
-          <p role="alert" data-testid="form-error" style={{ margin: 0, padding: "10px 12px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600, fontSize: "14px" }}>
-            {error}
-          </p>
-        )}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", flexWrap: "wrap", paddingTop: "8px", borderTop: "1px solid #e6e0d6" }}>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <strong style={{ fontSize: "28px" }}>{rub(d.amt)}</strong>
-            <span className="muted" style={{ fontSize: "14px" }}>можно тратить частями · действует 12 месяцев</span>
-          </div>
-          {done ? (
-            <span style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", padding: "0 20px", borderRadius: "12px", background: "#e5f4e4", color: "#2f5a3a", fontWeight: 800 }} data-testid="gift-paid">
-              ✓ Оплачено — сертификат {done}
-            </span>
-          ) : (
-            <button type="submit" className="pbtn" disabled={busy || (loggedIn && !consent)} style={{ border: 0, cursor: "pointer", opacity: busy || (loggedIn && !consent) ? 0.6 : 1 }}>
-              {loggedIn ? `Оплатить ${rub(d.amt)}` : `Войти и оплатить ${rub(d.amt)}`}
+          <span className="tag">КУДА ОТПРАВИТЬ ОТКРЫТКУ С КОДОМ</span>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <button type="button" aria-pressed={d.tgt === "recipient"} onClick={() => set({ tgt: "recipient" })} style={chip(d.tgt === "recipient")}>
+              На почту получателя
             </button>
+            <button type="button" aria-pressed={d.tgt === "buyer"} onClick={() => set({ tgt: "buyer" })} style={chip(d.tgt === "buyer")}>
+              Мне — вручу сам
+            </button>
+          </div>
+          <label className="f">
+            {d.tgt === "recipient" ? "ПОЧТА ПОЛУЧАТЕЛЯ" : "ВАША ПОЧТА"}
+            <input value={d.email} onChange={(e) => set({ email: e.target.value })} type="email" placeholder={d.tgt === "recipient" ? "oleg@mail.ru" : "marina@mail.ru"} />
+          </label>
+          <span className="muted" style={{ fontSize: "12px", lineHeight: "17px" }}>
+            {d.tgt === "recipient" ? "Открытка придёт получателю вместе с SMS. Почта не обязательна — хватит телефона." : "Открытку пришлём вам — распечатайте и вручите. Получателю придёт только SMS о подарке, в выбранное время."}
+          </span>
+          <span className="tag">КОГДА ВРУЧИТЬ</span>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <button type="button" aria-pressed={d.when === "now"} onClick={() => set({ when: "now" })} style={chip(d.when === "now")}>
+              Сразу после оплаты
+            </button>
+            <button type="button" aria-pressed={d.when === "date"} onClick={() => set({ when: "date" })} style={chip(d.when === "date")}>
+              В день праздника
+            </button>
+          </div>
+          {d.when === "date" && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))", gap: "12px" }}>
+              <label className="f">
+                ДАТА
+                <input type="date" value={d.date} onChange={(e) => set({ date: e.target.value })} />
+              </label>
+              <label className="f">
+                ВРЕМЯ
+                <input type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} />
+              </label>
+            </div>
           )}
-        </div>
-        <span className="muted" style={{ fontSize: "12px", lineHeight: "17px" }}>
-          Тестовый режим оплаты: деньги не списываются. Пока получатель не активировал сертификат, можно вернуть деньги в кабинете. Минимальной суммы нет, рекомендуем от {rub(REC)}.
-        </span>
-        {done && (
-          <a href="/account/certificates" style={{ fontWeight: 700 }}>
-            Открыть «Мои сертификаты» →
-          </a>
-        )}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "12px" }}>
+            <label className="f">
+              ОТ КОГО
+              <input value={d.from} onChange={(e) => set({ from: e.target.value })} maxLength={60} placeholder="Марина" />
+            </label>
+            <label className="f">
+              ВАШ ТЕЛЕФОН
+              <input value={loggedIn ? buyerPhone : ""} readOnly placeholder="подтвердим по SMS при оплате" aria-label="Ваш телефон" />
+            </label>
+          </div>
+          <label className="f">
+            ПОЖЕЛАНИЕ
+            <textarea value={d.wish} onChange={(e) => set({ wish: e.target.value })} maxLength={300} rows={3} style={{ height: "auto", minHeight: "88px", padding: "12px 14px" }} />
+          </label>
+          <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "14px", lineHeight: "18px" }}>
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: "18px", height: "18px", accentColor: "#15263b" }} />
+            <span>
+              Согласен с <a href="/legal/offer-client">офертой</a> и подтверждаю, что получатель согласен получить SMS о подарке на этот номер
+            </span>
+          </label>
+          {error && (
+            <p role="alert" data-testid="form-error" style={{ margin: 0, padding: "10px 12px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600, fontSize: "14px" }}>
+              {error}
+            </p>
+          )}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", flexWrap: "wrap", paddingTop: "8px", borderTop: "1px solid #e6e0d6" }}>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <strong style={{ fontSize: "28px" }}>{rub(d.amt)}</strong>
+              <span className="muted" style={{ fontSize: "14px" }}>можно тратить частями · действует 12 месяцев</span>
+            </div>
+            {done ? (
+              <span style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", padding: "0 20px", borderRadius: "12px", background: "#e5f4e4", color: "#2f5a3a", fontWeight: 800 }} data-testid="gift-paid">
+                ✓ Оплачено — сертификат {done}
+              </span>
+            ) : (
+              <button type="submit" className="pbtn" disabled={busy || (loggedIn && !consent)} style={{ border: 0, cursor: "pointer", opacity: busy || (loggedIn && !consent) ? 0.6 : 1 }}>
+                {loggedIn ? `Оплатить ${rub(d.amt)}` : `Войти и оплатить ${rub(d.amt)}`}
+              </button>
+            )}
+          </div>
+          <span className="muted" style={{ fontSize: "12px", lineHeight: "17px" }}>
+            Тестовый режим оплаты: деньги не списываются. Пока получатель не активировал сертификат, можно вернуть деньги в кабинете. Минимальной суммы нет, рекомендуем от {rub(REC)}.
+          </span>
+          {done && (
+            <a href="/account/certificates" style={{ fontWeight: 700 }}>
+              Открыть «Мои сертификаты» →
+            </a>
+          )}
+        </HydrationGate>
       </form>
 
       <div style={{ flex: "1 1 360px", minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }} aria-label="Так это увидит получатель">

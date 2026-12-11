@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/components/ui";
@@ -32,33 +33,35 @@ export function PayoutDetailsForm({ role, hasDetails }: { role: "owner" | "drive
         void save();
       }}
     >
-      <label className="f">
-        ПОЛУЧАТЕЛЬ
-        <input value={d.holder} onChange={(e) => setD({ ...d, holder: e.target.value })} placeholder="ООО «Бани Истры» или ФИО" required />
-      </label>
-      <label className="f">
-        РАСЧЁТНЫЙ СЧЁТ
-        <input value={d.account} onChange={(e) => setD({ ...d, account: e.target.value })} inputMode="numeric" placeholder="20 цифр" required />
-      </label>
-      <label className="f">
-        БИК
-        <input value={d.bik} onChange={(e) => setD({ ...d, bik: e.target.value })} inputMode="numeric" placeholder="9 цифр" required />
-      </label>
-      <label className="f">
-        БАНК
-        <input value={d.bank} onChange={(e) => setD({ ...d, bank: e.target.value })} placeholder="Сбербанк" required />
-      </label>
-      <button type="submit" className="pbtn dark">
-        Сохранить реквизиты
-      </button>
-      <button type="button" className="pbtn line" onClick={() => setOpen(false)}>
-        Отмена
-      </button>
-      {err && (
-        <p role="alert" style={{ gridColumn: "1 / -1", margin: 0, color: "#8a2c2c", fontWeight: 700 }}>
-          {err}
-        </p>
-      )}
+      <HydrationGate>
+        <label className="f">
+          ПОЛУЧАТЕЛЬ
+          <input value={d.holder} onChange={(e) => setD({ ...d, holder: e.target.value })} placeholder="ООО «Бани Истры» или ФИО" required />
+        </label>
+        <label className="f">
+          РАСЧЁТНЫЙ СЧЁТ
+          <input value={d.account} onChange={(e) => setD({ ...d, account: e.target.value })} inputMode="numeric" placeholder="20 цифр" required />
+        </label>
+        <label className="f">
+          БИК
+          <input value={d.bik} onChange={(e) => setD({ ...d, bik: e.target.value })} inputMode="numeric" placeholder="9 цифр" required />
+        </label>
+        <label className="f">
+          БАНК
+          <input value={d.bank} onChange={(e) => setD({ ...d, bank: e.target.value })} placeholder="Сбербанк" required />
+        </label>
+        <button type="submit" className="pbtn dark">
+          Сохранить реквизиты
+        </button>
+        <button type="button" className="pbtn line" onClick={() => setOpen(false)}>
+          Отмена
+        </button>
+        {err && (
+          <p role="alert" style={{ gridColumn: "1 / -1", margin: 0, color: "#8a2c2c", fontWeight: 700 }}>
+            {err}
+          </p>
+        )}
+      </HydrationGate>
     </form>
   );
 }

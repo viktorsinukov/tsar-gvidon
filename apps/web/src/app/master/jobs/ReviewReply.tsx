@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/components/ui";
@@ -24,10 +25,12 @@ export function ReviewReply({ id }: { id: string }) {
         if (r.ok) router.refresh();
       }}
     >
-      <input aria-label="Ответ на отзыв" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} style={{ flex: 1, minHeight: "44px", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6" }} />
-      <button type="submit" className="pbtn dark" disabled={text.trim().length < 2}>
-        Отправить ответ
-      </button>
+      <HydrationGate>
+        <input aria-label="Ответ на отзыв" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} style={{ flex: 1, minHeight: "44px", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6" }} />
+        <button type="submit" className="pbtn dark" disabled={text.trim().length < 2}>
+          Отправить ответ
+        </button>
+      </HydrationGate>
     </form>
   );
 }
