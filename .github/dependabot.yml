@@ -8,6 +8,17 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+      # Пакеты, которые обновляются только вместе — иначе каждый PR по отдельности красный
+      eslint:
+        patterns: ["eslint", "@eslint/*"]
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
+      next:
+        patterns: ["next", "@next/*", "eslint-config-next"]
+    ignore:
+      # Типы Node — в той же мажорной версии, что и среда выполнения (Node 22 LTS)
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
