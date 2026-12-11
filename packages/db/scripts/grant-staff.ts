@@ -7,7 +7,7 @@
  *
  * Пользователь должен хотя бы раз войти на сайт по SMS. Каждое действие пишется в журнал.
  */
-import { PrismaClient, StaffRole } from "@prisma/client";
+import { prisma, StaffRole } from "../src/index";
 
 const ROLES = Object.values(StaffRole);
 
@@ -20,7 +20,6 @@ async function main() {
     process.exit(2);
   }
   const role = roleArg as StaffRole;
-  const prisma = new PrismaClient();
   try {
     const user = await prisma.user.findUnique({ where: { phone } });
     if (!user) {

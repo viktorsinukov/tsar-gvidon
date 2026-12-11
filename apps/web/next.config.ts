@@ -21,9 +21,9 @@ const config: NextConfig = {
   // Автономная сборка для контейнера: только нужные файлы, без node_modules целиком.
   output: "standalone",
   outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
-  // Движок Prisma в pnpm-монорепозитории трассировщик сам не находит.
+  // Prisma 7: среда выполнения клиента (с wasm-компилятором запросов) — трассировщик в pnpm-монорепозитории сам её не находит.
   outputFileTracingIncludes: {
-    "/**": ["../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**"],
+    "/**": ["../../node_modules/.pnpm/@prisma+client*/node_modules/@prisma/client/runtime/**"],
   },
   experimental: {
     // Фото до 10 МБ проходят через proxy (src/proxy.ts) целиком.
@@ -35,7 +35,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@gvidon/shared", "@gvidon/db"],
-  serverExternalPackages: ["@prisma/client"],
+  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -46,7 +46,8 @@
 
 | Переменная | Откуда | Пример / примечание |
 |---|---|---|
-| `DATABASE_URL` | Lockbox | `postgresql://…?sslmode=verify-full` |
+| `DATABASE_URL` | Lockbox | `postgresql://…?sslmode=verify-full&sslrootcert=/путь/к/root.crt` — с Prisma 7 к базе ходит драйвер pg: сертификат Яндекс Облака указывается в адресе (`sslrootcert`) или через `NODE_EXTRA_CA_CERTS`, иначе ошибка P1010 |
+| `DATABASE_POOL_MAX` | переменная | необязательно: соединений с базой на один контейнер, по умолчанию 10 |
 | `APP_ORIGIN` | конфиг | `https://staging.gvidon.ru` |
 | `OTP_PEPPER`, `SESSION_SECRET` | Lockbox | `openssl rand -base64 48` |
 | `DATA_ENCRYPTION_KEYS` | Lockbox | `1:<openssl rand -base64 32>` |

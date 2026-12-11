@@ -47,7 +47,7 @@ jobs:
             pnpm install --no-frozen-lockfile
             mkdir -p packages/db/prisma/migrations/20261205000000_init
             pnpm --filter @gvidon/db exec prisma migrate diff \
-              --from-empty --to-schema-datamodel prisma/schema.prisma --script \
+              --from-empty --to-schema prisma/schema.prisma --script \
               > packages/db/prisma/migrations/20261205000000_init/migration.sql
           fi
       - name: Документация API и карта кнопок из кода
@@ -124,7 +124,7 @@ jobs:
           if ! ls packages/db/prisma/migrations | grep -q '_init$'; then
             mkdir -p packages/db/prisma/migrations/20261205000000_init
             pnpm --filter @gvidon/db exec prisma migrate diff \
-              --from-empty --to-schema-datamodel prisma/schema.prisma --script \
+              --from-empty --to-schema prisma/schema.prisma --script \
               > packages/db/prisma/migrations/20261205000000_init/migration.sql
           fi
       - name: Объектное хранилище (SeaweedFS, S3-совместимое)
@@ -142,7 +142,7 @@ jobs:
         run: |
           code=0
           out=$(cd packages/db && ./node_modules/.bin/prisma migrate diff \
-            --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code 2>&1) || code=$?
+            --from-config-datasource --to-schema prisma/schema.prisma --exit-code 2>&1) || code=$?
           echo "$out"
           if [ "$code" = "2" ]; then
             unexpected=$(echo "$out" | grep -E '^\s+\[[-+*]\]' | grep -vE 'index on columns \((base_point|delivery_zone)\)' || true)
