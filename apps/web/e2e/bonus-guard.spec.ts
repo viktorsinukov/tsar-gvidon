@@ -16,11 +16,19 @@ test.describe("Бонусный баланс защищён базой", () => {
     const ctx = await browser.newContext(headers);
     const inviterPhone = randomPhone();
     const clientPhone = randomPhone();
-    await login(await inviterCtx.newPage(), inviterPhone);
+    // Ждём завершения входа: аккаунт создаётся ответом сервера, а не нажатием кнопки
+    const inviterPage = await inviterCtx.newPage();
+    await login(inviterPage, inviterPhone);
+    await expect(inviterPage).toHaveURL(/\/account$/);
     await inviterCtx.close();
-    await login(await ctx.newPage(), clientPhone);
+    const clientPage = await ctx.newPage();
+    await login(clientPage, clientPhone);
+    await expect(clientPage).toHaveURL(/\/account$/);
     const inviter = sqlValue(`SELECT id FROM users WHERE phone = '+7${inviterPhone}'`);
     const client = sqlValue(`SELECT id FROM users WHERE phone = '+7${clientPhone}'`);
+    // Без найденных пользователей проверки «нельзя» прошли бы впустую
+    expect(inviter).toMatch(/^[0-9a-f-]{36}$/);
+    expect(client).toMatch(/^[0-9a-f-]{36}$/);
     const insert = (kind: string, amount: number, key: string, order = "NULL") =>
       `INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key, order_id) VALUES (gen_random_uuid(), '${client}', ${amount}, '${kind}', '${key}', ${order})`;
 
