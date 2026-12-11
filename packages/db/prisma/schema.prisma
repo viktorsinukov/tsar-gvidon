@@ -452,6 +452,8 @@ model Order {
   // Заказ из одной корзины: баня + чан/купель того же владельца на те же даты — общая оплата
   groupId       String?     @map("group_id") @db.Uuid
   paymentId     String?     @map("payment_id") @db.Uuid
+  // Напоминание «пора снова в баню» через 11 месяцев — только с согласием на рекламу, один раз на заказ
+  repeatRemindedAt DateTime? @map("repeat_reminded_at") @db.Timestamptz(3)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   version       Int         @default(0) // оптимистичная блокировка
@@ -596,7 +598,7 @@ model BonusTx {
   id             String   @id @default(uuid()) @db.Uuid
   userId         String   @map("user_id") @db.Uuid
   amount         Int
-  kind           String   // referral_welcome | referral_inviter | spend | refund | expire
+  kind           String   // referral_welcome | referral_inviter | ad_welcome | consent_bonus | spend | refund | expire
   orderId        String?  @map("order_id") @db.Uuid
   idempotencyKey String   @unique @map("idempotency_key")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

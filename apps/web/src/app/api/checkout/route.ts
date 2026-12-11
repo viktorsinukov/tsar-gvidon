@@ -8,6 +8,7 @@ import { spendable } from "@/server/certificates";
 import { bonusBalance } from "@/server/referral";
 import { currentSession } from "@/server/session";
 import { audit } from "@/server/staff";
+import { giveMarketingConsent } from "@/server/marketing";
 import { cookies } from "next/headers";
 import { env } from "@/server/env";
 import { paymentProvider, sandboxProvider } from "@/server/pay/provider";
@@ -33,6 +34,8 @@ const Body = z
     useBonus: z.boolean().default(false),
     certId: z.string().uuid().nullable().default(null),
     consent: z.literal(true),
+    // Согласие на рекламу — необязательно и отдельно от оферты (38-ФЗ ст. 18)
+    marketing: z.boolean().default(false),
   })
   .strict();
 
@@ -80,6 +83,8 @@ export async function POST(req: Request) {
   const provider = e2eSandbox ? sandboxProvider() : paymentProvider();
   const r = await placeCart(session.userId, input, { method: d.method, bonus, cert, certId: d.certId }, { provider });
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: STATUS[r.error] ?? 422, headers: noStore });
+  // Бонус за согласие — после оформления: тратится уже на следующий заказ
+  if (d.marketing) await giveMarketingConsent(session.userId, hashIp(clientIp(req.headers)));
   await audit(session.userId, r.confirmationUrl ? "checkout.started" : "checkout.paid", hashIp(clientIp(req.headers)), { orders: r.ids.length, method: d.method, provider: provider.name }, { type: "order_group", id: r.groupId });
   return NextResponse.json({ ok: true, groupId: r.groupId, ids: r.ids, confirmationUrl: r.confirmationUrl }, { status: 201, headers: noStore });
 }

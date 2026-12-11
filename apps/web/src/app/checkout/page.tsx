@@ -16,6 +16,7 @@ import { ratingOf } from "@/server/reviews";
 import { currentSession } from "@/server/session";
 import { LoginForm } from "../login/LoginForm";
 import { PayStep, StepOneNext } from "./steps";
+import { marketingOffer } from "@/server/marketing";
 
 export const metadata: Metadata = { title: "Оформление брони" };
 export const dynamic = "force-dynamic";
@@ -91,6 +92,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const sched = cancellationSchedule(deliveryAt, total);
   const c = DEFAULT_SETTINGS.cancellation;
   const bonus = session ? await bonusBalance(session.userId) : 0;
+  const marketing = session ? await marketingOffer(session.userId) : { consented: true, bonus: 0 };
   const certs = session ? await spendable(session.userId) : [];
   const site = bath.checklist.main?.site_size;
   const access = bath.checklist.main?.access;
@@ -322,7 +324,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                     )}
                   </div>
                 </section>
-                <PayStep payload={payload} total={total} bonusBalance={bonus} backHref={self({}, 1)} certs={certs.map((c) => ({ id: c.id, code: c.code, balance: c.balance }))} />
+                <PayStep payload={payload} total={total} bonusBalance={bonus} backHref={self({}, 1)} certs={certs.map((c) => ({ id: c.id, code: c.code, balance: c.balance }))} marketing={marketing} />
               </>
             )}
           </div>

@@ -194,15 +194,17 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
                         <td>{o.status === "completed" ? <span className={held ? "pill bad" : "pill ok"}>{held ?? "возвращён"}</span> : <span className="pill bad">{o.status === "breached" ? "срыв — деньги вернули" : "отменён"}</span>}</td>
                         <td>{o.review ? <span style={{ color: "#c9962f", letterSpacing: "2px" }}>{"★".repeat(o.review.rating) + "☆".repeat(5 - o.review.rating)}</span> : o.status === "completed" ? <span className="pill wait">ждёт{o.bath.reviewGift === "discount10" ? " · скидка 10 %" : o.bath.reviewGift === "brooms" ? " · веники" : ""}</span> : "—"}</td>
                         <td>
-                          {o.status === "completed" && !o.review ? (
-                            <a className="pbtn" href={`/account/orders/${o.id}#review`} style={{ minHeight: "44px" }}>
-                              Оставить отзыв
-                            </a>
-                          ) : (
-                            <a className="pbtn line" href={`/baths/${o.bath.id}`} style={{ minHeight: "44px" }}>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                            {o.status === "completed" && !o.review && (
+                              <a className="pbtn" href={`/account/orders/${o.id}#review`} style={{ minHeight: "44px" }}>
+                                Оставить отзыв
+                              </a>
+                            )}
+                            {/* Повторный заказ: та же баня и тот же адрес, остаётся выбрать даты */}
+                            <a className="pbtn line" href={`/baths/${o.bath.id}?${new URLSearchParams({ addr: o.addressText }).toString()}`} style={{ minHeight: "44px" }} data-testid="repeat-order">
                               Заказать снова
                             </a>
-                          )}
+                          </div>
                         </td>
                       </tr>
                     );

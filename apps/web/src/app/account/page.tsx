@@ -1,3 +1,4 @@
+import { marketingOffer } from "@/server/marketing";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@gvidon/db";
@@ -25,7 +26,7 @@ export default async function AccountPage() {
     spendable(s.userId),
     prisma.user.findUniqueOrThrow({ where: { id: s.userId }, select: { name: true, email: true, defaultAddress: true, notifyOff: true, referralCode: true } }),
     prisma.reviewGift.findMany({ where: { clientId: s.userId, usedOrderId: null }, orderBy: { createdAt: "asc" }, select: { kind: true, ownerId: true, createdAt: true } }),
-    prisma.consent.count({ where: { userId: s.userId, kind: "marketing", revokedAt: null } }),
+    marketingOffer(s.userId),
   ]);
   const owners = await prisma.user.findMany({ where: { id: { in: gifts.map((g) => g.ownerId) } }, select: { id: true, name: true } });
   const gift = gifts[0];
@@ -80,7 +81,7 @@ export default async function AccountPage() {
           </a>
         </section>
       </div>
-      <ProfileForm initial={{ name: user.name ?? "", email: user.email ?? "", defaultAddress: user.defaultAddress ?? "", statusNotify: notifyEnabled(user.notifyOff, "order_status", "sms"), marketing: marketing > 0 }} phone={maskPhone(s.phone)} />
+      <ProfileForm initial={{ name: user.name ?? "", email: user.email ?? "", defaultAddress: user.defaultAddress ?? "", statusNotify: notifyEnabled(user.notifyOff, "order_status", "sms"), marketing: marketing.consented }} phone={maskPhone(s.phone)} consentBonus={marketing.bonus} />
 
       <section className="card" aria-label="Роли и кабинеты">
         <h2>Роли и кабинеты</h2>
