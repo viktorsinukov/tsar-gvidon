@@ -2501,6 +2501,10 @@
                   "consent": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "marketing": {
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -2517,7 +2521,8 @@
                   "method",
                   "useBonus",
                   "certId",
-                  "consent"
+                  "consent",
+                  "marketing"
                 ],
                 "additionalProperties": false
               }

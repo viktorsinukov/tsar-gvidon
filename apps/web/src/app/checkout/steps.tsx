@@ -59,12 +59,14 @@ const PAYS = [
 ] as const;
 
 /** Шаг 3: способ оплаты, бонусы, согласие и «Оплатить». */
-export function PayStep({ payload, total, bonusBalance, backHref, certs }: { payload: Record<string, unknown>; total: number; bonusBalance: number; backHref: string; certs: { id: string; code: string; balance: number }[] }) {
+export function PayStep({ payload, total, bonusBalance, backHref, certs, marketing = { consented: true, bonus: 0 } }: { payload: Record<string, unknown>; total: number; bonusBalance: number; backHref: string; certs: { id: string; code: string; balance: number }[]; marketing?: { consented: boolean; bonus: number } }) {
   const router = useRouter();
   const [method, setMethod] = useState<(typeof PAYS)[number][0] | "certificate">(certs.length ? "certificate" : "card");
   const [certId, setCertId] = useState<string | null>(certs[0]?.id ?? null);
   const [bonus, setBonus] = useState(false);
   const [consent, setConsent] = useState(false);
+  // Согласие на рекламу — отдельная пустая галочка, клиент ставит её сам (38-ФЗ ст. 18)
+  const [ads, setAds] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bonusUse = bonus ? Math.min(bonusBalance, total) : 0;
@@ -75,7 +77,7 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
   async function submit() {
     setBusy(true);
     setError(null);
-    const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, method, useBonus: bonus, consent, certId: method === "certificate" ? certId : null }) });
+    const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, method, useBonus: bonus, consent, marketing: ads, certId: method === "certificate" ? certId : null }) });
     const d = (await r.json().catch(() => ({}))) as { groupId?: string; error?: string; confirmationUrl?: string | null };
     if (!r.ok || !d.groupId) {
       setBusy(false);
@@ -158,6 +160,14 @@ export function PayStep({ payload, total, bonusBalance, backHref, certs }: { pay
           Согласен с <a href="/legal/offer-client">офертой</a>, правилами залога и этой бани
         </span>
       </label>
+      {!marketing.consented && (
+        <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "14px", lineHeight: "20px" }} data-testid="marketing-consent">
+          <input type="checkbox" checked={ads} onChange={(e) => setAds(e.target.checked)} style={{ width: "20px", height: "20px", accentColor: "#15263b", marginTop: "1px" }} />
+          <span>
+            Присылать акции и напоминания по SMS и почте{marketing.bonus > 0 ? <strong> — +{rub(marketing.bonus)} бонусами на следующий заказ</strong> : null}. Необязательно, отписаться можно в профиле в любой момент
+          </span>
+        </label>
+      )}
       {error && (
         <p role="alert" data-testid="form-error" style={{ margin: 0, padding: "10px 14px", borderRadius: "12px", background: "#fbebeb", color: "#8a2c2c", fontWeight: 600 }}>
           {error}

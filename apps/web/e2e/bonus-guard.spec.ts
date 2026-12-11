@@ -65,6 +65,20 @@ test.describe("Бонусный баланс защищён базой", () => {
     sql(`UPDATE users SET referred_by_id = '${inviter}' WHERE id = '${client}'`);
     expect(() => sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) VALUES (gen_random_uuid(), '${inviter}', 100000, 'referral_inviter', 'ref_inviter:${client}')`)).toThrow();
 
+    // Бонус за согласие на рекламу (с 11.12.2026): только при действующем согласии, один раз, не больше 500 ₽
+    const consentBonus = (amount: number, key = `consent_bonus:${inviter}`) =>
+      `INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) VALUES (gen_random_uuid(), '${inviter}', ${amount}, 'consent_bonus', '${key}')`;
+    expect(() => sql(consentBonus(30000))).toThrow();
+    sql(`INSERT INTO consents (id, user_id, kind, version) VALUES (gen_random_uuid(), '${inviter}', 'marketing', 'marketing-2026-12')`);
+    expect(() => sql(consentBonus(50001))).toThrow();
+    expect(() => sql(consentBonus(30000, `consent_bonus:${client}`))).toThrow();
+    sql(consentBonus(30000));
+    expect(() => sql(consentBonus(30000))).toThrow();
+    // Отозвал и согласился снова — второго бонуса нет: ключ один на человека
+    sql(`UPDATE consents SET revoked_at = now() WHERE user_id = '${inviter}' AND kind = 'marketing'`);
+    expect(() => sql(consentBonus(30000))).toThrow();
+    expect(sqlValue(`SELECT sum(amount) FROM bonus_txs WHERE user_id = '${inviter}'`)).toBe("30000");
+
     // Историю не переписать: изменить, удалить, очистить таблицу
     expect(() => sql(`UPDATE bonus_txs SET amount = 999999 WHERE user_id = '${client}'`)).toThrow();
     expect(() => sql(`DELETE FROM bonus_txs WHERE user_id = '${client}'`)).toThrow();

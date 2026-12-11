@@ -3,10 +3,12 @@
 import { HydrationGate } from "@/components/HydrationGate";
 import { useState } from "react";
 import { api } from "@/components/ui";
+import { rub } from "@/lib/format";
 
 /** Профиль клиента: имя, почта для чеков, адрес по умолчанию, уведомления о статусе и предложения. */
-export function ProfileForm({ initial, phone }: { initial: { name: string; email: string; defaultAddress: string; statusNotify: boolean; marketing: boolean }; phone: string }) {
+export function ProfileForm({ initial, phone, consentBonus: offered = 0 }: { initial: { name: string; email: string; defaultAddress: string; statusNotify: boolean; marketing: boolean }; phone: string; consentBonus?: number }) {
   const [d, setD] = useState(initial);
+  const [consentBonus, setConsentBonus] = useState(offered);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const inp = { height: "44px", boxSizing: "border-box", padding: "0 12px", borderRadius: "12px", border: "1.5px solid #e6e0d6", background: "#ffffff", font: "700 16px var(--font-manrope)", color: "#15263b", letterSpacing: 0, width: "100%" } as const;
   return (
@@ -15,8 +17,10 @@ export function ProfileForm({ initial, phone }: { initial: { name: string; email
       aria-label="Профиль"
       onSubmit={async (e) => {
         e.preventDefault();
-        const r = await api<{ error?: string }>("/api/account/profile", "PATCH", d);
-        setMsg(r.ok ? { ok: true, text: "Профиль сохранён" } : { ok: false, text: "Проверьте имя и почту." });
+        const r = await api<{ error?: string; bonus?: number }>("/api/account/profile", "PATCH", d);
+        const bonus = r.data.bonus ?? 0;
+        if (bonus > 0) setConsentBonus(0);
+        setMsg(r.ok ? { ok: true, text: bonus > 0 ? `Профиль сохранён. Начислено ${rub(bonus)} бонусами` : "Профиль сохранён" } : { ok: false, text: "Проверьте имя и почту." });
       }}
     >
       <HydrationGate>
@@ -49,7 +53,7 @@ export function ProfileForm({ initial, phone }: { initial: { name: string; email
           <input type="checkbox" checked={d.statusNotify} onChange={(e) => setD({ ...d, statusNotify: e.target.checked })} /> SMS и пуш о статусе заказа
         </label>
         <label className="chk">
-          <input type="checkbox" checked={d.marketing} onChange={(e) => setD({ ...d, marketing: e.target.checked })} /> Предложения и скидки
+          <input type="checkbox" checked={d.marketing} onChange={(e) => setD({ ...d, marketing: e.target.checked })} /> Присылать акции и напоминания по SMS и почте{consentBonus > 0 ? ` — +${rub(consentBonus)} бонусами на следующий заказ` : ""}
         </label>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
           <button type="submit" className="pbtn dark">

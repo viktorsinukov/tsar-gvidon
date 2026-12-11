@@ -36,6 +36,7 @@ export * from "./billing/services";
 export * from "./billing/yookassa";
 export * from "./billing/bankExchange";
 export * from "./referral/rules";
+export * from "./marketing/repeat";
 export * from "./drivers/rules";
 export * from "./brand/catalog";
 export * from "./baths/extrasCatalog";

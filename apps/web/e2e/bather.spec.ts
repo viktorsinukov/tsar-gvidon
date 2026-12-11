@@ -58,7 +58,7 @@ test.describe("Банщик к заказу (прототипы 7.2 и 10.x)", (
     await client.getByLabel("Имя", { exact: true }).fill("Мария Клиентова");
     await client.getByLabel("Почта для чеков").fill("maria@example.com");
     await client.getByLabel("Адрес по умолчанию").fill("Истра, ул. Советская, 1");
-    await client.getByRole("checkbox", { name: /Предложения и скидки/ }).uncheck();
+    await client.getByRole("checkbox", { name: /Присылать акции и напоминания/ }).uncheck();
     await client.getByRole("button", { name: "Сохранить профиль" }).click();
     await expect(client.getByTestId("profile-message")).toHaveText("Профиль сохранён");
     await client.reload();

@@ -11,6 +11,7 @@ import { reconcilePayments, sweepUnpaid } from "@/server/pay/flow";
 import { alert } from "@/server/alerts";
 import { forwardSupportReplies } from "@/server/telegram";
 import { crmStaffReminders } from "@/server/crmReminders";
+import { remindRepeatOrders } from "@/server/marketing";
 
 export const runtime = "nodejs";
 
@@ -50,5 +51,7 @@ export async function GET(req: Request) {
   const now = new Date();
   const reconciled = (now.getUTCHours() === 0 && now.getUTCMinutes() === 7) || new URL(req.url).searchParams.get("reconcile") === "1" ? await step("сверка с ЮKassa", () => reconcilePayments()) : null;
   const certificates = await step("сертификаты", sweepCertificates);
-  return NextResponse.json({ ok: true, unpaid, supportTg, reminders, processed, accepted, charged, osago, purged, calendars, certificates, reconciled }, { headers: { "Cache-Control": "no-store" } });
+  // Напоминания о повторном заказе (реклама, только с согласием) — днём, с 11:00 до 12:00 МСК, или по ?repeat=1
+  const repeat = (now.getUTCHours() === 8 && now.getUTCMinutes() % 10 === 0) || new URL(req.url).searchParams.get("repeat") === "1" ? await step("напоминания о повторном заказе", () => remindRepeatOrders(now)) : null;
+  return NextResponse.json({ ok: true, unpaid, supportTg, reminders, processed, accepted, charged, osago, purged, calendars, certificates, reconciled, repeat }, { headers: { "Cache-Control": "no-store" } });
 }

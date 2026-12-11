@@ -46,6 +46,10 @@ export interface PlatformSettings {
     welcomeBonus: Kopecks;
     attributionDays: number;
   };
+  /** Согласие на рекламу (акции и напоминания): бонус один раз на человека, тратится на следующий заказ. */
+  marketing: {
+    consentBonus: Kopecks;
+  };
   certificate: {
     recommended: Kopecks;
     warnBelow: Kopecks;
@@ -97,6 +101,9 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   ads: {
     welcomeBonus: 100_000,
     attributionDays: 30,
+  },
+  marketing: {
+    consentBonus: 30_000,
   },
   certificate: {
     recommended: 1_000_000,

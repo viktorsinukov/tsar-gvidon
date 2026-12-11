@@ -5,6 +5,7 @@ import { sanitizeNotifyOff } from "@gvidon/shared";
 import { clientIp, hashIp } from "@/server/crypto";
 import { noStore, parseJson } from "@/server/http";
 import { currentSession } from "@/server/session";
+import { giveMarketingConsent, revokeMarketingConsent } from "@/server/marketing";
 
 const Body = z
   .object({
@@ -27,8 +28,7 @@ export async function PATCH(req: Request) {
   const keep = user.notifyOff.filter((k) => !k.startsWith("order_status:"));
   const off = sanitizeNotifyOff(d.statusNotify ? keep : [...keep, "order_status:sms", "order_status:push"]);
   await prisma.user.update({ where: { id: s.userId }, data: { name: d.name, email: d.email || null, defaultAddress: d.defaultAddress || null, notifyOff: off } });
-  const active = await prisma.consent.findFirst({ where: { userId: s.userId, kind: "marketing", revokedAt: null } });
-  if (d.marketing && !active) await prisma.consent.create({ data: { userId: s.userId, kind: "marketing", version: "marketing-2026-12", ipHash: hashIp(clientIp(req.headers)) } });
-  if (!d.marketing && active) await prisma.consent.updateMany({ where: { userId: s.userId, kind: "marketing", revokedAt: null }, data: { revokedAt: new Date() } });
-  return NextResponse.json({ ok: true }, { headers: noStore });
+  // Согласие на рекламу клиент отмечает сам; за первое согласие — бонус один раз (38-ФЗ ст. 18, решение 11.12.2026)
+  const bonus = d.marketing ? await giveMarketingConsent(s.userId, hashIp(clientIp(req.headers))) : (await revokeMarketingConsent(s.userId), 0);
+  return NextResponse.json({ ok: true, bonus }, { headers: noStore });
 }

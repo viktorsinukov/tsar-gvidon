@@ -55,8 +55,15 @@ test.describe("Этап 3: клиент находит и бронирует б�
     const pay = client.getByRole("button", { name: /^Оплатить/ });
     await expect(pay).toBeDisabled();
     await client.getByRole("checkbox", { name: /Согласен с офертой/ }).check();
+    // Согласие на рекламу — отдельная пустая галочка, оплату не блокирует; за первое согласие — 300 ₽ на следующий заказ
+    const ads = client.getByRole("checkbox", { name: /Присылать акции и напоминания/ });
+    await expect(ads).not.toBeChecked();
+    await expect(client.getByTestId("marketing-consent")).toContainText(/\+300\s₽ бонусами на следующий заказ/);
+    await ads.check();
     await pay.click();
     await expect(client).toHaveURL(/\/checkout\/done\?g=/);
+    expect(sqlValue(`SELECT count(*) FROM consents c JOIN users u ON u.id = c.user_id WHERE u.phone = '+7${clientPhone}' AND c.kind = 'marketing' AND c.revoked_at IS NULL`)).toBe("1");
+    expect(sqlValue(`SELECT amount FROM bonus_txs b JOIN users u ON u.id = b.user_id WHERE u.phone = '+7${clientPhone}' AND b.kind = 'consent_bonus'`)).toBe("30000");
     await expect(client.getByTestId("booking-sent")).toContainText("Бронь отправлена владельцу");
     await client.getByRole("link", { name: "Открыть личный кабинет" }).click();
 
