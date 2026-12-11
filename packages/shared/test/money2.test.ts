@@ -1,16 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { billingMonth, breachPenalty, cancelShare, lastClosedPeriod, ownerSettlement, periodByIndex, periodOf } from "../src/money/settlement";
-import { summarizePayout } from "../src/orders/commission";
+import { ownerNetForOrder, summarizePayout } from "../src/orders/commission";
 import { rank } from "../src/booking/ranking";
 import { decideAttach, inviterKind, shareLinks } from "../src/referral/rules";
 import { rub } from "../src/money/money";
 
-test("начисления владельцу: аренда + допы + доставка − комиссия по тарифу", () => {
+test("начисления владельцу: аренда + допы + доставка − комиссия по тарифу − 10 % с доставки", () => {
   const o = { id: "o1", rent: rub(18_000), extras: rub(2_000), delivery: rub(1_800), ownerDelivers: true };
   const start = ownerSettlement(o, "start");
-  assert.deepEqual(start.map((e) => [e.kind, e.amount]), [["rent", rub(18_000)], ["extras", rub(2_000)], ["delivery_leg", rub(1_800)], ["commission", rub(3_000)]]);
-  assert.equal(summarizePayout(start).total, rub(18_800)); // 21 800 − 15 % от 20 000
+  assert.deepEqual(start.map((e) => [e.kind, e.amount]), [["rent", rub(18_000)], ["extras", rub(2_000)], ["delivery_leg", rub(1_800)], ["commission", rub(3_000)], ["commission", rub(180)]]);
+  assert.equal(summarizePayout(start).total, rub(18_620)); // 21 800 − 15 % от 20 000 − 10 % от 1 800
+  // Доставку вёз водитель портала — у владельца комиссии с доставки нет (она в расчёте водителя)
+  assert.equal(summarizePayout(ownerSettlement({ ...o, delivery: 0, ownerDelivers: false }, "start")).total, rub(17_000));
+  assert.equal(ownerNetForOrder({ rent: rub(18_000), extras: rub(2_000), delivery: rub(1_800) }, "start"), rub(18_620));
   assert.equal(ownerSettlement(o, "priority").find((e) => e.kind === "commission")?.amount, rub(2_000));
   assert.equal(ownerSettlement(o, "brand").find((e) => e.kind === "commission")?.amount, rub(1_400));
   assert.ok(ownerSettlement({ ...o, extras: 0 }, "start").every((e) => e.kind !== "extras"));

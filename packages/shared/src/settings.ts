@@ -11,6 +11,8 @@ export type OwnerTariff = "brand" | "priority" | "start";
 export interface PlatformSettings {
   tariffs: Record<OwnerTariff, { commissionBp: BasisPoints; monthlyFee: Kopecks; searchLevel: 1 | 2 | 3 }>;
   driverCommissionBp: BasisPoints;
+  /** С доставки — всегда, кто бы ни вёз: водитель портала (из его суммы) или сам владелец (из его выплаты). */
+  deliveryCommissionBp: BasisPoints;
   batherCommissionBp: BasisPoints;
   cancellation: {
     /** Границы в часах до доставки. */
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     start: { commissionBp: 1_500, monthlyFee: 0, searchLevel: 3 },
   },
   driverCommissionBp: 1_000,
+  deliveryCommissionBp: 1_000,
   batherCommissionBp: 1_000,
   cancellation: {
     freeBeforeHours: 12,
