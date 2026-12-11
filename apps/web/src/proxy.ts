@@ -51,7 +51,7 @@ function requestIp(headers: Headers): string {
   return pickClientIp({ xff: headers.get("x-forwarded-for"), realIp: headers.get("x-real-ip"), trustedHops: trustedProxyHops(process.env.TRUST_PROXY) });
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   const ip = requestIp(req.headers);
 
@@ -119,7 +119,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  runtime: "nodejs",
   matcher: [
     {
       source: "/((?!_next/static|_next/image|favicon.ico).*)",

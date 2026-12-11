@@ -2,7 +2,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 // Статичные заголовки безопасности для всех ответов.
-// Content-Security-Policy с nonce выставляется в src/middleware.ts.
+// Content-Security-Policy с nonce выставляется в src/proxy.ts.
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -26,8 +26,8 @@ const config: NextConfig = {
     "/**": ["../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**"],
   },
   experimental: {
-    // Фото до 10 МБ проходят через middleware целиком.
-    middlewareClientMaxBodySize: "12mb",
+    // Фото до 10 МБ проходят через proxy (src/proxy.ts) целиком.
+    proxyClientMaxBodySize: "12mb",
   },
   // Метатеги (description, Open Graph, verification) — всегда в <head> исходного HTML, а не потоком в конце страницы:
   // так их видят любые поисковики, Lighthouse и превью ссылок в мессенджерах

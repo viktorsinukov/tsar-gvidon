@@ -42,7 +42,7 @@ export async function staffState(): Promise<StaffState> {
   return { kind: "ok", session, staffRoles, customRoles: custom.map((c) => c.role.name), perms };
 }
 
-/** Повторная проверка сети на сервере — на случай, если запрос обошёл middleware. */
+/** Повторная проверка сети на сервере — на случай, если запрос обошёл proxy (src/proxy.ts). */
 export function adminNetworkAllowed(headers: Headers): boolean {
   const nets = parseAllowlist(env().ADMIN_ALLOWED_IPS);
   return nets.length === 0 || ipAllowed(clientIp(headers), nets);
