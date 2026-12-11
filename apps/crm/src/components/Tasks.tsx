@@ -9,6 +9,7 @@ type Task = { id: string; title: string; kind: CrmTaskKind; dueAt: Date; doneAt:
 /** Список задач с кнопкой «Выполнено». back — куда вернуться после отметки. */
 export function TaskList({ tasks, back, overdueMark = false, testId }: { tasks: Task[]; back: string; overdueMark?: boolean; testId?: string }) {
   if (tasks.length === 0) return <p className="muted">Нет задач</p>;
+  // eslint-disable-next-line react-hooks/purity -- серверный компонент: отрисовывается один раз на запрос, «сейчас» — время запроса
   const now = Date.now();
   return (
     <ul className="feed" data-testid={testId}>
@@ -50,6 +51,7 @@ export function TaskList({ tasks, back, overdueMark = false, testId }: { tasks: 
 
 /** Форма новой задачи; по умолчанию — звонок завтра в 10:00 по Москве. */
 export function TaskForm({ dealId, contactId }: { dealId?: string; contactId?: string }) {
+  // eslint-disable-next-line react-hooks/purity -- серверный компонент: отрисовывается один раз на запрос, «сейчас» — время запроса
   const tomorrow = new Date(Date.now() + 3 * 3_600_000 + 86_400_000).toISOString().slice(0, 10);
   return (
     <form action={createTaskAction} className="inline" data-testid="task-form">

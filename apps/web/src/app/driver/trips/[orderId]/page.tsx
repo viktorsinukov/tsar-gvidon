@@ -16,6 +16,8 @@ export const metadata: Metadata = { title: "Рейс" };
 
 /** Рейс водителя: адреса, «В навигатор», телефон клиента за 3 ч, акты выдачи и забора по своему плечу. */
 export default async function DriverTrip({ params }: { params: Promise<{ orderId: string }> }) {
+  // eslint-disable-next-line react-hooks/purity -- серверный компонент: отрисовывается один раз на запрос, «сейчас» — время запроса
+  const now = Date.now();
   const d = await requireDriver();
   if (!d) notFound();
   await autoAcceptPickups();
@@ -81,7 +83,7 @@ export default async function DriverTrip({ params }: { params: Promise<{ orderId
           return (
             <div key={t.id} id="withdraw" className="card" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <p className="muted" style={{ margin: 0 }}>{t.leg === "delivery" ? "Доставка" : "Забор"}: не успеваете — откажитесь заранее, рейс вернётся в ленту.</p>
-              <DriverWithdraw tripId={t.id} paid={at.getTime() - Date.now() < DRIVER_FREE_WITHDRAW_HOURS * 3_600_000} />
+              <DriverWithdraw tripId={t.id} paid={at.getTime() - now < DRIVER_FREE_WITHDRAW_HOURS * 3_600_000} />
             </div>
           );
         })}
