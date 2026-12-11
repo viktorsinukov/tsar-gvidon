@@ -820,6 +820,61 @@
         }
       }
     },
+    "/api/admin/course/{id}": {
+      "patch": {
+        "summary": "Маркетинг: правка урока курса «Как приглашать гостей».",
+        "description": "Доступ: открыто.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "title",
+                  "body"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
     "/api/admin/crm": {
       "get": {
         "summary": "Пропуск в CRM живёт минуту и срабатывает один раз. */ const SSO_TTL_MS = 60_000; /** Переход из админки в CRM: сотрудник с правом «CRM» или «Входящие» получает одноразовый пропуск, CRM меняет его на свою сессию, привязанную к этой сессии админки (вход и 2FA — здесь, один раз).",
@@ -2550,6 +2605,33 @@
         "responses": {
           "200": {
             "description": "Готово"
+          }
+        }
+      }
+    },
+    "/api/course/{lessonId}": {
+      "post": {
+        "summary": "Партнёр отметил урок курса «Как приглашать гостей» пройденным.",
+        "description": "Доступ: вошедший пользователь.",
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "401": {
+            "description": "Нужен вход"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
           }
         }
       }

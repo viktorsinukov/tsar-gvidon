@@ -2,7 +2,7 @@
 
 Создаётся автоматически: `pnpm --filter @gvidon/web button-map`. В CI проверяется, что у каждой кнопки есть сквозной тест (`--check`).
 
-Всего кнопок: **229**, нажимаются в тестах: **222**, исключения с причиной: **7**, без теста: **0**.
+Всего кнопок: **231**, нажимаются в тестах: **224**, исключения с причиной: **7**, без теста: **0**.
 
 | Экран | Кнопка | Что делает | Тест |
 |---|---|---|---|
@@ -37,6 +37,7 @@
 | /admin/ads | Создать ссылку | отправка формы | ads.spec.ts |
 | /admin/brand | Доставлено на стоянку | обработчик send | owner-brand.spec.ts |
 | /admin/brand | Назначить поставку | обработчик send | owner-brand.spec.ts |
+| /admin/course | Сохранить: | отправка формы | course.spec.ts |
 | /admin/drivers | {approveLabel} | — | driver.spec.ts |
 | /admin/drivers | Вернуть | — | certificates.spec.ts, rental.spec.ts |
 | /admin/drivers | Заблокировать | — | buttons.spec.ts |
@@ -51,7 +52,7 @@
 | /admin/roles | {r.name} | — | rbac.spec.ts |
 | /admin/roles | + Новая роль | открыть / переключить на экране | rbac.spec.ts |
 | /admin/roles | Отмена | — | bather.spec.ts, buttons.spec.ts, money.spec.ts, owner-brand.spec.ts |
-| /admin/roles | Сохранить | — | bather.spec.ts, certificates.spec.ts, crm-calls.spec.ts, ical.spec.ts, marketing.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
+| /admin/roles | Сохранить | — | bather.spec.ts, certificates.spec.ts, course.spec.ts, crm-calls.spec.ts, ical.spec.ts, marketing.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
 | /admin/roles | Сохранить роль | — | rbac.spec.ts |
 | /admin/roles | Удалить роль … | — | rbac.spec.ts |
 | /baths/[id] | {c.name} | открыть / переключить на экране | booking.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts |
@@ -186,7 +187,7 @@
 | компонент drivers/LogisticsPanel.tsx | Отклонить | — | bather.spec.ts, buttons.spec.ts, owner-brand.spec.ts, owner.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Повезу сам | — | buttons.spec.ts |
 | компонент drivers/LogisticsPanel.tsx | Принять | — | booking.spec.ts, driver.spec.ts |
-| компонент drivers/ProfileForm.tsx | Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, crm-calls.spec.ts, ical.spec.ts, marketing.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
+| компонент drivers/ProfileForm.tsx | Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, course.spec.ts, crm-calls.spec.ts, ical.spec.ts, marketing.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Добавить | отправка формы | booking.spec.ts, buttons.spec.ts, cart.spec.ts, driver.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts |
 | компонент drivers/VehicleForm.tsx | Обновить | отправка формы | bather.spec.ts, buttons.spec.ts |
 | компонент map/OsmMap.tsx | … … рядом — приблизить | обработчик zoomTo | map.spec.ts |
@@ -212,7 +213,7 @@
 | компонент orders/Chat.tsx | Отправить | отправка формы | bather.spec.ts, booking.spec.ts, buttons.spec.ts, driver.spec.ts, owner.spec.ts, rental.spec.ts, requests.spec.ts |
 | компонент orders/ReviewForm.tsx | … из 5 | открыть / переключить на экране | rental.spec.ts |
 | компонент orders/ReviewForm.tsx | Оставить отзыв | отправка формы | bather.spec.ts, rental.spec.ts |
-| компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, crm-calls.spec.ts, demand.spec.ts, ical.spec.ts, marketing.spec.ts, money.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts, staff-telegram.spec.ts, telegram.spec.ts |
+| компонент owner/IcalPanel.tsx | Подключить / Сохранить | отправка формы | bather.spec.ts, certificates.spec.ts, course.spec.ts, crm-calls.spec.ts, demand.spec.ts, ical.spec.ts, marketing.spec.ts, money.spec.ts, notify.spec.ts, owner-brand.spec.ts, owner-logistics.spec.ts, owner.spec.ts, staff-telegram.spec.ts, telegram.spec.ts |
 | компонент owner/IcalPanel.tsx | Скопировано / Копировать | — | Буфер обмена; ссылка проверяется по тексту |
 | компонент owner/SummaryClient.tsx | Отклонить | открыть / переключить на экране | bather.spec.ts, buttons.spec.ts, owner-brand.spec.ts, owner.spec.ts |
 | компонент owner/SummaryClient.tsx | Отклонить заявку | — | buttons.spec.ts, owner-brand.spec.ts |
@@ -221,6 +222,7 @@
 | компонент owner/TelegramCard.tsx | Отключить | — | demand.spec.ts, money.spec.ts |
 | компонент owner/TelegramCard.tsx | Подключить Telegram | — | staff-telegram.spec.ts, telegram.spec.ts |
 | компонент referral/CopyButton.tsx | Скопировано / Копировать | — | Буфер обмена; ссылка проверяется по тексту |
+| компонент referral/CourseClient.tsx | Урок пройден: | — | course.spec.ts |
 | компонент referral/QrMaterials.tsx | {k.title} | открыть / переключить на экране | qr.spec.ts |
 | компонент referral/QrMaterials.tsx | Распечатать | печать | Печать системным диалогом; макеты проверяются в qr.spec |
 | компонент referral/QrMaterials.tsx | Скачать PNG | обработчик downloadStory | qr.spec.ts |
