@@ -21,6 +21,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     }),
     prisma.order.groupBy({ by: ["status"], _count: true }),
   ]);
+  // eslint-disable-next-line react-hooks/purity -- серверный компонент: отрисовывается один раз на запрос, «сейчас» — время запроса
   const now = Date.now();
   return (
     <>

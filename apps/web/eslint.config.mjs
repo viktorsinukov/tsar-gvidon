@@ -13,6 +13,9 @@ export default tseslint.config(
       ...nextPlugin.configs.recommended.rules,
       ...nextPlugin.configs["core-web-vitals"].rules,
       ...reactHooks.configs.recommended.rules,
+      // Правило для React Compiler, который мы не включаем: наши эффекты подхватывают данные из localStorage,
+      // браузера и сервера при открытии — это штатный приём. Пересмотреть при включении компилятора.
+      "react-hooks/set-state-in-effect": "off",
       "@next/next/no-html-link-for-pages": "off",
       // Безопасность: никакого выполнения строк как кода и вставки сырого HTML
       "no-eval": "error",

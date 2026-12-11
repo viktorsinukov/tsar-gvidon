@@ -206,7 +206,9 @@ export function BathWizard({ initial, initialStep, extras, brand, showExtras, tu
             if (before && (before.active !== c.on || before.price !== c.price)) await api(`/api/owner/extras/${c.id}`, "PATCH", { active: c.on, price: c.price });
           } else if (c.on) {
             const r = await api<{ id?: string }>("/api/owner/extras", "POST", { category: c.category, title: c.title, note: c.note, price: c.price });
-            if (r.ok && r.data.id) c.id = r.data.id;
+            // Новый id — через setCat, а не правкой объекта состояния: повторное сохранение не создаст дубль
+            const id = r.ok ? r.data.id : undefined;
+            if (id) setCat((prev) => prev.map((x) => (x.category === c.category && x.title === c.title ? { ...x, id } : x)));
           }
         }
       } else {

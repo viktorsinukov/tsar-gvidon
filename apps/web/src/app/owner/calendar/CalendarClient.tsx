@@ -41,7 +41,8 @@ const mskDate = (t: string) => new Date(new Date(t).getTime() + 3 * 3_600_000).t
  * «Отметить «занято»» — закрыть даты или свой заказ, список отметок со «Снять».
  */
 export function CalendarClient({ baths, initialBath }: { baths: { id: string; title: string }[]; initialBath?: string }) {
-  const today = new Date(Date.now() + 3 * 3_600_000);
+  // «Сегодня» по Москве — один раз при открытии, а не при каждой отрисовке
+  const [today] = useState(() => new Date(Date.now() + 3 * 3_600_000));
   const [year, setYear] = useState(today.getUTCFullYear());
   const [month, setMonth] = useState(today.getUTCMonth());
   const [blocks, setBlocks] = useState<Block[]>([]);
