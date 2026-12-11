@@ -28,6 +28,7 @@ test.describe("Повторные заказы", () => {
 
     // Клиент сам отмечает согласие в профиле — 300 ₽ на следующий заказ
     await client.goto("/account");
+    await client.getByLabel("Имя").fill("Мария");
     const consent = client.getByRole("checkbox", { name: /Присылать акции и напоминания/ });
     await expect(consent).not.toBeChecked();
     await expect(client.getByRole("form", { name: "Профиль" })).toContainText(/\+300\s₽ бонусами на следующий заказ/);
