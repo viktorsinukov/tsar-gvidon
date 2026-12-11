@@ -14,7 +14,7 @@ function requestIp(headers: Headers): string {
   return pickClientIp({ xff: headers.get("x-forwarded-for"), realIp: headers.get("x-real-ip"), trustedHops: trustedProxyHops(process.env.TRUST_PROXY) });
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   // События оператора телефонии приходят с его серверов: вместо списка сетей — секрет в заголовке (проверка в обработчике)
   const telephonyHook = /^\/api\/telephony\/(?!live$)[a-z]+$/.test(path);
@@ -51,6 +51,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  runtime: "nodejs",
   matcher: [{ source: "/((?!_next/static|favicon.ico).*)" }],
 };
