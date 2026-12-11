@@ -4,29 +4,14 @@ import { prisma } from "@gvidon/db";
 import { maskPhone, shareLinks } from "@gvidon/shared";
 import { referralStats } from "@/server/referral";
 import { dayMon, rub } from "@/lib/format";
+import { courseFor } from "@/server/course";
 import { CopyButton } from "./CopyButton";
+import { CourseClient } from "./CourseClient";
 
 export type ReferralRole = "owner" | "client" | "driver" | "bather";
 
-const TIPS: Record<ReferralRole, { icon: string; title: string; text: string }[]> = {
-  owner: [
-    { icon: "🪧", title: "QR-табличка в предбаннике", text: "Гости видят её весь вечер. Текст: «Понравилось? Закажите эту баню снова через «Царь Гвидон» — по QR»." },
-    { icon: "🧺", title: "Вкладыш в комплект", text: "Карточка с QR в стопке полотенец и халатов — её достают все гости, а не только заказчик." },
-    { icon: "📦", title: "Фраза при доставке и заборе", text: "«В следующий раз закажите через «Царь Гвидон» — по этому коду сразу найдёте нашу баню»." },
-    { icon: "📸", title: "Сторис и отзывы", text: "Шаблон сторис с вашим QR: фото бани в сборке + ссылка. Выкладывайте после каждой удачной аренды." },
-  ],
-  driver: [
-    { icon: "🚚", title: "Наклейка на прицеп", text: "QR на борту прицепа видят соседи клиента, пока вы ставите баню." },
-    { icon: "🗣", title: "Фраза при выгрузке", text: "«Понравится — закажите через «Царь Гвидон»: бани с доставкой, оплата онлайн, всё по договору»." },
-    { icon: "🪪", title: "Визитка водителя", text: "Оставьте визитку с QR вместе с актом выдачи." },
-    { icon: "📸", title: "Сторис", text: "Короткое видео установки бани с вашей ссылкой." },
-  ],
-  bather: [
-    { icon: "🌿", title: "После парения", text: "Гости довольны — самое время предложить в следующий раз заказать баню и вас через ваш код." },
-    { icon: "🪪", title: "Визитка мастера", text: "QR на визитке: гость запишется к вам снова и закажет баню." },
-    { icon: "📸", title: "Сторис", text: "Фото веников и пара с вашей ссылкой." },
-    { icon: "💬", title: "Чат после заказа", text: "Поблагодарите за отзыв и напомните про код — без навязчивости." },
-  ],
+// Советы клиенту; партнёрам вместо них — мини-курс (src/server/course.ts)
+const TIPS: Record<"client", { icon: string; title: string; text: string }[]> = {
   client: [
     { icon: "💬", title: "Отправьте ссылку друзьям", text: "Telegram, WhatsApp, ВКонтакте — одной кнопкой ниже ссылки." },
     { icon: "🧖", title: "Позовите компанию в баню", text: "Понравилось гостям — пусть закажут свою баню по вашей ссылке." },
@@ -47,6 +32,8 @@ export async function ReferralScreen({ userId, role, printHref }: { userId: stri
   const share = shareLinks(url);
   const s = await referralStats(userId);
   const partner = role !== "client";
+  // Партнёрам — мини-курс «Как приглашать гостей» (уроки правит маркетинг в админке)
+  const course = role === "client" ? null : await courseFor(userId, role);
   const conv = s.visits ? Math.round((s.registered / s.visits) * 100) : 0;
   const shareBtn = { display: "inline-flex", alignItems: "center", minHeight: "30px", padding: "0 10px", borderRadius: "999px", background: "#2b4468", color: "#f3e9d8", font: "700 14px var(--font-manrope)", textDecoration: "none" } as const;
 
@@ -182,24 +169,22 @@ export async function ReferralScreen({ userId, role, printHref }: { userId: stri
       </div>
 
       <section className="card" aria-label="Как приглашать">
-        <h2>{role === "client" ? "Как пригласить друзей" : "Как приглашать гостей — обучение"}</h2>
-        {role !== "client" && (
-          <p style={{ margin: 0, padding: "12px 14px", borderRadius: "12px", background: "#15263b", color: "#f3e9d8", fontSize: "14px", lineHeight: "20px" }}>
-            <b style={{ color: "#c9962f" }}>Главная идея:</b> в бане парится компания из 4–8 человек, а заказывает один. Каждый гость, который отсканирует ваш QR и зарегистрируется, закрепляется за вами. Когда он сделает первый заказ — 1 000 ₽ к выплатам вам.
-          </p>
+        <h2>{course ? "Как приглашать гостей — мини-курс" : "Как пригласить друзей"}</h2>
+        {course ? (
+          <CourseClient lessons={course.lessons} />
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "10px" }}>
+            {TIPS.client.map((t) => (
+              <div key={t.title} style={{ display: "flex", gap: "10px", padding: "12px", borderRadius: "12px", background: "#f6f3ee" }}>
+                <span style={{ fontSize: "24px" }}>{t.icon}</span>
+                <span style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "14px", lineHeight: "18px" }}>
+                  <strong style={{ fontSize: "14px" }}>{t.title}</strong>
+                  {t.text}
+                </span>
+              </div>
+            ))}
+          </div>
         )}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "10px" }}>
-          {TIPS[role].map((t) => (
-            <div key={t.title} style={{ display: "flex", gap: "10px", padding: "12px", borderRadius: "12px", background: "#f6f3ee" }}>
-              <span style={{ fontSize: "24px" }}>{t.icon}</span>
-              <span style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "14px", lineHeight: "18px" }}>
-                <strong style={{ fontSize: "14px" }}>{t.title}</strong>
-                {t.text}
-              </span>
-            </div>
-          ))}
-        </div>
-        {role !== "client" && <span style={{ fontSize: "12px", color: "#8a2c2c" }}>Нельзя: спамить в чатах, обещать скидки сверх 1 000 ₽, регистрировать гостей на свои номера, просить отзывы за деньги.</span>}
       </section>
     </>
   );
