@@ -40,6 +40,8 @@ test.describe("Публичные тексты: как это работает, 
     await expect(page.getByTestId("faq-clients").locator("details")).toHaveCount(9);
     await page.getByText("Можно ли отменить заказ?").click();
     await expect(page.getByText(/Больше чем за 12 часов до доставки — бесплатно/)).toBeVisible();
+    await page.getByText("Есть ли бонусы?").click();
+    await expect(page.getByText(/один раз начислим 300\s₽; отписаться можно в профиле/)).toBeVisible();
     const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent())!) as { "@type": string; mainEntity: unknown[] };
     expect(ld["@type"]).toBe("FAQPage");
     expect(ld.mainEntity.length).toBe(16);
