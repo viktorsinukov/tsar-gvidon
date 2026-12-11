@@ -3,15 +3,16 @@
 // Чувствительные поля (документы, реквизиты, VIN, анкеты здоровья) хранятся
 // зашифрованными на уровне приложения: колонки *_enc содержат шифротекст (KMS).
 
+// Prisma 7: клиент генерируется в src/generated (не в git), к базе ходит через драйвер pg (src/index.ts),
+// адрес базы для миграций — в prisma.config.ts
 generator client {
-  provider        = "prisma-client-js"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
   previewFeatures = ["postgresqlExtensions"]
-  binaryTargets   = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
   provider   = "postgresql"
-  url        = env("DATABASE_URL")
   extensions = [postgis, citext, pgcrypto, btree_gist]
 }
 

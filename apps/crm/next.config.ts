@@ -18,12 +18,12 @@ const config: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
   outputFileTracingIncludes: {
-    "/**": ["../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**"],
+    "/**": ["../../node_modules/.pnpm/@prisma+client*/node_modules/@prisma/client/runtime/**"],
   },
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@gvidon/shared", "@gvidon/db"],
-  serverExternalPackages: ["@prisma/client"],
+  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
   async headers() {
     return [{ source: "/:path*", headers: [...securityHeaders, { key: "Cache-Control", value: "no-store" }] }];
   },

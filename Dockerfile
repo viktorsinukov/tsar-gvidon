@@ -17,6 +17,7 @@ COPY apps/crm/package.json apps/crm/
 COPY packages/shared/package.json packages/shared/
 COPY packages/db/package.json packages/db/
 COPY packages/db/prisma packages/db/prisma
+COPY packages/db/prisma.config.ts packages/db/
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
