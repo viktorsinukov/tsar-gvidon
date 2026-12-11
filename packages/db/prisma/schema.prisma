@@ -1221,16 +1221,38 @@ model BatherRequest {
   lng            Float?
   status         BatherRequestStatus @default(open)
   acceptedOfferId String?            @map("accepted_offer_id") @db.Uuid
-  healthEnc      Bytes?              @map("health_enc")   // анкета здоровья гостей, зашифрована; удаляется после визита
-  healthConsentAt DateTime?          @map("health_consent_at") @db.Timestamptz(3)
   expiresAt      DateTime            @map("expires_at") @db.Timestamptz(3)
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
   offers         BatherOffer[]
+  healthForm     BatherHealthForm?
 
   @@index([status, at])
   @@index([clientId])
   @@map("bather_requests")
+}
+
+/// Анкета здоровья гостей — отдельный контур (152-ФЗ, ст. 10): зашифрована, видит только выбранный мастер, удаляется после визита.
+model BatherHealthForm {
+  requestId String        @id @map("request_id") @db.Uuid
+  dataEnc   Bytes         @map("data_enc")
+  consentAt DateTime      @map("consent_at") @db.Timestamptz(3)
+  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  request   BatherRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("bather_health_forms")
+}
+
+/// Журнал просмотров анкеты здоровья: только добавление (изменить и удалить запрещает база).
+model HealthAccessLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  viewerId   String   @map("viewer_id") @db.Uuid
+  viewerRole String   @map("viewer_role")
+  at         DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([requestId, at], map: "health_access_log_request_idx")
+  @@map("health_access_log")
 }
 
 enum BatherOfferStatus {

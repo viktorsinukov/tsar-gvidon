@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CHECKLIST, sanitizeChecklist, type ChecklistGroup } from "@gvidon/shared";
-import { readHealth, requestsForBather, requireBather } from "@/server/bathers";
+import { requestsForBather, requireBather, viewHealthAsBather } from "@/server/bathers";
 import { dayMon, hm, rub } from "@/lib/format";
 import { OfferForm } from "./OfferForm";
 
@@ -39,8 +39,9 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
   const bathFacts = cur?.order
     ? (Object.entries(checklist) as [ChecklistGroup, Record<string, string>][]).flatMap(([g, items]) => Object.entries(items).map(([k, v]) => `${(CHECKLIST[g].items as Record<string, string>)[k] ?? k}${v ? ` ${v}` : ""}`.toLowerCase())).slice(0, 6)
     : [];
-  const health = cur && cur.mine?.status === "accepted" ? readHealth(cur.r) : [];
-  const hasHealth = Boolean(cur?.r.healthEnc && cur.r.healthEnc.length);
+  // Анкету видит только выбранный мастер; каждый показ записывается в журнал
+  const health = cur && cur.mine?.status === "accepted" ? await viewHealthAsBather(cur.r.id, b.session.userId) : [];
+  const hasHealth = Boolean(cur?.r.healthForm);
   const q = (patch: { f?: string; r?: string }) => `/master/requests?${new URLSearchParams({ f: patch.f ?? tab.id, ...(patch.r ? { r: patch.r } : {}) }).toString()}`;
 
   return (
@@ -160,7 +161,7 @@ export default async function MasterRequests({ searchParams }: { searchParams: P
                   <span style={{ fontSize: "14px" }}>{hasHealth ? "Анкета заполнена ✓ — откроется, когда клиент выберет вас." : "Клиент ещё не заполнил анкету."}</span>
                 )}
                 <span className="muted" style={{ fontSize: "12px" }}>
-                  Данные о здоровье видит только выбранный мастер и удаляются после визита.
+                  Данные о здоровье видит только выбранный мастер; каждый просмотр записывается. Анкета удаляется после визита.
                 </span>
               </section>
               <OfferForm requestId={cur.r.id} offerId={cur.mine?.id ?? null} status={cur.mine?.status ?? null} initial={{ price: cur.mine ? Math.round(cur.mine.price / 100) : Math.max(2500, cur.r.hours * 2500), includes: cur.mine?.includes.join(". ") ?? `${cur.r.hours} ${plural(cur.r.hours, "час", "часа", "часов")}, вся компания. Классическое парение каждому. ${b.profile.brings.slice(0, 2).join(". ")}`, message: cur.mine?.message ?? `Приеду к ${hm(cur.r.at)}, когда баня прогреется.` }} />
