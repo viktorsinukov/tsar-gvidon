@@ -215,6 +215,8 @@ async function main() {
   if (await prisma.user.findUnique({ where: { phone: "+79000000006" } })) console.log("Второй этап демо-данных уже есть — пропускаю.");
   else await roles();
   await crmDemo();
+  // Рекламная ссылка для раздела «Реклама» в админке (код фиксированный — повторный запуск не плодит дубли)
+  await prisma.adCampaign.upsert({ where: { code: "demo2026" }, update: {}, create: { code: "demo2026", title: "[демо] Яндекс Директ — Подмосковье" } });
   // Иллюстрации вместо старых заглушек «демо-фото N» у всех демо-бань (повторный запуск на заполненной базе)
   const demoBaths = await prisma.bath.findMany({ where: { owner: { phone: { startsWith: "+7900000000" } } }, select: { id: true, ownerId: true, type: true } });
   for (const b of demoBaths) await refreshPhotos(b.ownerId, b.id, (["barrel", "quadro", "on_wheels", "hot_tub"].includes(b.type) ? b.type : "barrel") as ArtType);

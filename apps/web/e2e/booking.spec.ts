@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { call, login, loginHere, mskLocal, publishedBath, randomPhone, sql } from "./helpers";
+import { call, login, loginHere, mskLocal, publishedBath, randomPhone, sql, sqlValue } from "./helpers";
 
 test.describe("Этап 3: клиент находит и бронирует баню, владелец подтверждает", () => {
   test("поиск → карточка с допом → вход внутри брони → заявка → подтверждение владельцем → чат", async ({ browser }) => {
@@ -42,9 +42,11 @@ test.describe("Этап 3: клиент находит и бронирует б�
     await loginHere(client, clientPhone);
     await expect(client).toHaveURL(/step=3/);
     // Бонусы на балансе: 300 ₽ — списываем переключателем
-    // Бонус «за приглашение» база начислит только приглашённому: привязываем к пригласившему владельцу
-    sql(`UPDATE users SET referred_by_id = (SELECT owner_id FROM baths WHERE id = '${id}') WHERE phone = '+7${clientPhone}'`);
-    sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) SELECT gen_random_uuid(), id, 30000, 'referral_welcome', 'ref_welcome:' || id FROM users WHERE phone = '+7${clientPhone}'`);
+    // Рекламный бонус база начислит только пришедшему по активной рекламной ссылке
+    const campaign = sqlValue(`SELECT gen_random_uuid()`);
+    sql(`INSERT INTO ad_campaigns (id, code, title) VALUES ('${campaign}', substr(md5(random()::text), 1, 8), 'e2e booking')`);
+    sql(`UPDATE users SET ad_campaign_id = '${campaign}' WHERE phone = '+7${clientPhone}'`);
+    sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) SELECT gen_random_uuid(), id, 30000, 'ad_welcome', 'ad_welcome:' || id FROM users WHERE phone = '+7${clientPhone}'`);
     await client.reload();
     await client.getByRole("switch", { name: /🎁 Списать бонусы/ }).click();
     await expect(client.getByRole("switch", { name: /🎁 Списать бонусы/ })).toHaveAttribute("aria-checked", "true");

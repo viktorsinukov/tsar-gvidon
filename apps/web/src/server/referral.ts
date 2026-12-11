@@ -16,6 +16,24 @@ function sign(value: string): string {
   return createHmac("sha256", env().SESSION_SECRET).update(`ref:${value}`).digest("base64url").slice(0, 32);
 }
 
+/** Подпись для меток в cookie (реферальной и рекламной): значение нельзя подделать. */
+export function signedCookieValue(purpose: string, code: string, at: Date): string {
+  const v = `${code}.${at.getTime()}`;
+  return `${v}.${createHmac("sha256", env().SESSION_SECRET).update(`${purpose}:${v}`).digest("base64url").slice(0, 32)}`;
+}
+
+export function parseSignedCookie(purpose: string, raw: string | undefined): { code: string; at: Date } | null {
+  if (!raw || raw.length > 100) return null;
+  const parts = raw.split(".");
+  if (parts.length !== 3) return null;
+  const [code, ts, sig] = parts as [string, string, string];
+  const expected = Buffer.from(createHmac("sha256", env().SESSION_SECRET).update(`${purpose}:${code}.${ts}`).digest("base64url").slice(0, 32));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  const at = new Date(Number(ts));
+  return Number.isNaN(at.getTime()) ? null : { code, at };
+}
+
 export function refCookieValue(code: string, at: Date): string {
   const v = `${code}.${at.getTime()}`;
   return `${v}.${sign(v)}`;
@@ -34,7 +52,8 @@ export function parseRefCookie(raw: string | undefined): { code: string; at: Dat
 }
 
 /**
- * При регистрации: привязать к пригласившему по метке и начислить новому клиенту 1 000 ₽ на первый заказ.
+ * При регистрации: привязать к пригласившему по метке. Приглашённый бонус не получает (с 11.12.2026) —
+ * 1 000 ₽ получит пригласивший после первого завершённого заказа (rewardInviter).
  * Вызывается только для новых пользователей — уже зарегистрированных не засчитываем.
  */
 export async function attachReferral(newUserId: string): Promise<boolean> {
@@ -46,12 +65,7 @@ export async function attachReferral(newUserId: string): Promise<boolean> {
   const decision = decideAttach({ inviterId: inviter && inviter.status === "active" ? inviter.id : null, newUserId, visitedAt: ref.at, now: new Date() });
   if (!decision.attach || !inviter) return false;
   const attached = await prisma.user.updateMany({ where: { id: newUserId, referredById: null }, data: { referredById: inviter.id } });
-  if (attached.count === 0) return false;
-  await prisma.bonusTx.createMany({
-    data: [{ userId: newUserId, amount: DEFAULT_SETTINGS.referral.newUserBonus, kind: "referral_welcome", idempotencyKey: `ref_welcome:${newUserId}` }],
-    skipDuplicates: true,
-  });
-  return true;
+  return attached.count > 0;
 }
 
 /** Первый завершённый заказ приглашённого → пригласившему 1 000 ₽ (клиенту — бонусы, партнёру — к выплате). */

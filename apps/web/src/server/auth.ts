@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, normalizeRuPhone, missingSignupConsents } from "@gvid
 import { checkChallenge, decideSend, generateOtp, generateReferralCode, hashOtp, verifyOtpHash } from "@gvidon/shared/server";
 import { env } from "./env";
 import { linkLeadOnRegister } from "./leads";
+import { attachAd } from "./ads";
 import { attachReferral } from "./referral";
 import { smsSender } from "./sms";
 
@@ -105,6 +106,8 @@ export async function verifyCode(rawPhone: string, code: string, consents: { ter
 
   const user = await createUser(phone, ipHash);
   await attachReferral(user.id);
+  // Реклама — после приглашения: приглашённому рекламный бонус не положен (не больше 1 000 ₽ на клиента)
+  await attachAd(user.id);
   await linkLeadOnRegister(user.id, phone).catch(() => undefined);
   await import("./certificates").then((m) => m.bindForUser(user.id, phone)).catch(() => undefined);
   await audit(user.id, "auth.register", ipHash);

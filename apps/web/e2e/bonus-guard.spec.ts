@@ -32,24 +32,38 @@ test.describe("Бонусный баланс защищён базой", () => {
     const insert = (kind: string, amount: number, key: string, order = "NULL") =>
       `INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key, order_id) VALUES (gen_random_uuid(), '${client}', ${amount}, '${kind}', '${key}', ${order})`;
 
-    // Без приглашения «приветственный» бонус не начисляется
+    // «Приветственный» бонус за приглашение больше не начисляется никому (с 11.12.2026)
     expect(() => sql(insert("referral_welcome", 100000, `ref_welcome:${client}`))).toThrow();
+    // Рекламный бонус — только пришедшему по активной рекламной ссылке
+    expect(() => sql(insert("ad_welcome", 100000, `ad_welcome:${client}`))).toThrow();
     // Неизвестный вид, неправильный знак, сумма сверх потолка
     expect(() => sql(insert("gift", 500000, `gift:${client}`))).toThrow();
     expect(() => sql(insert("spend", 5000, `spend:x-${client}`))).toThrow();
-    sql(`UPDATE users SET referred_by_id = '${inviter}' WHERE id = '${client}'`);
-    expect(() => sql(insert("referral_welcome", 5000000, `ref_welcome:${client}`))).toThrow();
-    // Ключ не по правилу — второе «приветствие» под другим ключом не пройдёт
-    expect(() => sql(insert("referral_welcome", 100000, `another:${client}`))).toThrow();
-    // Награда пригласившему без завершённого заказа приглашённого
-    expect(() => sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) VALUES (gen_random_uuid(), '${inviter}', 100000, 'referral_inviter', 'ref_inviter:${client}')`)).toThrow();
+    // Рекламная кампания: клиент пришёл по активной ссылке
+    const campaign = sqlValue(`SELECT gen_random_uuid()`);
+    sql(`INSERT INTO ad_campaigns (id, code, title) VALUES ('${campaign}', substr(md5(random()::text), 1, 8), 'e2e bonus-guard')`);
+    sql(`UPDATE users SET ad_campaign_id = '${campaign}' WHERE id = '${client}'`);
+    // Сверх 1 000 ₽ и под чужим ключом — нельзя
+    expect(() => sql(insert("ad_welcome", 100001, `ad_welcome:${client}`))).toThrow();
+    expect(() => sql(insert("ad_welcome", 100000, `another:${client}`))).toThrow();
+    // Выключенная кампания — бонуса нет
+    sql(`UPDATE ad_campaigns SET active = false WHERE id = '${campaign}'`);
+    expect(() => sql(insert("ad_welcome", 100000, `ad_welcome:${client}`))).toThrow();
+    sql(`UPDATE ad_campaigns SET active = true WHERE id = '${campaign}'`);
     // Возврат бонусов без своего оплаченного заказа
     expect(() => sql(insert("refund", 10000, `refund:${client}`))).toThrow();
 
     // Законное начисление проходит, и только один раз
-    sql(insert("referral_welcome", 100000, `ref_welcome:${client}`));
-    expect(() => sql(insert("referral_welcome", 100000, `ref_welcome:${client}`))).toThrow();
+    sql(insert("ad_welcome", 100000, `ad_welcome:${client}`));
+    expect(() => sql(insert("ad_welcome", 100000, `ad_welcome:${client}`))).toThrow();
     expect(sqlValue(`SELECT sum(amount) FROM bonus_txs WHERE user_id = '${client}'`)).toBe("100000");
+
+    // Не больше 1 000 ₽ на клиента: приглашённому рекламный бонус не положен
+    sql(`UPDATE users SET ad_campaign_id = '${campaign}', referred_by_id = '${client}' WHERE id = '${inviter}'`);
+    expect(() => sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) VALUES (gen_random_uuid(), '${inviter}', 100000, 'ad_welcome', 'ad_welcome:${inviter}')`)).toThrow();
+    // Награда пригласившему без завершённого заказа приглашённого — нельзя
+    sql(`UPDATE users SET referred_by_id = '${inviter}' WHERE id = '${client}'`);
+    expect(() => sql(`INSERT INTO bonus_txs (id, user_id, amount, kind, idempotency_key) VALUES (gen_random_uuid(), '${inviter}', 100000, 'referral_inviter', 'ref_inviter:${client}')`)).toThrow();
 
     // Историю не переписать: изменить, удалить, очистить таблицу
     expect(() => sql(`UPDATE bonus_txs SET amount = 999999 WHERE user_id = '${client}'`)).toThrow();

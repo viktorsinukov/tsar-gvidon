@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { billingMonth, breachPenalty, cancelShare, lastClosedPeriod, ownerSettlement, periodByIndex, periodOf } from "../src/money/settlement";
 import { ownerNetForOrder, summarizePayout } from "../src/orders/commission";
 import { rank } from "../src/booking/ranking";
-import { decideAttach, inviterKind, shareLinks } from "../src/referral/rules";
+import { decideAttach, inviterKind, shareLinks, welcomeBonusTo } from "../src/referral/rules";
 import { rub } from "../src/money/money";
 
 test("начисления владельцу: аренда + допы + доставка − комиссия по тарифу − 10 % с доставки", () => {
@@ -56,4 +56,12 @@ test("рефералы: нельзя пригласить себя, метка �
   const links = shareLinks("https://gvidon.ru/r/ABC2345");
   assert.ok(links.telegram.startsWith("https://t.me/share/url?url=https%3A%2F%2Fgvidon.ru%2Fr%2FABC2345"));
   assert.ok(links.whatsapp.includes("ABC2345"));
+});
+
+test("бонус за нового клиента — одному и не больше 1 000 ₽: приглашение важнее рекламы", () => {
+  assert.equal(welcomeBonusTo({ referred: true, adCampaignActive: false }), "inviter");
+  assert.equal(welcomeBonusTo({ referred: true, adCampaignActive: true }), "inviter");
+  assert.equal(welcomeBonusTo({ referred: false, adCampaignActive: true }), "client");
+  assert.equal(welcomeBonusTo({ referred: false, adCampaignActive: false }), null);
+  assert.ok(!shareLinks("https://gvidon.ru/r/ABC2345").telegram.includes("1%20000"));
 });
