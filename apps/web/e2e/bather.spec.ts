@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { call, completeOrder, iso, login, mskLocal, publishedBath, randomPhone, sqlValue } from "./helpers";
+import { call, completeOrder, iso, login, mskLocal, publishedBath, randomPhone, sql, sqlValue } from "./helpers";
 
 const ORIGIN = "http://localhost:3100";
 
@@ -114,8 +114,11 @@ test.describe("Банщик к заказу (прототипы 7.2 и 10.x)", (
     await health.getByRole("button", { name: "Сохранить анкету" }).click();
     await expect(health).toContainText("часто");
     expect(sqlValue(`SELECT count(*) FROM consents c JOIN bather_requests r ON r.client_id = c.user_id WHERE r.order_id = '${orderId}' AND c.kind = 'health_data'`)).toBe("2");
-    // Анкета хранится зашифрованной
-    expect(sqlValue(`SELECT position(convert_to('мёд', 'UTF8') in health_enc) FROM bather_requests WHERE order_id = '${orderId}'`)).toBe("0");
+    // Анкета хранится зашифрованной, в отдельной таблице
+    const requestId = sqlValue(`SELECT id FROM bather_requests WHERE order_id = '${orderId}'`);
+    expect(sqlValue(`SELECT position(convert_to('мёд', 'UTF8') in data_enc) FROM bather_health_forms WHERE request_id = '${requestId}'`)).toBe("0");
+    // Пока мастер не выбран, анкету никто не открывал
+    expect(sqlValue(`SELECT count(*) FROM health_access_log WHERE request_id = '${requestId}'`)).toBe("0");
 
     await expect(client.getByTestId("bather-offer")).toHaveCount(2);
     await client.getByRole("button", { name: "Отклонить: Ирина Волкова" }).click();
@@ -134,7 +137,6 @@ test.describe("Банщик к заказу (прототипы 7.2 и 10.x)", (
     await client.getByRole("button", { name: "Отменить выбор" }).click();
     await expect(client.getByTestId("bather-offer")).toHaveCount(2);
     expect(sqlValue(`SELECT status FROM payments WHERE client_id = (SELECT client_id FROM orders WHERE id = '${orderId}') AND purpose = 'bather' ORDER BY created_at DESC LIMIT 1`)).toBe("refunded");
-    const requestId = sqlValue(`SELECT id FROM bather_requests WHERE order_id = '${orderId}'`);
     await andrey.page.goto(`/master/requests?r=${requestId}`);
     await andrey.page.getByRole("button", { name: /^Обновить предложение/ }).click();
     await expect(andrey.page.getByTestId("offer-message")).toHaveText("Предложение отправлено клиенту");
@@ -146,10 +148,15 @@ test.describe("Банщик к заказу (прототипы 7.2 и 10.x)", (
     // Мастер видит выезд и анкету (только после выбора)
     await andrey.page.goto("/master/jobs");
     await expect(andrey.page.getByTestId("master-jobs")).toContainText(`заказ ${number}`);
-    await andrey.page.getByText("Анкеты здоровья гостей").click();
-    await expect(andrey.page.getByTestId("job-health")).toContainText("аллергия — мёд");
-    await andrey.page.goto("/master/requests?f=won");
+    // В списке выездов анкета не раскрывается — только ссылка на заявку
+    await expect(andrey.page.getByTestId("master-jobs")).not.toContainText("мёд");
+    await andrey.page.getByTestId("job-health").click();
     await expect(andrey.page.getByTestId("master-health")).toContainText("мёд");
+    // Просмотр записан в журнал от имени выбранного мастера, и журнал нельзя исправить
+    expect(Number(sqlValue(`SELECT count(*) FROM health_access_log WHERE request_id = '${requestId}' AND viewer_role = 'bather'`))).toBeGreaterThanOrEqual(1);
+    expect(sqlValue(`SELECT count(DISTINCT viewer_id) FROM health_access_log WHERE request_id = '${requestId}'`)).toBe("1");
+    expect(() => sql(`DELETE FROM health_access_log WHERE request_id = '${requestId}'`)).toThrow();
+    expect(() => sql(`UPDATE health_access_log SET viewer_id = gen_random_uuid() WHERE request_id = '${requestId}'`)).toThrow();
 
     // Заказ клиента: видео, «Продлить», «Добавить допы»
     await client.goto(`/account/orders/${orderId}`);
@@ -162,7 +169,10 @@ test.describe("Банщик к заказу (прототипы 7.2 и 10.x)", (
 
     // Баню сдали — парение состоялось: начисление мастеру за вычетом 10 %, анкета удалена
     await completeOrder(client, owner, clientPhone, orderId);
-    expect(sqlValue(`SELECT status || '|' || (health_enc IS NULL) FROM bather_requests WHERE order_id = '${orderId}'`)).toBe("done|true");
+    expect(sqlValue(`SELECT status FROM bather_requests WHERE order_id = '${orderId}'`)).toBe("done");
+    expect(sqlValue(`SELECT count(*) FROM bather_health_forms WHERE request_id = '${requestId}'`)).toBe("0");
+    // Журнал просмотров после удаления анкеты остаётся
+    expect(Number(sqlValue(`SELECT count(*) FROM health_access_log WHERE request_id = '${requestId}'`))).toBeGreaterThanOrEqual(1);
     const price = Number(sqlValue(`SELECT price FROM bather_offers WHERE status = 'accepted' AND request_id = (SELECT id FROM bather_requests WHERE order_id = '${orderId}')`));
     expect(sqlValue(`SELECT amount FROM ledger_entries WHERE idempotency_key LIKE 'bather:%:steam' AND order_id = '${orderId}'`)).toBe(String(price));
     expect(Number(sqlValue(`SELECT coalesce(sum(amount), 0) FROM ledger_entries WHERE idempotency_key LIKE 'bather:%:commission' AND order_id = '${orderId}'`))).toBeGreaterThan(0);

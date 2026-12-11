@@ -2,6 +2,7 @@ import "server-only";
 import { prisma, type Prisma } from "@gvidon/db";
 import { DEFAULT_SETTINGS, LEDGER_SIGN, type LedgerKind } from "@gvidon/shared";
 import { deleteObject } from "./storage";
+import { purgeHealthForms } from "./bathers";
 
 /**
  * Удаление аккаунта и сроки хранения (152-ФЗ ст. 21; ТЗ 15).
@@ -69,5 +70,7 @@ export async function purgeExpired(now = new Date()): Promise<Record<string, num
   ]);
   // Удалённые пользователем файлы — через 7 дней окончательно (время на ошибку и спор).
   const media = await purgeMedia({ status: { in: ["deleted", "rejected"] }, createdAt: { lt: new Date(now.getTime() - 7 * day) } });
-  return { otp: otp.count, sessions: sessions.count, referralVisits: visits.count, media };
+  // Анкеты здоровья закрытых и прошедших заявок — сразу (152-ФЗ, ст. 10)
+  const healthForms = await purgeHealthForms(now);
+  return { otp: otp.count, sessions: sessions.count, referralVisits: visits.count, media, healthForms };
 }

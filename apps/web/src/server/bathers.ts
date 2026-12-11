@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma, type Prisma } from "@gvidon/db";
-import { batherNet, filterContacts, haversineKm } from "@gvidon/shared";
+import { batherMaySeeHealth, batherNet, filterContacts, HEALTH_VIEW_AFTER_MS, haversineKm } from "@gvidon/shared";
 import { decryptFieldText, encryptField } from "@gvidon/shared/server";
 import { keyring } from "./keyring";
 import { refundToCard, startSimplePayment } from "./pay/flow";
@@ -96,7 +96,7 @@ export async function openRequestForOrder(orderId: string) {
 export async function cancelRequestForOrder(orderId: string) {
   const r = await prisma.batherRequest.findUnique({ where: { orderId }, include: { offers: { where: { status: "accepted" } } } });
   if (!r || r.status === "cancelled" || r.status === "done") return;
-  await prisma.batherRequest.update({ where: { id: r.id }, data: { status: "cancelled", healthEnc: null } });
+  await prisma.$transaction([prisma.batherRequest.update({ where: { id: r.id }, data: { status: "cancelled" } }), prisma.batherHealthForm.deleteMany({ where: { requestId: r.id } })]);
   for (const off of r.offers) {
     if (off.paymentId) {
       await refundToCard(off.paymentId, off.price, `bather-order-cancel:${off.id}`, "Возврат за банщика: заказ бани отменён").catch((e: unknown) => console.error("bather refund", e));
@@ -118,7 +118,7 @@ export async function completeRequestForOrder(orderId: string) {
       ...(commission > 0 ? [{ kind: "commission" as const, amount: commission, key: `bather:${off.id}:commission` }] : []),
     ]);
   }
-  await prisma.batherRequest.update({ where: { id: r.id }, data: { status: "done", healthEnc: null } });
+  await prisma.$transaction([prisma.batherRequest.update({ where: { id: r.id }, data: { status: "done" } }), prisma.batherHealthForm.deleteMany({ where: { requestId: r.id } })]);
 }
 
 /* ───────── Анкета здоровья гостей ───────── */
@@ -135,24 +135,50 @@ export interface HealthGuest {
 
 const hctx = (id: string) => `bather_health:${id}`;
 
-/** Анкета хранится зашифрованной, с согласием клиента, и удаляется после визита. */
+/** Анкета хранится зашифрованной в отдельной таблице, с согласием клиента, и удаляется после визита. */
 export async function saveHealth(clientId: string, requestId: string, guests: HealthGuest[]) {
   const r = await prisma.batherRequest.findFirst({ where: { id: requestId, clientId, status: { in: ["open", "accepted"] } }, select: { id: true } });
   if (!r) return false;
+  const dataEnc = new Uint8Array(encryptField(keyring(), JSON.stringify(guests), hctx(r.id)));
+  const now = new Date();
   await prisma.$transaction([
-    prisma.batherRequest.update({ where: { id: r.id }, data: { healthEnc: new Uint8Array(encryptField(keyring(), JSON.stringify(guests), hctx(r.id))), healthConsentAt: new Date() } }),
+    prisma.batherHealthForm.upsert({ where: { requestId: r.id }, create: { requestId: r.id, dataEnc, consentAt: now }, update: { dataEnc, consentAt: now } }),
     prisma.consent.create({ data: { userId: clientId, kind: "health_data", version: "bather-health-2026-12" } }),
   ]);
   return true;
 }
 
-export function readHealth(r: { id: string; healthEnc: Uint8Array | null }): HealthGuest[] {
-  if (!r.healthEnc || r.healthEnc.length === 0) return [];
+/** Расшифровать анкету. Только для клиента — владельца заявки; мастер читает через viewHealthAsBather (с записью в журнал). */
+export function readHealth(requestId: string, form: { dataEnc: Uint8Array } | null | undefined): HealthGuest[] {
+  if (!form || form.dataEnc.length === 0) return [];
   try {
-    return JSON.parse(decryptFieldText(keyring(), r.healthEnc, hctx(r.id))) as HealthGuest[];
+    return JSON.parse(decryptFieldText(keyring(), form.dataEnc, hctx(requestId))) as HealthGuest[];
   } catch {
     return [];
   }
+}
+
+/**
+ * Анкета глазами мастера: только выбранный (принятое предложение), только пока заявка активна и не позже суток после начала.
+ * Каждый показ записывается в журнал health_access_log.
+ */
+export async function viewHealthAsBather(requestId: string, batherId: string): Promise<HealthGuest[]> {
+  const r = await prisma.batherRequest.findUnique({
+    where: { id: requestId },
+    select: { id: true, status: true, at: true, offers: { where: { batherId, status: "accepted" }, select: { id: true } }, healthForm: { select: { dataEnc: true } } },
+  });
+  if (!r?.healthForm || !batherMaySeeHealth({ requestStatus: r.status, at: r.at, viewerIsChosenBather: r.offers.length > 0 })) return [];
+  const guests = readHealth(r.id, r.healthForm);
+  if (guests.length) await prisma.healthAccessLog.create({ data: { requestId: r.id, viewerId: batherId, viewerRole: "bather" } });
+  return guests;
+}
+
+/** Хвосты: анкеты закрытых, отменённых, завершённых и давно прошедших заявок удаляются. */
+export async function purgeHealthForms(now = new Date()): Promise<number> {
+  const r = await prisma.batherHealthForm.deleteMany({
+    where: { request: { OR: [{ status: { notIn: ["open", "accepted"] } }, { at: { lt: new Date(now.getTime() - HEALTH_VIEW_AFTER_MS) } }] } },
+  });
+  return r.count;
 }
 
 /* ───────── Предложения мастеров ───────── */
@@ -166,7 +192,7 @@ export async function requestsForBather(batherId: string, profile: { baseLat: nu
     where: { OR: [{ status: "open", expiresAt: { gt: now }, at: { gt: now } }, { offers: { some: { batherId } } }] },
     orderBy: { at: "asc" },
     take: 100,
-    include: { offers: { select: { id: true, batherId: true, price: true, status: true, includes: true, message: true } } },
+    include: { offers: { select: { id: true, batherId: true, price: true, status: true, includes: true, message: true } }, healthForm: { select: { requestId: true } } },
   });
   const orders = await prisma.order.findMany({ where: { id: { in: rows.map((r) => r.orderId) } }, select: { id: true, number: true, clientId: true, deliveryAt: true, addressText: true, bath: { select: { title: true, type: true, checklist: true, heatMinutes: true } }, lines: { where: { kind: "extra" }, select: { title: true } } } });
   const clients = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.clientId) } }, select: { id: true, name: true } });
@@ -206,7 +232,7 @@ export async function withdrawOffer(batherId: string, offerId: string): Promise<
 
 /** Заявки клиента с предложениями мастеров, их рейтингом и отзывами. */
 export async function clientRequests(clientId: string) {
-  const rows = await prisma.batherRequest.findMany({ where: { clientId }, orderBy: { at: "desc" }, take: 20, include: { offers: { where: { status: { not: "withdrawn" } }, orderBy: { price: "asc" }, include: { review: { select: { rating: true, text: true } } } } } });
+  const rows = await prisma.batherRequest.findMany({ where: { clientId }, orderBy: { at: "desc" }, take: 20, include: { healthForm: { select: { dataEnc: true } }, offers: { where: { status: { not: "withdrawn" } }, orderBy: { price: "asc" }, include: { review: { select: { rating: true, text: true } } } } } });
   const batherIds = [...new Set(rows.flatMap((r) => r.offers.map((o) => o.batherId)))];
   const [profiles, users, ratings, orders] = await Promise.all([
     prisma.batherProfile.findMany({ where: { userId: { in: batherIds } }, select: { userId: true, title: true, experienceYears: true, cityName: true, about: true } }),
@@ -217,7 +243,7 @@ export async function clientRequests(clientId: string) {
   return rows.map((r) => ({
     ...r,
     order: orders.find((o) => o.id === r.orderId) ?? null,
-    health: readHealth(r),
+    health: readHealth(r.id, r.healthForm),
     offers: r.offers.map((o) => ({
       ...o,
       name: users.find((u) => u.id === o.batherId)?.name ?? "Мастер",
@@ -325,9 +351,10 @@ export async function batherThread(requestId: string, clientId: string, batherId
 
 /** Выезды мастера: принятые предложения. */
 export async function jobsFor(batherId: string) {
-  const offers = await prisma.batherOffer.findMany({ where: { batherId, status: "accepted" }, include: { request: true, review: true }, orderBy: { createdAt: "desc" }, take: 50 });
+  const offers = await prisma.batherOffer.findMany({ where: { batherId, status: "accepted" }, include: { request: { include: { healthForm: { select: { requestId: true } } } }, review: true }, orderBy: { createdAt: "desc" }, take: 50 });
   const orders = await prisma.order.findMany({ where: { id: { in: offers.map((o) => o.request.orderId) } }, select: { id: true, number: true, status: true, deliveryAt: true, addressText: true, clientId: true } });
-  return offers.map((o) => ({ ...o, order: orders.find((x) => x.id === o.request.orderId) ?? null, health: readHealth(o.request) }));
+  // Анкету здесь не расшифровываем: мастер открывает её на странице заявки, и просмотр попадает в журнал
+  return offers.map((o) => ({ ...o, order: orders.find((x) => x.id === o.request.orderId) ?? null, hasHealth: Boolean(o.request.healthForm) }));
 }
 
 export async function reviewBather(clientId: string, offerId: string, rating: number, text: string): Promise<true | BatherError> {

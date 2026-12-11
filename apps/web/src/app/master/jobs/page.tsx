@@ -93,7 +93,14 @@ export default async function MasterJobs() {
                         {j.request.hours} ч · заказ {j.order?.number}
                       </td>
                       <td>
-                        {j.request.adults + j.request.kids} · {j.health.length ? "анкета ✓" : "анкеты нет"}
+                        {j.request.adults + j.request.kids} ·{" "}
+                        {j.hasHealth ? (
+                          <a href={`/master/requests?f=won&r=${j.request.id}`} className="underline" data-testid="job-health">
+                            анкета ✓
+                          </a>
+                        ) : (
+                          "анкеты нет"
+                        )}
                       </td>
                       <td className="n" style={{ fontWeight: 800 }}>
                         {rub(batherNet(j.price))}
@@ -104,18 +111,6 @@ export default async function MasterJobs() {
               </tbody>
             </table>
           </div>
-        )}
-        {upcoming.some((j) => j.health.length) && (
-          <details>
-            <summary style={{ cursor: "pointer", fontWeight: 800, fontSize: "14px" }}>Анкеты здоровья гостей</summary>
-            {upcoming
-              .filter((j) => j.health.length)
-              .map((j) => (
-                <p key={j.id} style={{ fontSize: "14px" }} data-testid="job-health">
-                  Заказ {j.order?.number}: {j.health.map((g) => `${g.name} (${g.age || "—"}): сердце — ${g.heart}, аллергия — ${g.allergy}, опыт — ${g.experience}`).join("; ")}
-                </p>
-              ))}
-          </details>
         )}
       </section>
       <section className="card" aria-label="Выплаты">
