@@ -56,6 +56,7 @@ model User {
   referrals     User[]     @relation("Referrals")
   adCampaignId  String?    @map("ad_campaign_id") @db.Uuid // пришёл по рекламной ссылке /a/<code>
   adCampaign    AdCampaign? @relation(fields: [adCampaignId], references: [id])
+  courseProgress CourseProgress[]
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt     DateTime?  @map("deleted_at") @db.Timestamptz(3)
@@ -1571,4 +1572,32 @@ model CrmStaffPhone {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("crm_staff_phones")
+}
+
+/// Мини-курс «Как приглашать гостей» (ТЗ, раздел 9): уроки по ролям партнёров. Тексты правит маркетинг в админке.
+model CourseLesson {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  role      String           // owner | driver | bather
+  position  Int
+  title     String
+  body      String
+  updatedBy String?          @map("updated_by") @db.Uuid
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  progress  CourseProgress[]
+
+  @@unique([role, position])
+  @@map("course_lessons")
+}
+
+/// Кто какой урок прошёл.
+model CourseProgress {
+  userId   String       @map("user_id") @db.Uuid
+  lessonId String       @map("lesson_id") @db.Uuid
+  doneAt   DateTime     @default(now()) @map("done_at") @db.Timestamptz(3)
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson   CourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@index([lessonId])
+  @@map("course_progress")
 }
