@@ -29,7 +29,18 @@ export function inviterKind(roles: readonly string[]): InviterKind {
 }
 
 /** Ссылки «Поделиться» для экрана приглашений. */
-export function shareLinks(url: string, text = "Аренда мобильной бани с доставкой — дарю 1 000 ₽ на первый заказ:") {
+/**
+ * Кому положен бонус за нового клиента (решение Виктора 11.12.2026): не больше 1 000 ₽ на клиента.
+ * Пришёл по приглашению — 1 000 ₽ только пригласившему, после первого завершённого заказа, сам клиент — ничего.
+ * Пришёл по активной рекламной ссылке и его никто не пригласил — 1 000 ₽ клиенту при регистрации.
+ */
+export function welcomeBonusTo(x: { referred: boolean; adCampaignActive: boolean }): "inviter" | "client" | null {
+  if (x.referred) return "inviter";
+  if (x.adCampaignActive) return "client";
+  return null;
+}
+
+export function shareLinks(url: string, text = "Аренда мобильной бани с доставкой — рекомендую:") {
   const u = encodeURIComponent(url);
   const t = encodeURIComponent(`${text} ${url}`);
   return {

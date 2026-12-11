@@ -36,9 +36,14 @@ export interface PlatformSettings {
     payoutPeriodDays: number;
     healthDataRetentionDays: number;
   };
+  /** Приглашение (с 11.12.2026): 1 000 ₽ только пригласившему, после первого завершённого заказа приглашённого. */
   referral: {
-    newUserBonus: Kopecks;
     inviterReward: Kopecks;
+    attributionDays: number;
+  };
+  /** Рекламная ссылка /a/<code>: клиенту 1 000 ₽ при регистрации, если его никто не пригласил. */
+  ads: {
+    welcomeBonus: Kopecks;
     attributionDays: number;
   };
   certificate: {
@@ -86,8 +91,11 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     healthDataRetentionDays: 30,
   },
   referral: {
-    newUserBonus: 100_000,
     inviterReward: 100_000,
+    attributionDays: 30,
+  },
+  ads: {
+    welcomeBonus: 100_000,
     attributionDays: 30,
   },
   certificate: {

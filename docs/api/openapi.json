@@ -667,6 +667,93 @@
         }
       }
     },
+    "/api/admin/ads/{id}": {
+      "patch": {
+        "summary": "Маркетинг: включить или выключить рекламную ссылку. Выключенная ведёт на главную без бонуса.",
+        "description": "Доступ: открыто.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "active"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
+    "/api/admin/ads": {
+      "post": {
+        "summary": "Маркетинг: новая рекламная ссылка /a/<code>.",
+        "description": "Доступ: открыто.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово"
+          },
+          "404": {
+            "description": "Не найдено (или нет доступа)"
+          },
+          "422": {
+            "description": "Ошибка в данных"
+          }
+        }
+      }
+    },
     "/api/admin/brand/{id}": {
       "patch": {
         "summary": "Отдел закупок: дата поставки фирменного инвентаря владельцу и «доставлено на стоянку».",

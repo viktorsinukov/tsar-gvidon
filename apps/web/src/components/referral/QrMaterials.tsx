@@ -17,7 +17,8 @@ const KINDS: { kind: Kind; title: string; hint: string }[] = [
 export function QrMaterials({ url, qrSvg, qrPng, partner }: { url: string; qrSvg: string; qrPng: string; partner: boolean }) {
   const [kind, setKind] = useState<Kind>("sign");
   const short = url.replace(/^https?:\/\//, "");
-  const offer = "Получите 1 000 ₽ на первую баню с доставкой";
+  // С 11.12.2026 приглашённому бонуса нет — на материалах не обещаем скидку
+  const offer = "Мобильные бани с доставкой — закажите онлайн";
 
   async function downloadStory() {
     const c = document.createElement("canvas");
@@ -87,7 +88,7 @@ export function QrMaterials({ url, qrSvg, qrPng, partner }: { url: string; qrSvg
             <p className="text-sm uppercase tracking-[0.3em] text-gold">Царь Гвидон</p>
             <div>
               <p className="font-display text-4xl leading-tight text-navy">Понравилась баня?</p>
-              <p className="mt-3 text-lg text-ink/80">Закажите её снова или подарите друзьям — {offer.toLowerCase()}</p>
+              <p className="mt-3 text-lg text-ink/80">Закажите её снова или посоветуйте друзьям — по этому QR.</p>
             </div>
             <img src={qrSvg} alt="QR-код" style={{ width: "80mm", height: "80mm" }} />
             <div>

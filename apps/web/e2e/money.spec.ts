@@ -132,7 +132,7 @@ test.describe("Этап 5 (часть 1): начисления, тарифы, у
 });
 
 test.describe("Реферальная программа", () => {
-  test("ссылка → регистрация с 1 000 ₽ новому → первый завершённый заказ → 1 000 ₽ пригласившему", async ({ browser }) => {
+  test("ссылка → регистрация без бонуса новому → первый завершённый заказ → 1 000 ₽ только пригласившему", async ({ browser }) => {
     test.setTimeout(240_000);
     // Пригласивший — клиент
     const invCtx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.70" } });
@@ -153,7 +153,8 @@ test.describe("Реферальная программа", () => {
     const phone = randomPhone();
     await login(invitee, phone);
     await expect(invitee).toHaveURL(/\/account$/);
-    await expect(invitee.getByTestId("bonus-balance")).toContainText(/1\s000\s₽/);
+    // С 11.12.2026 приглашённый бонус не получает — 1 000 ₽ только пригласившему
+    await expect(invitee.getByTestId("bonus-balance")).toHaveText(/^0\s₽$/);
 
     await inviter.reload();
     const funnel = inviter.getByTestId("referral-funnel");

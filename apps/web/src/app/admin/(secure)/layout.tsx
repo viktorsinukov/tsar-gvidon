@@ -19,6 +19,7 @@ const NAV: { href: string; label: string; perm: Permission | null }[] = [
   { href: "/admin/payouts", label: "Выплаты", perm: "payouts.view" },
   { href: "/admin/users", label: "Пользователи", perm: "users.view" },
   { href: "/admin/leads", label: "Приглашения", perm: "leads.view" },
+  { href: "/admin/ads", label: "Реклама", perm: "ads.view" },
   { href: "/admin/requests", label: "Заявки", perm: "requests.view" },
   { href: "/admin/brand", label: "Фирменные допы", perm: "brand.view" },
   { href: "/admin/roles", label: "Роли и доступы", perm: "roles.view" },
