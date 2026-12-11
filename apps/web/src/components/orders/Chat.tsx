@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface Msg {
@@ -76,17 +77,19 @@ export function Chat({ orderId }: { orderId: string }) {
           void send();
         }}
       >
-        <input
-          aria-label="Сообщение"
-          value={text}
-          maxLength={2000}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Напишите сообщение"
-          className="btn min-w-0 flex-1 rounded-full border border-navy/20 px-4"
-        />
-        <button type="submit" disabled={busy} className="btn rounded-full bg-navy px-5 text-paper disabled:opacity-60">
-          Отправить
-        </button>
+        <HydrationGate>
+          <input
+            aria-label="Сообщение"
+            value={text}
+            maxLength={2000}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Напишите сообщение"
+            className="btn min-w-0 flex-1 rounded-full border border-navy/20 px-4"
+          />
+          <button type="submit" disabled={busy} className="btn rounded-full bg-navy px-5 text-paper disabled:opacity-60">
+            Отправить
+          </button>
+        </HydrationGate>
       </form>
       {note && (
         <p className="text-xs text-amber-900" data-testid="chat-note">

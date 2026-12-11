@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { City } from "@gvidon/shared";
@@ -74,58 +75,60 @@ export function SearchForm({ initial, compact = false }: { initial?: Partial<Sea
         submit();
       }}
     >
-      <div className="relative flex min-w-0 flex-col gap-1">
-        <label htmlFor="sf-addr" className="text-sm font-medium">
-          Куда привезти
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="sf-addr"
-            value={addr}
-            onChange={(e) => onAddr(e.target.value)}
-            placeholder="Город или посёлок"
-            autoComplete="off"
-            className="btn w-full min-w-0 rounded-xl border border-navy/20 px-3"
-            role="combobox"
-            aria-expanded={items.length > 0}
-            aria-controls="sf-suggest"
-          />
-          <button type="button" onClick={locate} className="btn shrink-0 rounded-xl border border-navy/20 px-3 text-sm" aria-label="Определить моё местоположение">
-            ⌖
-          </button>
+      <HydrationGate>
+        <div className="relative flex min-w-0 flex-col gap-1">
+          <label htmlFor="sf-addr" className="text-sm font-medium">
+            Куда привезти
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="sf-addr"
+              value={addr}
+              onChange={(e) => onAddr(e.target.value)}
+              placeholder="Город или посёлок"
+              autoComplete="off"
+              className="btn w-full min-w-0 rounded-xl border border-navy/20 px-3"
+              role="combobox"
+              aria-expanded={items.length > 0}
+              aria-controls="sf-suggest"
+            />
+            <button type="button" onClick={locate} className="btn shrink-0 rounded-xl border border-navy/20 px-3 text-sm" aria-label="Определить моё местоположение">
+              ⌖
+            </button>
+          </div>
+          {items.length > 0 && (
+            <ul id="sf-suggest" role="listbox" className="absolute top-full z-10 mt-1 w-full overflow-hidden rounded-xl border border-navy/10 bg-white shadow">
+              {items.map((c) => (
+                <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
+                  <button type="button" onClick={() => pick(c)} className="btn w-full px-3 text-left hover:bg-paper">
+                    {c.name} <span className="text-sm text-ink/70">{c.region}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <label className="mt-1 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={self} onChange={(e) => setSelf(e.target.checked)} className="size-4" />
+            Заберу сам (самовывоз)
+          </label>
         </div>
-        {items.length > 0 && (
-          <ul id="sf-suggest" role="listbox" className="absolute top-full z-10 mt-1 w-full overflow-hidden rounded-xl border border-navy/10 bg-white shadow">
-            {items.map((c) => (
-              <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
-                <button type="button" onClick={() => pick(c)} className="btn w-full px-3 text-left hover:bg-paper">
-                  {c.name} <span className="text-sm text-ink/70">{c.region}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <label className="mt-1 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={self} onChange={(e) => setSelf(e.target.checked)} className="size-4" />
-          Заберу сам (самовывоз)
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-sm font-medium">Доставка</span>
+          <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} className="btn w-full rounded-xl border border-navy/20 px-3" required />
         </label>
-      </div>
-      <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-sm font-medium">Доставка</span>
-        <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} className="btn w-full rounded-xl border border-navy/20 px-3" required />
-      </label>
-      <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-sm font-medium">Забор</span>
-        <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} className="btn w-full rounded-xl border border-navy/20 px-3" required />
-      </label>
-      <button type="submit" className="btn self-start rounded-full bg-gold px-6 font-semibold text-navy md:mt-6">
-        Найти баню
-      </button>
-      {error && (
-        <p role="alert" data-testid="search-error" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 md:col-span-4">
-          {error}
-        </p>
-      )}
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-sm font-medium">Забор</span>
+          <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} className="btn w-full rounded-xl border border-navy/20 px-3" required />
+        </label>
+        <button type="submit" className="btn self-start rounded-full bg-gold px-6 font-semibold text-navy md:mt-6">
+          Найти баню
+        </button>
+        {error && (
+          <p role="alert" data-testid="search-error" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 md:col-span-4">
+            {error}
+          </p>
+        )}
+      </HydrationGate>
     </form>
   );
 }

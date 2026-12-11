@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { City } from "@gvidon/shared";
@@ -49,45 +50,47 @@ export function SearchTopBar({ q }: { q: SearchQuery }) {
             router.push(`/search?${toParams({ ...q, addr, lat: point?.lat ?? null, lng: point?.lng ?? null, from, to })}`);
           }}
         >
-          <label style={{ ...lbl, flex: "3 1 220px", minWidth: 0, position: "relative" }}>
-            {q.self ? "ГОРОД" : "КУДА"}
-            <input value={addr} onChange={(e) => onAddr(e.target.value)} placeholder="Город или посёлок" autoComplete="off" style={inp} aria-label="Куда привезти" role="combobox" aria-expanded={items.length > 0} aria-controls="st-suggest" />
-            {items.length > 0 && (
-              <ul id="st-suggest" role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 20, margin: "6px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "12px", boxShadow: "0 12px 32px rgba(21,38,59,.2)", overflow: "hidden", letterSpacing: "normal" }}>
-                {items.map((c) => (
-                  <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddr(`${c.name}, ${c.region}`);
-                        setPoint({ lat: c.lat, lng: c.lng });
-                        setItems([]);
-                      }}
-                      style={{ width: "100%", minHeight: "44px", padding: "0 16px", border: 0, background: "#fff", textAlign: "left", font: "600 16px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
-                    >
-                      {c.name} <span style={{ color: "#5a4a3c", fontWeight: 500, fontSize: "14px" }}>{c.region}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          <HydrationGate>
+            <label style={{ ...lbl, flex: "3 1 220px", minWidth: 0, position: "relative" }}>
+              {q.self ? "ГОРОД" : "КУДА"}
+              <input value={addr} onChange={(e) => onAddr(e.target.value)} placeholder="Город или посёлок" autoComplete="off" style={inp} aria-label="Куда привезти" role="combobox" aria-expanded={items.length > 0} aria-controls="st-suggest" />
+              {items.length > 0 && (
+                <ul id="st-suggest" role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 20, margin: "6px 0 0", padding: 0, listStyle: "none", background: "#fff", borderRadius: "12px", boxShadow: "0 12px 32px rgba(21,38,59,.2)", overflow: "hidden", letterSpacing: "normal" }}>
+                  {items.map((c) => (
+                    <li key={`${c.name}-${c.region}`} role="option" aria-selected={false}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddr(`${c.name}, ${c.region}`);
+                          setPoint({ lat: c.lat, lng: c.lng });
+                          setItems([]);
+                        }}
+                        style={{ width: "100%", minHeight: "44px", padding: "0 16px", border: 0, background: "#fff", textAlign: "left", font: "600 16px var(--font-manrope)", color: "#15263b", cursor: "pointer" }}
+                      >
+                        {c.name} <span style={{ color: "#5a4a3c", fontWeight: 500, fontSize: "14px" }}>{c.region}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </label>
+            <div style={{ ...lbl, flex: "2 1 300px", minWidth: 0, borderLeft: "1px solid #e6e0d6" }}>
+              КОГДА
+              <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0 }}>
+                <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={{ ...inp, width: "auto", flex: "1 1 140px" }} aria-label="Привезти" required />
+                <span style={{ font: "600 16px var(--font-manrope)", color: "#15263b" }}>→</span>
+                <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} style={{ ...inp, width: "auto", flex: "1 1 140px" }} aria-label="Забрать" required />
+              </span>
+            </div>
+            <button type="submit" style={{ minHeight: "44px", padding: "0 20px", border: 0, borderRadius: "12px", background: "#c9962f", color: "#15263b", font: "800 16px var(--font-manrope)", cursor: "pointer" }}>
+              Найти
+            </button>
+            {error && (
+              <p role="alert" style={{ flexBasis: "100%", margin: 0, padding: "6px 12px", color: "#8a2c2c", fontSize: "14px", fontWeight: 700 }}>
+                {error}
+              </p>
             )}
-          </label>
-          <div style={{ ...lbl, flex: "2 1 300px", minWidth: 0, borderLeft: "1px solid #e6e0d6" }}>
-            КОГДА
-            <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0 }}>
-              <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={{ ...inp, width: "auto", flex: "1 1 140px" }} aria-label="Привезти" required />
-              <span style={{ font: "600 16px var(--font-manrope)", color: "#15263b" }}>→</span>
-              <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} style={{ ...inp, width: "auto", flex: "1 1 140px" }} aria-label="Забрать" required />
-            </span>
-          </div>
-          <button type="submit" style={{ minHeight: "44px", padding: "0 20px", border: 0, borderRadius: "12px", background: "#c9962f", color: "#15263b", font: "800 16px var(--font-manrope)", cursor: "pointer" }}>
-            Найти
-          </button>
-          {error && (
-            <p role="alert" style={{ flexBasis: "100%", margin: 0, padding: "6px 12px", color: "#8a2c2c", fontSize: "14px", fontWeight: 700 }}>
-              {error}
-            </p>
-          )}
+          </HydrationGate>
         </form>
       </div>
     </div>

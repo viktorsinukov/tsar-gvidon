@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useCallback, useEffect, useState } from "react";
 import { EXTRA_CATEGORIES, type ExtraCategory } from "@gvidon/shared";
 import { api, Button, Field, Input, Notice, NumberInput, Select } from "@/components/ui";
@@ -45,24 +46,26 @@ export function ExtrasClient() {
           void add();
         }}
       >
-        <Field label="Категория">
-          <Select value={category} onChange={(e) => setCategory(e.target.value as ExtraCategory)}>
-            {Object.entries(EXTRA_CATEGORIES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Название допа">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
-        </Field>
-        <Field label="Цена, ₽">
-          <NumberInput value={price} onChange={setPrice} />
-        </Field>
-        <Button type="submit" className="self-end">
-          Добавить доп
-        </Button>
+        <HydrationGate>
+          <Field label="Категория">
+            <Select value={category} onChange={(e) => setCategory(e.target.value as ExtraCategory)}>
+              {Object.entries(EXTRA_CATEGORIES).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Название допа">
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+          </Field>
+          <Field label="Цена, ₽">
+            <NumberInput value={price} onChange={setPrice} />
+          </Field>
+          <Button type="submit" className="self-end">
+            Добавить доп
+          </Button>
+        </HydrationGate>
       </form>
       {error && (
         <Notice kind="error" testId="form-error">

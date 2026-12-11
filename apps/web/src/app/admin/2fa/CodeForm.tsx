@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -43,28 +44,30 @@ export function CodeForm({ endpoint, submitLabel }: { endpoint: string; submitLa
         void submit();
       }}
     >
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Код из приложения</span>
-        <input
-          name="totp"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="\d{6}"
-          maxLength={6}
-          required
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          className="btn rounded-xl border border-navy/20 bg-white px-4 text-lg tracking-[0.4em]"
-        />
-      </label>
-      {error && (
-        <p role="alert" data-testid="form-error" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      <button type="submit" disabled={busy} className="btn rounded-full bg-navy px-6 font-semibold text-paper disabled:opacity-60">
-        {submitLabel}
-      </button>
+      <HydrationGate>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Код из приложения</span>
+          <input
+            name="totp"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="\d{6}"
+            maxLength={6}
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            className="btn rounded-xl border border-navy/20 bg-white px-4 text-lg tracking-[0.4em]"
+          />
+        </label>
+        {error && (
+          <p role="alert" data-testid="form-error" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={busy} className="btn rounded-full bg-navy px-6 font-semibold text-paper disabled:opacity-60">
+          {submitLabel}
+        </button>
+      </HydrationGate>
     </form>
   );
 }

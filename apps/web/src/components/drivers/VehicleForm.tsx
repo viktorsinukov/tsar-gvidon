@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, Button, Field, Input, Notice, NumberInput, Select } from "@/components/ui";
@@ -60,66 +61,68 @@ export function VehicleForm() {
         void submit();
       }}
     >
-      <Field label="Тип">
-        <Select value={kind} onChange={(e) => setKind(e.target.value as "car" | "trailer")}>
-          <option value="car">Машина</option>
-          <option value="trailer">Прицеп</option>
-        </Select>
-      </Field>
-      <Field label="Марка">
-        <Input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={40} required />
-      </Field>
-      <Field label="Модель">
-        <Input value={model} onChange={(e) => setModel(e.target.value)} maxLength={40} required />
-      </Field>
-      <Field label="Год выпуска">
-        <NumberInput value={year} onChange={setYear} min={1980} max={2100} required />
-      </Field>
-      <Field label="Госномер" hint="Например, А123ВС77">
-        <Input value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} maxLength={12} required />
-      </Field>
-      <Field label="Цвет">
-        <Input value={color} onChange={(e) => setColor(e.target.value)} maxLength={30} />
-      </Field>
-      <Field label="VIN" hint="Хранится зашифрованным">
-        <Input value={vin} onChange={(e) => setVin(e.target.value.toUpperCase())} maxLength={25} />
-      </Field>
-      {kind === "car" && (
-        <>
-          <Field label="Допустимая масса прицепа, кг">
-            <NumberInput value={maxTrailerKg} onChange={setMax} min={100} max={10000} />
-          </Field>
-          <Field label="Привод">
-            <Select value={drive} onChange={(e) => setDrive(e.target.value)}>
-              <option value="">—</option>
-              <option value="fwd">Передний</option>
-              <option value="rwd">Задний</option>
-              <option value="awd">Полный</option>
-            </Select>
-          </Field>
-          <Field label="ОСАГО действует до">
-            <Input type="date" value={osagoUntil} onChange={(e) => setOsago(e.target.value)} />
-          </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-5" checked={towbar} onChange={(e) => setTowbar(e.target.checked)} />
-            Фаркоп
-          </label>
-        </>
-      )}
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="size-5" checked={socket} onChange={(e) => setSocket(e.target.checked)} />
-        Розетка прицепа
-      </label>
-      {error && (
-        <div className="sm:col-span-2">
-          <Notice kind="error" testId="form-error">
-            {error}
-          </Notice>
-        </div>
-      )}
-      <Button type="submit" disabled={busy} className="self-start">
-        Добавить
-      </Button>
+      <HydrationGate>
+        <Field label="Тип">
+          <Select value={kind} onChange={(e) => setKind(e.target.value as "car" | "trailer")}>
+            <option value="car">Машина</option>
+            <option value="trailer">Прицеп</option>
+          </Select>
+        </Field>
+        <Field label="Марка">
+          <Input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={40} required />
+        </Field>
+        <Field label="Модель">
+          <Input value={model} onChange={(e) => setModel(e.target.value)} maxLength={40} required />
+        </Field>
+        <Field label="Год выпуска">
+          <NumberInput value={year} onChange={setYear} min={1980} max={2100} required />
+        </Field>
+        <Field label="Госномер" hint="Например, А123ВС77">
+          <Input value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} maxLength={12} required />
+        </Field>
+        <Field label="Цвет">
+          <Input value={color} onChange={(e) => setColor(e.target.value)} maxLength={30} />
+        </Field>
+        <Field label="VIN" hint="Хранится зашифрованным">
+          <Input value={vin} onChange={(e) => setVin(e.target.value.toUpperCase())} maxLength={25} />
+        </Field>
+        {kind === "car" && (
+          <>
+            <Field label="Допустимая масса прицепа, кг">
+              <NumberInput value={maxTrailerKg} onChange={setMax} min={100} max={10000} />
+            </Field>
+            <Field label="Привод">
+              <Select value={drive} onChange={(e) => setDrive(e.target.value)}>
+                <option value="">—</option>
+                <option value="fwd">Передний</option>
+                <option value="rwd">Задний</option>
+                <option value="awd">Полный</option>
+              </Select>
+            </Field>
+            <Field label="ОСАГО действует до">
+              <Input type="date" value={osagoUntil} onChange={(e) => setOsago(e.target.value)} />
+            </Field>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="size-5" checked={towbar} onChange={(e) => setTowbar(e.target.checked)} />
+              Фаркоп
+            </label>
+          </>
+        )}
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-5" checked={socket} onChange={(e) => setSocket(e.target.checked)} />
+          Розетка прицепа
+        </label>
+        {error && (
+          <div className="sm:col-span-2">
+            <Notice kind="error" testId="form-error">
+              {error}
+            </Notice>
+          </div>
+        )}
+        <Button type="submit" disabled={busy} className="self-start">
+          Добавить
+        </Button>
+      </HydrationGate>
     </form>
   );
 }
@@ -138,11 +141,13 @@ export function OsagoForm({ vehicleId }: { vehicleId: string }) {
         if (r.ok) router.refresh();
       }}
     >
-      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Новый срок ОСАГО" className="btn rounded-xl border border-navy/20 px-2" />
-      <button type="submit" disabled={!date} className="btn rounded-full border border-navy/30 px-3 text-navy">
-        Обновить
-      </button>
-      {err && <span className="text-red-800">Дата должна быть в будущем.</span>}
+      <HydrationGate>
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Новый срок ОСАГО" className="btn rounded-xl border border-navy/20 px-2" />
+        <button type="submit" disabled={!date} className="btn rounded-full border border-navy/30 px-3 text-navy">
+          Обновить
+        </button>
+        {err && <span className="text-red-800">Дата должна быть в будущем.</span>}
+      </HydrationGate>
     </form>
   );
 }

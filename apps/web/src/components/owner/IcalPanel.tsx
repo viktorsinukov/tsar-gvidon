@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, Button, Field, Input, Notice } from "@/components/ui";
@@ -81,14 +82,16 @@ function BathIcal({ bath }: { bath: IcalBath }) {
           result(r);
         }}
       >
-        <div className="min-w-64 flex-1">
-          <Field label="Ссылка на внешний календарь (.ics)">
-            <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" maxLength={2000} />
-          </Field>
-        </div>
-        <Button type="submit" disabled={busy}>
-          {url.trim() ? "Подключить" : "Сохранить"}
-        </Button>
+        <HydrationGate>
+          <div className="min-w-64 flex-1">
+            <Field label="Ссылка на внешний календарь (.ics)">
+              <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" maxLength={2000} />
+            </Field>
+          </div>
+          <Button type="submit" disabled={busy}>
+            {url.trim() ? "Подключить" : "Сохранить"}
+          </Button>
+        </HydrationGate>
       </form>
       <label className="flex flex-wrap items-center gap-2 text-sm">
         <span>Или загрузите файл .ics:</span>

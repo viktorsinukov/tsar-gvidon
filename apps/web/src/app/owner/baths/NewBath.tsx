@@ -1,5 +1,6 @@
 "use client";
 
+import { HydrationGate } from "@/components/HydrationGate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BATH_TYPES, type BathTypeCode } from "@gvidon/shared";
@@ -36,35 +37,37 @@ export function NewBath({ defaultOpen = false }: { defaultOpen?: boolean }) {
         void create();
       }}
     >
-      <div className="min-w-56 flex-1">
-        <Field label="Название бани">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required />
-        </Field>
-      </div>
-      <div className="min-w-44">
-        <Field label="Тип">
-          <Select value={type} onChange={(e) => setType(e.target.value as BathTypeCode)}>
-            {Object.entries(BATH_TYPES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      <Button type="submit" disabled={busy}>
-        Создать черновик
-      </Button>
-      <Button variant="secondary" onClick={() => setOpen(false)}>
-        Отмена
-      </Button>
-      {error && (
-        <div className="w-full">
-          <Notice kind="error" testId="form-error">
-            {error}
-          </Notice>
+      <HydrationGate>
+        <div className="min-w-56 flex-1">
+          <Field label="Название бани">
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required />
+          </Field>
         </div>
-      )}
+        <div className="min-w-44">
+          <Field label="Тип">
+            <Select value={type} onChange={(e) => setType(e.target.value as BathTypeCode)}>
+              {Object.entries(BATH_TYPES).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <Button type="submit" disabled={busy}>
+          Создать черновик
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          Отмена
+        </Button>
+        {error && (
+          <div className="w-full">
+            <Notice kind="error" testId="form-error">
+              {error}
+            </Notice>
+          </div>
+        )}
+      </HydrationGate>
     </form>
   );
 }
