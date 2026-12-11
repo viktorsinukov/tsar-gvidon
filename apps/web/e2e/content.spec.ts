@@ -63,6 +63,7 @@ test.describe("Публичные тексты: как это работает, 
     await page.goto("/vladeltsam");
     await expect(page.getByTestId("tariffs")).toContainText("15 %");
     await expect(page.getByTestId("tariffs")).toContainText("5 000 ₽ в месяц");
+    await expect(page.getByTestId("delivery-commission")).toContainText("С доставки — 10 %, кто бы ни вёз");
     await page.getByTestId("owner-cta").click();
     await expect(page).toHaveURL(/\/login\?next=%2Fbecome-owner|\/login\?next=\/become-owner/);
     const phone = randomPhone();

@@ -9,6 +9,17 @@ export function ownerCommission(ownerGross: Kopecks, tariff: OwnerTariff, s: Pla
   return percentOf(ownerGross, s.tariffs[tariff].commissionBp);
 }
 
+/** Комиссия с доставки, которую везёт сам владелец: 10 %, как с водителя портала (решение Виктора 11.12.2026). */
+export function ownerDeliveryCommission(delivery: Kopecks, s: PlatformSettings = DEFAULT_SETTINGS): Kopecks {
+  assertNonNegative(delivery);
+  return percentOf(delivery, s.deliveryCommissionBp);
+}
+
+/** Сколько владелец получит с заказа: аренда + допы + его доставка − комиссия тарифа − комиссия с доставки. */
+export function ownerNetForOrder(o: { rent: Kopecks; extras: Kopecks; delivery: Kopecks }, tariff: OwnerTariff, s: PlatformSettings = DEFAULT_SETTINGS): Kopecks {
+  return o.rent + o.extras + o.delivery - ownerCommission(o.rent + o.extras, tariff, s) - ownerDeliveryCommission(o.delivery, s);
+}
+
 /** Сколько видит водитель в ленте: сумма рейса за вычетом комиссии (1 350 → 1 215 ₽). */
 export function driverNet(legAmount: Kopecks, s: PlatformSettings = DEFAULT_SETTINGS): Kopecks {
   assertNonNegative(legAmount);

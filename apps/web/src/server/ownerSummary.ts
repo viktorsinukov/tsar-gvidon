@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@gvidon/db";
-import { ownerCommission, periodOf, type OwnerTariff } from "@gvidon/shared";
+import { ownerNetForOrder, periodOf, type OwnerTariff } from "@gvidon/shared";
 import { statement } from "./ledger";
 import { ratingOf } from "./reviews";
 
@@ -86,7 +86,7 @@ export async function ownerSummary(ownerId: string, now = new Date()) {
   const avg = reviewCount ? Math.round((reviews.reduce((a, r) => a + r.avg * r.count, 0) / reviewCount) * 10) / 10 : null;
   const unpaidTotal = unpaid.reduce((a, e) => a + (["penalty", "commission", "subscription", "driver_counter_price"].includes(e.kind) ? -1 : 1) * Number(e.amount), 0);
 
-  const toOwner = (o: { rentTotal: number; extrasTotal: number; deliveryTotal: number }) => o.rentTotal + o.extrasTotal + o.deliveryTotal - ownerCommission(o.rentTotal + o.extrasTotal, tariff);
+  const toOwner = (o: { rentTotal: number; extrasTotal: number; deliveryTotal: number }) => ownerNetForOrder({ rent: o.rentTotal, extras: o.extrasTotal, delivery: o.deliveryTotal }, tariff);
 
   // Выезды на сегодня; если сегодня пусто — ближайшие.
   type Ev = { at: Date; kind: "delivery" | "pickup"; orderId: string; number: number; bath: string; place: string; status: string; partner: boolean };

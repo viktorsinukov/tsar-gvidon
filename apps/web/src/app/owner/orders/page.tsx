@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma, type OrderStatus } from "@gvidon/db";
-import { ownerCommission, type OwnerTariff } from "@gvidon/shared";
+import { ownerNetForOrder, type OwnerTariff } from "@gvidon/shared";
 import { requireOwner } from "@/server/owner";
 import { sweepExpired } from "@/server/orders";
 import { ownDrivers, packingList, packingOf } from "@/server/logistics";
@@ -71,7 +71,7 @@ export default async function OwnerOrders({ searchParams }: { searchParams: Prom
     ownDrivers(ownerId),
   ]);
   const tariff: OwnerTariff = partner?.tariff ?? "start";
-  const net = (o: (typeof orders)[number]) => o.rentTotal + o.extrasTotal + o.deliveryTotal - ownerCommission(o.rentTotal + o.extrasTotal, tariff);
+  const net = (o: (typeof orders)[number]) => ownerNetForOrder({ rent: o.rentTotal, extras: o.extrasTotal, delivery: o.deliveryTotal }, tariff);
   const filter = FILTERS.find((f) => f.id === sp.f) ?? FILTERS[0]!;
   const shown = orders.filter((o) => filter.has(o.status));
   const fresh = orders.filter((o) => o.status === "awaiting_confirmation").sort((a, b) => a.confirmBy.getTime() - b.confirmBy.getTime());

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TARIFF_INFO, formatRub } from "@gvidon/shared";
+import { DEFAULT_SETTINGS, TARIFF_INFO, formatRub } from "@gvidon/shared";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd, faqLd } from "@/components/JsonLd";
 import { PublicHeader } from "@/components/PublicHeader";
@@ -61,6 +61,9 @@ export default function ForOwners() {
                 </div>
               ))}
             </div>
+            <p className="mt-4 text-sm text-ink/70" data-testid="delivery-commission">
+              Комиссия тарифа — с аренды и допов. С доставки — {DEFAULT_SETTINGS.deliveryCommissionBp / 100} %, кто бы ни вёз: вы сами или водитель портала.
+            </p>
             <h3 className="mb-3 mt-10 text-xl font-semibold text-navy">Платные услуги по желанию</h3>
             <ul className="grid gap-2 md:grid-cols-2">
               {OWNER_SERVICES.map((s) => (

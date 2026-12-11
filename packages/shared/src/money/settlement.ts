@@ -4,7 +4,7 @@
  * владельцу его часть за вычетом комиссии, абонплат, штрафов; плюс доля удержаний при отменах и рефералы.
  */
 import { percentOf, type Kopecks } from "./money";
-import type { LedgerKind } from "../orders/commission";
+import { ownerDeliveryCommission, type LedgerKind } from "../orders/commission";
 import { DEFAULT_SETTINGS, type OwnerTariff, type PlatformSettings } from "../settings";
 
 export interface LedgerDraft {
@@ -13,7 +13,7 @@ export interface LedgerDraft {
   key: string;
 }
 
-/** Начисления владельцу по завершённому заказу. Комиссия — со всей суммы владельца: аренда + допы (ТЗ 4.1). */
+/** Начисления владельцу по завершённому заказу. Комиссия тарифа — с аренды и допов (ТЗ 4.1); с доставки, которую вёз сам, — комиссия с доставки. */
 export function ownerSettlement(
   o: { id: string; rent: Kopecks; extras: Kopecks; delivery: Kopecks; ownerDelivers: boolean },
   tariff: OwnerTariff,
@@ -25,6 +25,9 @@ export function ownerSettlement(
   if (o.ownerDelivers && o.delivery > 0) out.push({ kind: "delivery_leg", amount: o.delivery, key: `order:${o.id}:delivery` });
   const commission = percentOf(o.rent + o.extras, s.tariffs[tariff].commissionBp);
   if (commission > 0) out.push({ kind: "commission", amount: commission, key: `order:${o.id}:commission` });
+  // С доставки, которую вёз сам владелец, — комиссия с доставки (с водителя портала она берётся в его расчёте)
+  const deliveryCommission = o.ownerDelivers ? ownerDeliveryCommission(o.delivery, s) : 0;
+  if (deliveryCommission > 0) out.push({ kind: "commission", amount: deliveryCommission, key: `order:${o.id}:delivery_commission` });
   return out;
 }
 
