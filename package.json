@@ -10,7 +10,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "lint": "pnpm -r lint",
+    "lint": "pnpm -r --no-bail lint",
     "db:migrate": "pnpm --filter @gvidon/db migrate:dev",
     "db:deploy": "pnpm --filter @gvidon/db migrate:deploy"
   },
